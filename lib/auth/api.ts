@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isUiPreview, PREVIEW_USER } from "@/lib/preview";
@@ -24,6 +25,8 @@ export const noStore = { "Cache-Control": "private, no-store" } as const;
 
 /** Kode SQLSTATE 42501 = ditolak RLS. 23503 = FK tidak ada. */
 export function dbErrorResponse(err: unknown): NextResponse {
+  // Sinyal internal Next (bail-out prerender, redirect, notFound) harus diteruskan, bukan dicatat sebagai error DB.
+  unstable_rethrow(err);
   const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   if (code === "42501") return NextResponse.json({ error: "Akses ditolak oleh kebijakan keamanan (clearance/front/role)." }, { status: 403 });
   if (code === "23503") return NextResponse.json({ error: "Referensi data tidak valid." }, { status: 400 });

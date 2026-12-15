@@ -12,20 +12,19 @@ import { Skeleton } from "@/components/shared/skeleton";
 import { apiDelete } from "@/lib/client-api";
 import { SOURCE_META, type Classification, type Front, type WaypointDto } from "@/lib/domain";
 import { circleRing, fmtCoord, haversineKm } from "@/lib/geo";
+import { basemapStyle, keepOverlays, type Basemap } from "@/lib/map-styles";
 import { useNetwork, useWaypoints } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
 type Mode = "view" | "add" | "route" | "geofence";
-type Base = "dark" | "satellite" | "street" | "hybrid";
+type Base = Basemap;
 interface Geofence { id: number; center: { lat: number; lng: number }; radiusKm: number }
 
 const FRONT_COLOR: Record<Front, string> = { politik: "#8b5cf6", bersenjata: "#ef4444", clandestine: "#f59e0b" };
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
 
 const toolBtn = btnTool;
-const CARTO = ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png`);
 
 const emptyFc = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
 
@@ -40,6 +39,9 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<Mode>("view");
   const [base, setBase] = useState<Base>("satellite");
+  const [styleTick, setStyleTick] = useState(0);
+  // Basemap yang sedang terpasang di peta (dibaca saat inisialisasi & saat ganti gaya).
+  const appliedBase = useRef<Base>(base);
   const [heat, setHeat] = useState(false);
   const [pending, setPending] = useState<{ lat: number; lng: number } | null>(null);
   const [draft, setDraft] = useState<[number, number][]>([]);
@@ -80,26 +82,21 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       if (cancelled || !containerRef.current) return;
       // Worker disajikan dari public/ (lihat scripts/copy-maplibre-worker.mjs); tanpa ini tile tidak pernah dirender.
       ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
+      // Gaya basemap awal; bila gaya vektor gagal dimuat (jaringan/CSP), jatuh ke satelit agar peta tetap tampil.
+      let initialBase = appliedBase.current;
+      const initialStyle = await basemapStyle(initialBase).catch(() => {
+        initialBase = "satellite";
+        setError("Gaya peta gagal dimuat; menampilkan citra satelit.");
+        return basemapStyle("satellite");
+      });
+      if (cancelled || !containerRef.current) return;
+      appliedBase.current = initialBase;
       const map = new ml.Map({
         container: containerRef.current,
         center: [118, -2],
         zoom: 4,
         attributionControl: { compact: true },
-        style: {
-          version: 8,
-          sources: {
-            carto: { type: "raster", tiles: CARTO, tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors © CARTO" },
-            sat: { type: "raster", tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" },
-            osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors" },
-            labels: { type: "raster", tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 19 },
-          },
-          layers: [
-            { id: "carto", type: "raster", source: "carto", layout: { visibility: "none" } },
-            { id: "sat", type: "raster", source: "sat" },
-            { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
-            { id: "labels", type: "raster", source: "labels", layout: { visibility: "none" } },
-          ],
-        },
+        style: initialStyle,
       });
       created = map;
       map.addControl(new ml.NavigationControl({ visualizePitch: false }), "top-right");
@@ -187,15 +184,23 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     else map.doubleClickZoom.enable();
   }, [mode, ready]);
 
-  // Base layer.
+  // Ganti basemap: gaya baru dipasang lewat setStyle, overlay (waypoint/rute/zona/heatmap) dibawa serta.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready) return;
-    const vis = (id: string, on: boolean) => map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-    vis("carto", base === "dark");
-    vis("sat", base === "satellite" || base === "hybrid");
-    vis("labels", base === "hybrid");
-    vis("osm", base === "street");
+    if (!map || !ready || appliedBase.current === base) return;
+    let cancelled = false;
+    basemapStyle(base)
+      .then((style) => {
+        if (cancelled) return;
+        map.setStyle(style, { transformStyle: keepOverlays });
+        appliedBase.current = base;
+        // Dorong ulang data overlay setelah gaya baru selesai dimuat.
+        map.once("idle", () => setStyleTick((t) => t + 1));
+      })
+      .catch((e: Error) => setError(e.message));
+    return () => {
+      cancelled = true;
+    };
   }, [base, ready]);
 
   useEffect(() => {
@@ -249,7 +254,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
 
     set("fences", { type: "FeatureCollection", features: fences.map((f) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circleRing(f.center, f.radiusKm)] } })) });
     set("draft", { type: "FeatureCollection", features: draft.length >= 2 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } }] : [] });
-  }, [visible, routes, fences, draft, alertIds, front, ready]);
+  }, [visible, routes, fences, draft, alertIds, front, ready, styleTick]);
 
   // Fit ke data saat pertama kali dimuat.
   const fitted = useRef(false);
@@ -319,7 +324,11 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       {error && <p role="alert" className="text-body-sm text-red-300">{error}</p>}
 
       <div className="surface hud relative min-h-[560px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b]">
-        <div ref={containerRef} className="absolute inset-0" aria-label={`Peta pergerakan ${front}`} />
+        {/* maplibre-gl.css memberi .maplibregl-map { position: relative } (tanpa cascade layer, jadi menang atas utility
+            Tailwind); karena itu container diberi h-full di dalam wrapper absolut, bukan "absolute inset-0" langsung. */}
+        <div className="absolute inset-0">
+          <div ref={containerRef} className="h-full w-full" aria-label={`Peta pergerakan ${front}`} />
+        </div>
         {(isPending || !ready) && <Skeleton className="absolute inset-0 !rounded-none" />}
         <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/10 bg-[#060a14]/80 px-3 py-1 font-mono text-[10.5px] tracking-[0.18em] text-dark-primary backdrop-blur-md">
           <span className="pulse-dot" aria-hidden="true" /> TRACKING · {front.toUpperCase()}

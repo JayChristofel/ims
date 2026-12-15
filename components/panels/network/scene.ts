@@ -127,7 +127,7 @@ export function buildNodeVisual(
 
   let label: ThreeNS.Sprite | null = null;
   if (opts.showLabel) {
-    const t = new SpriteText(n.dto.label, n.rank < 3 ? 4.2 : 3.2, n.rank < 3 ? "#ecfeff" : "#cbd5e1");
+    const t = new SpriteText(n.dto.label, n.rank < 3 ? 4.4 : 3.8, n.rank < 3 ? "#ecfeff" : "#e2e8f0");
     t.fontFace = "Inter, ui-sans-serif, sans-serif";
     t.fontWeight = n.rank < 3 ? "700" : "500";
     t.backgroundColor = "rgba(4,7,14,0.88)";

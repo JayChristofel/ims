@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 // Sumber tile peta (Panel 2). Ganti/hapus bila memakai tile server internal.
-const TILE_HOSTS = "https://server.arcgisonline.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com";
+// Basemap: OpenFreeMap (vektor: gaya, tile, sprite, glyph) + Esri ArcGIS Online (citra satelit). Keduanya tanpa API key.
+const TILE_HOSTS = "https://tiles.openfreemap.org https://server.arcgisonline.com";
 
 const isDev = process.env.NODE_ENV !== "production";
 
