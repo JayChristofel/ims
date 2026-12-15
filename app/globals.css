@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+/*
+ * LENSA Tactical Intelligence System — design tokens
+ * Sumber: Stitch project "LENSA Intelligence Dashboard" (design system "LENSA — Design System").
+ * Nama utility sengaja identik dengan export Stitch (dark-*, gutter-*, label-lg, ...).
+ */
+@theme {
+  /* Front identity */
+  --color-front-politik: #8b5cf6;
+  --color-front-bersenjata: #ef4444;
+  --color-front-clandestine: #f59e0b;
+  --color-success: #22c55e;
+  --color-on-success: #052e16;
+  --color-warning: #f59e0b;
+  --color-on-warning: #451a03;
+
+  /* Dark surfaces & roles */
+  --color-dark-primary: #8ed5ff;
+  --color-dark-on-primary: #00354a;
+  --color-dark-primary-container: #0284c7;
+  --color-dark-on-primary-container: #131416;
+  --color-dark-secondary: #a4cce6;
+  --color-dark-on-secondary: #023449;
+  --color-dark-secondary-container: #214b61;
+  --color-dark-on-secondary-container: #c4e7ff;
+  --color-dark-tertiary: #ffc176;
+  --color-dark-on-tertiary: #472a00;
+  --color-dark-error: #ffb3ad;
+  --color-dark-on-error: #68000a;
+  --color-dark-error-container: #930013;
+  --color-dark-on-error-container: #ffdad7;
+  --color-dark-background: #0a0e17;
+  --color-dark-on-background: #dce2f7;
+  --color-dark-surface: #0a0e17;
+  --color-dark-surface-dim: #070b12;
+  --color-dark-surface-bright: #1e293b;
+  --color-dark-surface-container-lowest: #060910;
+  --color-dark-surface-container-low: #0f1523;
+  --color-dark-surface-container: #111827;
+  --color-dark-surface-container-high: #1a2234;
+  --color-dark-surface-container-highest: #232d42;
+  --color-dark-on-surface: #e2e8f0;
+  --color-dark-surface-variant: #1e293b;
+  --color-dark-on-surface-variant: #94a3b8;
+  --color-dark-outline: #64748b;
+  --color-dark-outline-variant: #1e293b;
+  --color-dark-politik: #d0bcff;
+  --color-dark-on-politik: #3c0091;
+  --color-dark-politik-container: #5516be;
+  --color-dark-on-politik-container: #e9ddff;
+  --color-dark-bersenjata: #ffb3ad;
+  --color-dark-on-bersenjata: #68000a;
+  --color-dark-bersenjata-container: #930013;
+  --color-dark-on-bersenjata-container: #ffdad7;
+  --color-dark-clandestine: #ffb95f;
+  --color-dark-on-clandestine: #472a00;
+  --color-dark-clandestine-container: #653e00;
+  --color-dark-on-clandestine-container: #ffddb8;
+
+  /* Shapes */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Spacing (kelipatan 4px) */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 20px;
+
+  /* Typography */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--letter-spacing: -0.1px;
+  --text-headline-md--font-weight: 600;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--font-weight: 600;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--letter-spacing: 0.1px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 13px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--letter-spacing: 0.2px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.4px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 11px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0.2px;
+  --text-mono-sm--font-weight: 500;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-dark-background);
+  color: var(--color-dark-on-background);
+}
+
+/* Material Symbols (ikon desain Stitch) */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tactical-grid {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Drawer detail (slide-in dari kanan) — kurva dari design system */
+@keyframes drawer-enter {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.animate-drawer-enter {
+  animation: drawer-enter 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  background: var(--color-dark-surface-container-high);
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer-enter,
+  .skeleton {
+    animation: none;
+  }
+}

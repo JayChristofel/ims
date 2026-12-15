@@ -1,0 +1,557 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Overview — LENSA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'front-politik': '#8b5cf6',
+        'front-bersenjata': '#ef4444',
+        'front-clandestine': '#f59e0b',
+        'success': '#22c55e',
+        'on-success': '#052e16',
+        'warning': '#f59e0b',
+        'on-warning': '#451a03',
+        'dark-primary': '#8ED5FF',
+        'dark-on-primary': '#00354A',
+        'dark-primary-container': '#0284c7',
+        'dark-on-primary-container': '#131416',
+        'dark-secondary': '#A4CCE6',
+        'dark-on-secondary': '#023449',
+        'dark-secondary-container': '#214B61',
+        'dark-on-secondary-container': '#C4E7FF',
+        'dark-tertiary': '#FFC176',
+        'dark-on-tertiary': '#472A00',
+        'dark-error': '#FFB3AD',
+        'dark-on-error': '#68000A',
+        'dark-error-container': '#930013',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-background': '#0a0e17',
+        'dark-on-background': '#DCE2F7',
+        'dark-surface': '#0a0e17',
+        'dark-surface-dim': '#070b12',
+        'dark-surface-bright': '#1e293b',
+        'dark-surface-container-lowest': '#060910',
+        'dark-surface-container-low': '#0f1523',
+        'dark-surface-container': '#111827',
+        'dark-surface-container-high': '#1a2234',
+        'dark-surface-container-highest': '#232d42',
+        'dark-on-surface': '#E2E8F0',
+        'dark-surface-variant': '#1e293b',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1e293b',
+        'dark-politik': '#D0BCFF',
+        'dark-on-politik': '#3C0091',
+        'dark-politik-container': '#5516BE',
+        'dark-on-politik-container': '#E9DDFF',
+        'dark-bersenjata': '#FFB3AD',
+        'dark-on-bersenjata': '#68000A',
+        'dark-bersenjata-container': '#930013',
+        'dark-on-bersenjata-container': '#FFDAD7',
+        'dark-clandestine': '#FFB95F',
+        'dark-on-clandestine': '#472A00',
+        'dark-clandestine-container': '#653E00',
+        'dark-on-clandestine-container': '#FFDDB8',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'drawer-enter': '220ms',
+        'drawer-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Topbar -->
+    <header class="h-14 bg-dark-surface-container-low border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-lg sticky top-0 z-30">
+      <div class="flex items-center gap-gutter-md">
+        <button id="sidebarToggleBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="toggleSidebar()" aria-label="Ciutkan atau buka sidebar navigasi" class="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu</span>
+        </button>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-dark-primary text-headline-lg" aria-hidden="true">shield_lock</span>
+          <div class="flex items-baseline gap-gutter-sm">
+            <span class="font-headline text-title-md text-dark-on-surface tracking-wide" data-design-text-token="title-md">LENSA</span>
+            <span class="hidden sm:inline font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">INTELIJEN TERPADU</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Full-Text Search -->
+      <div class="flex-1 max-w-xl">
+        <label class="relative flex items-center w-full">
+          <span class="material-symbols-outlined absolute left-gutter-md text-dark-on-surface-variant text-headline-md pointer-events-none" aria-hidden="true">search</span>
+          <input id="globalSearchInput" type="search" oninput="filterDashboard()" placeholder="Cari entitas, sandi, koordinat, atau laporan lintas koleksi..." class="w-full rounded bg-dark-surface-container border border-dark-outline-variant pl-10 pr-gutter-md py-gutter-xs text-body-sm text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+        </label>
+      </div>
+
+      <!-- Right Status, Notifications & User Clearance -->
+      <div class="flex items-center gap-gutter-md">
+        <div class="hidden md:flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-dark-surface-container border border-dark-outline-variant">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Sinkronisasi real-time aktif" class="inline-block w-2 h-2 rounded-full bg-success"></span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">LIVE SYNC</span>
+        </div>
+
+        <button type="button" onclick="toggleNotifPopover()" aria-label="Notifikasi laporan dan entri baru" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">notifications</span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-gutter-xs rounded-full bg-front-bersenjata text-dark-surface-container-lowest font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">4</span>
+          </span>
+        </button>
+
+        <div class="hidden lg:flex items-center gap-gutter-sm pl-gutter-sm border-l border-dark-outline-variant">
+          <div class="flex flex-col items-end">
+            <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Mayor R. Pratama</span>
+            <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">ANALYST • CLEARANCE LVL 3</span>
+          </div>
+          <a href="../login/LoginMFA.html" title="Keluar sesi" class="inline-flex items-center justify-center w-8 h-8 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Horizontal Front Tabs below Topbar -->
+    <nav aria-label="Kategori Front" class="bg-dark-surface-container-low border-b border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div role="tablist" aria-label="Pilih Front Operasional" class="flex items-center gap-gutter-sm">
+        <button role="tab" id="frontTabPolitik" aria-selected="true" onclick="switchFront(&#39;politik&#39;)" class="front-tab inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-b-2 border-front-politik text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-front-politik" aria-hidden="true"></span>
+          <span data-design-text-token="label-lg">Front Politik</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">(482)</span>
+        </button>
+        <button role="tab" id="frontTabBersenjata" aria-selected="false" onclick="switchFront(&#39;bersenjata&#39;)" class="front-tab inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-b-2 border-transparent text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-front-bersenjata" aria-hidden="true"></span>
+          <span data-design-text-token="label-lg">Front Bersenjata</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">(614)</span>
+        </button>
+        <button role="tab" id="frontTabClandestine" aria-selected="false" onclick="switchFront(&#39;clandestine&#39;)" class="front-tab inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-b-2 border-transparent text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-front-clandestine" aria-hidden="true"></span>
+          <span data-design-text-token="label-lg">Front Clandestine</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">(332)</span>
+        </button>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-gutter-sm">
+        <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">HAK AKSES:</span>
+        <span class="font-mono text-mono-sm text-dark-on-surface" data-design-text-token="mono-sm">BIASA (1) – RAHASIA (3)</span>
+      </div>
+    </nav>
+
+    <!-- Main Body: Collapsible Left Sidebar + Workspace -->
+    <div class="flex flex-1">
+      <!-- Collapsible Left Sidebar -->
+      <aside id="leftSidebar" class="w-64 bg-dark-surface-container-low border-r border-dark-outline-variant min-h-[1024px] flex flex-col justify-between p-gutter-md gap-gutter-lg shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <div class="flex flex-col gap-gutter-lg">
+          <!-- 4 Panels Navigation -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="sidebar-label font-mono text-mono-sm text-dark-on-surface-variant px-gutter-sm uppercase" data-design-text-token="mono-sm">Navigasi Panel</span>
+            <nav aria-label="Panel Utama" class="flex flex-col gap-gutter-xs">
+              <a href="DashboardOverview.html" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded bg-dark-surface-container-high text-dark-primary border border-dark-outline-variant font-label text-label-lg">
+                <span class="material-symbols-outlined text-headline-md shrink-0" aria-hidden="true">dashboard</span>
+                <span class="sidebar-label" data-design-text-token="label-lg">Overview Ringkasan</span>
+              </a>
+              <a href="../network-map/PetaJaringan.html" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-headline-md shrink-0" aria-hidden="true">hub</span>
+                <span class="sidebar-label" data-design-text-token="label-lg">1. Peta Jaringan</span>
+              </a>
+              <a href="#panel-2" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-headline-md shrink-0" aria-hidden="true">satellite_alt</span>
+                <span class="sidebar-label" data-design-text-token="label-lg">2. Mapping Pergerakan</span>
+              </a>
+              <a href="#panel-3" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-headline-md shrink-0" aria-hidden="true">folder_shared</span>
+                <span class="sidebar-label" data-design-text-token="label-lg">3. Anteseden / Profiling</span>
+              </a>
+              <a href="#panel-4" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-headline-md shrink-0" aria-hidden="true">summarize</span>
+                <span class="sidebar-label" data-design-text-token="label-lg">4. Pelaporan Harian</span>
+              </a>
+            </nav>
+          </div>
+
+          <!-- 6 Source Filter Checkboxes -->
+          <div class="sidebar-label flex flex-col gap-gutter-sm border-t border-dark-outline-variant pt-gutter-md">
+            <div class="flex items-center justify-between px-gutter-sm">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant uppercase" data-design-text-token="mono-sm">6 Sumber Input</span>
+              <button type="button" onclick="resetSources()" class="font-label text-label-sm text-dark-primary hover:underline">Semua</button>
+            </div>
+            <div class="flex flex-col gap-gutter-xs px-gutter-sm">
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="Tim Khusus" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Tim Khusus (HUMINT)</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="Men on the Street" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Men on the Street</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="OSINT" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">OSINT</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="Surveilans Udara" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Surveilans Udara</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="Koordinasi" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Koordinasi</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm py-gutter-xs cursor-pointer">
+                <input type="checkbox" checked value="SIGINT" onchange="filterDashboard()" class="source-filter rounded bg-dark-surface-container border-dark-outline text-dark-primary focus:ring-dark-primary">
+                <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">SIGINT</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Admin Routes -->
+          <div class="sidebar-label flex flex-col gap-gutter-xs border-t border-dark-outline-variant pt-gutter-md">
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant px-gutter-sm uppercase" data-design-text-token="mono-sm">Administrasi</span>
+            <a href="#admin-users" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-body text-body-sm">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">manage_accounts</span>
+              <span data-design-text-token="body-sm">Manajemen User</span>
+            </a>
+            <a href="#admin-audit" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-xs rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-body text-body-sm">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="body-sm">Audit Log Viewer</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="sidebar-label border-t border-dark-outline-variant pt-gutter-md px-gutter-sm">
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">WIB 13:34 • UTC 06:34</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-page-margin flex flex-col gap-gutter-xl min-w-0">
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Ringkasan Operasi Intelijen</h1>
+              <span id="activeFrontBadge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-dark-politik-container text-dark-on-politik-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">FRONT POLITIK</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+              Rekapitulasi entri lintas 4 panel dan 6 sumber input terverifikasi sesuai Clearance Level Anda.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <a href="../network-map/PetaJaringan.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container hover:text-dark-on-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">hub</span>
+              <span data-design-text-token="label-lg">Buka Panel 1: Peta Jaringan</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Summary Metrics Row (4 Cards) -->
+        <section aria-label="Statistik Ringkasan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface-variant" data-design-text-token="title-md">Total Entri Front Aktif</h2>
+              <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">database</span>
+            </header>
+            <p id="statTotalEntri" class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">482</p>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">+28 entri terverifikasi 24 jam terakhir</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface-variant" data-design-text-token="title-md">Node Peta Jaringan</h2>
+              <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">hub</span>
+            </header>
+            <p id="statNetworkNodes" class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">124</p>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">318 relasi aktif (lintas front: 19)</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface-variant" data-design-text-token="title-md">Waypoint Pergerakan</h2>
+              <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">location_on</span>
+            </header>
+            <p id="statWaypoints" class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">89</p>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">3 peringatan geofence aktif</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface-variant" data-design-text-token="title-md">Laporan Menunggu Review</h2>
+              <span class="material-symbols-outlined text-front-clandestine" aria-hidden="true">pending_actions</span>
+            </header>
+            <p id="statPendingReports" class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">4</p>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Menunggu persetujuan Commander</p>
+          </article>
+        </section>
+
+        <!-- Middle Grid: 6 Sources Breakdown + Notifications/Pending Reports -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- 6 Source Distribution -->
+          <article class="lg:col-span-7 bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Distribusi 6 Sumber Input &amp; Kualitas Data</h2>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">RATING A1–F6</span>
+            </header>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Tim Khusus (HUMINT)</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: A2 • Debrief</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">112</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Men on the Street</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: B2 • Lapangan</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">94</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">OSINT</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: B3 • Media/Web</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">136</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Surveilans Udara</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: A1 • Aerial</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">42</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Koordinasi</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: A2 • Rapat Unit</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">38</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">SIGINT</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Rata-rata: A1 • Intercept</span>
+                </div>
+                <span class="font-headline text-headline-md text-dark-primary tabular-nums" data-design-text-token="headline-md">60</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Pending Review & Real-time Alerts -->
+          <article class="lg:col-span-5 bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Notifikasi &amp; Antrean Laporan</h2>
+              <span class="font-mono text-mono-sm text-front-clandestine" data-design-text-token="mono-sm">4 PENDING</span>
+            </header>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-dark-politik" data-design-text-token="mono-sm">RPT-2026-1215 • POLITIK</span>
+                  <span class="px-gutter-xs py-gutter-xs rounded bg-dark-clandestine-container text-dark-on-clandestine-container font-mono text-mono-sm" data-design-text-token="mono-sm">REVIEW</span>
+                </div>
+                <p class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Laporan Harian Konsolidasi Koalisi Wilayah Timur</p>
+                <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Dikirim oleh Analis Sektor 2 • 14 menit lalu</span>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-front-bersenjata" data-design-text-token="mono-sm">GEO-ALERT • BERSENJATA</span>
+                  <span class="px-gutter-xs py-gutter-xs rounded bg-dark-bersenjata-container text-dark-on-bersenjata-container font-mono text-mono-sm" data-design-text-token="mono-sm">RAHASIA</span>
+                </div>
+                <p class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Waypoint #WP-884 memasuki Zona Geofence Alpha</p>
+                <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Sumber: Surveilans Udara (A1) • 32 menit lalu</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Recent Intel Entries Table -->
+        <section class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-dark-outline-variant pb-gutter-sm">
+            <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Entri Intelijen Terbaru (Filter Aktif)</h2>
+            <span id="visibleCountLabel" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Menampilkan 5 entri</span>
+          </header>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm">
+                  <th class="py-gutter-sm px-gutter-md">ID ENTRI</th>
+                  <th class="py-gutter-sm px-gutter-md">JUDUL &amp; RINGKASAN</th>
+                  <th class="py-gutter-sm px-gutter-md">SUMBER INPUT</th>
+                  <th class="py-gutter-sm px-gutter-md">RATING</th>
+                  <th class="py-gutter-sm px-gutter-md">KLASIFIKASI</th>
+                  <th class="py-gutter-sm px-gutter-md">WAKTU (WIB)</th>
+                </tr>
+              </thead>
+              <tbody id="entriesTableBody" class="divide-y divide-dark-outline-variant text-body-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const intelData = [
+      { id: 'INT-9041', front: 'politik', title: 'Pertemuan tertutup tokoh koalisi di Hotel Merdeka', source: 'Tim Khusus', rating: 'A2', classification: 'Rahasia (3)', time: '15 Des 13:10' },
+      { id: 'INT-9040', front: 'politik', title: 'Lonjakan narasi disinformasi di kanal Telegram regional', source: 'OSINT', rating: 'B2', classification: 'Terbatas (2)', time: '15 Des 12:42' },
+      { id: 'INT-9039', front: 'politik', title: 'Intersep komunikasi satelit delegasi wilayah barat', source: 'SIGINT', rating: 'A1', classification: 'Rahasia (3)', time: '15 Des 11:55' },
+      { id: 'INT-9038', front: 'bersenjata', title: 'Pergerakan konvoi logistik 4 kendaraan di koridor utara', source: 'Surveilans Udara', rating: 'A1', classification: 'Rahasia (3)', time: '15 Des 11:20' },
+      { id: 'INT-9037', front: 'bersenjata', title: 'Laporan pos pengamatan: aktivitas malam di gudang pelabuhan', source: 'Men on the Street', rating: 'B3', classification: 'Terbatas (2)', time: '15 Des 10:05' },
+      { id: 'INT-9036', front: 'clandestine', title: 'Transaksi transfer lintas batas melalui perusahaan cangkang', source: 'Koordinasi', rating: 'A2', classification: 'Rahasia (3)', time: '15 Des 09:30' },
+      { id: 'INT-9035', front: 'clandestine', title: 'Frekuensi radio terenkripsi terdeteksi di sektor pesisir', source: 'SIGINT', rating: 'A2', classification: 'Rahasia (3)', time: '15 Des 08:15' }
+    ];
+
+    let activeFront = 'politik';
+
+    function toggleSidebar() {
+      const sb = document.getElementById('leftSidebar');
+      const labels = sb.querySelectorAll('.sidebar-label');
+      if (sb.classList.contains('w-64')) {
+        sb.classList.remove('w-64');
+        sb.classList.add('w-16');
+        labels.forEach(el => el.classList.add('hidden'));
+      } else {
+        sb.classList.remove('w-16');
+        sb.classList.add('w-64');
+        labels.forEach(el => el.classList.remove('hidden'));
+      }
+    }
+
+    function switchFront(front) {
+      activeFront = front;
+      const tabs = {
+        politik: { el: document.getElementById('frontTabPolitik'), border: 'border-front-politik', badge: 'FRONT POLITIK', badgeCls: 'bg-dark-politik-container text-dark-on-politik-container', stats: ['482', '124', '89', '4'] },
+        bersenjata: { el: document.getElementById('frontTabBersenjata'), border: 'border-front-bersenjata', badge: 'FRONT BERSENJATA', badgeCls: 'bg-dark-bersenjata-container text-dark-on-bersenjata-container', stats: ['614', '158', '142', '2'] },
+        clandestine: { el: document.getElementById('frontTabClandestine'), border: 'border-front-clandestine', badge: 'FRONT CLANDESTINE', badgeCls: 'bg-dark-clandestine-container text-dark-on-clandestine-container', stats: ['332', '96', '54', '3'] }
+      };
+
+      Object.keys(tabs).forEach(k => {
+        const t = tabs[k];
+        t.el.setAttribute('aria-selected', k === front ? 'true' : 'false');
+        t.el.classList.remove('border-front-politik', 'border-front-bersenjata', 'border-front-clandestine', 'border-transparent', 'text-dark-on-surface', 'text-dark-on-surface-variant');
+        if (k === front) {
+          t.el.classList.add(t.border, 'text-dark-on-surface');
+        } else {
+          t.el.classList.add('border-transparent', 'text-dark-on-surface-variant');
+        }
+      });
+
+      const active = tabs[front];
+      const badgeEl = document.getElementById('activeFrontBadge');
+      badgeEl.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded font-label text-label-sm ' + active.badgeCls;
+      badgeEl.innerHTML = '<span data-design-text-token="label-sm">' + active.badge + '</span>';
+
+      document.getElementById('statTotalEntri').textContent = active.stats[0];
+      document.getElementById('statNetworkNodes').textContent = active.stats[1];
+      document.getElementById('statWaypoints').textContent = active.stats[2];
+      document.getElementById('statPendingReports').textContent = active.stats[3];
+
+      filterDashboard();
+    }
+
+    function resetSources() {
+      document.querySelectorAll('.source-filter').forEach(cb => cb.checked = true);
+      filterDashboard();
+    }
+
+    function filterDashboard() {
+      const query = document.getElementById('globalSearchInput').value.toLowerCase();
+      const checkedSources = Array.from(document.querySelectorAll('.source-filter:checked')).map(cb => cb.value);
+      const filtered = intelData.filter(item =>
+        item.front === activeFront &&
+        checkedSources.includes(item.source) &&
+        (item.title.toLowerCase().includes(query) || item.id.toLowerCase().includes(query) || item.source.toLowerCase().includes(query))
+      );
+
+      const tbody = document.getElementById('entriesTableBody');
+      tbody.innerHTML = filtered.map(item => `
+        <tr class="hover:bg-dark-surface-container-high transition-colors">
+          <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-dark-primary tabular-nums">${item.id}</td>
+          <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-dark-on-surface">${item.title}</td>
+          <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-dark-on-surface-variant">${item.source}</td>
+          <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-dark-on-surface tabular-nums">${item.rating}</td>
+          <td class="py-gutter-sm px-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm">${item.classification}</span></td>
+          <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">${item.time}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('visibleCountLabel').textContent = 'Menampilkan ' + filtered.length + ' entri';
+    }
+
+    function toggleNotifPopover() {
+      // Visual feedback focus on pending reports section
+      document.getElementById('statPendingReports').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Initial render
+    filterDashboard();
+  </script>
+
+
+</body></html>

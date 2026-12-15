@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login &amp; Verifikasi MFA — LENSA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'front-politik': '#8b5cf6',
+        'front-bersenjata': '#ef4444',
+        'front-clandestine': '#f59e0b',
+        'success': '#22c55e',
+        'on-success': '#052e16',
+        'warning': '#f59e0b',
+        'on-warning': '#451a03',
+        'dark-primary': '#8ED5FF',
+        'dark-on-primary': '#00354A',
+        'dark-primary-container': '#0284c7',
+        'dark-on-primary-container': '#131416',
+        'dark-secondary': '#A4CCE6',
+        'dark-on-secondary': '#023449',
+        'dark-secondary-container': '#214B61',
+        'dark-on-secondary-container': '#C4E7FF',
+        'dark-tertiary': '#FFC176',
+        'dark-on-tertiary': '#472A00',
+        'dark-error': '#FFB3AD',
+        'dark-on-error': '#68000A',
+        'dark-error-container': '#930013',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-background': '#0a0e17',
+        'dark-on-background': '#DCE2F7',
+        'dark-surface': '#0a0e17',
+        'dark-surface-dim': '#070b12',
+        'dark-surface-bright': '#1e293b',
+        'dark-surface-container-lowest': '#060910',
+        'dark-surface-container-low': '#0f1523',
+        'dark-surface-container': '#111827',
+        'dark-surface-container-high': '#1a2234',
+        'dark-surface-container-highest': '#232d42',
+        'dark-on-surface': '#E2E8F0',
+        'dark-surface-variant': '#1e293b',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1e293b',
+        'dark-politik': '#D0BCFF',
+        'dark-on-politik': '#3C0091',
+        'dark-politik-container': '#5516BE',
+        'dark-on-politik-container': '#E9DDFF',
+        'dark-bersenjata': '#FFB3AD',
+        'dark-on-bersenjata': '#68000A',
+        'dark-bersenjata-container': '#930013',
+        'dark-on-bersenjata-container': '#FFDAD7',
+        'dark-clandestine': '#FFB95F',
+        'dark-on-clandestine': '#472A00',
+        'dark-clandestine-container': '#653E00',
+        'dark-on-clandestine-container': '#FFDDB8',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'drawer-enter': '220ms',
+        'drawer-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tactical-grid {
+      background-image: linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] w-full tactical-grid flex flex-col justify-between p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Classification Banner -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md border-b border-dark-outline-variant pb-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-dark-primary text-headline-lg" aria-hidden="true">shield_lock</span>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-dark-on-surface tracking-wide" data-design-text-token="title-md">LENSA</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">SISTEM INTELIJEN TERPADU</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-md">
+      </div>
+    </header>
+
+    <!-- Centered Auth Card -->
+    <main class="w-full max-w-md mx-auto my-gutter-xl">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex flex-col gap-gutter-xs border-b border-dark-outline-variant pb-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Akses Komando LENSA</h1>
+            <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">v2.4-SEC</span>
+          </div>
+          <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Layanan Eksploitasi, Navigasi, Surveilans, dan Analisis. Masuk menggunakan kredensial operasional terdaftar.
+          </p>
+        </header>
+
+        <!-- Step 1: Credentials -->
+        <form id="loginForm" class="flex flex-col gap-gutter-md" onsubmit="handleAuthSubmit(event)">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+            <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Email Operasional</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-gutter-md text-dark-on-surface-variant text-headline-md pointer-events-none" aria-hidden="true">badge</span>
+              <input id="emailInput" type="email" value="r.pratama@lensa.mil.id" required placeholder="operator@lensa.mil.id" inputmode="email" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant pl-10 pr-gutter-md py-gutter-sm text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+            </div>
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+            <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Kata Sandi</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-gutter-md text-dark-on-surface-variant text-headline-md pointer-events-none" aria-hidden="true">lock</span>
+              <input id="passwordInput" type="password" value="••••••••••••" required autocomplete="current-password" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant pl-10 pr-10 py-gutter-sm text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+              <button type="button" onclick="togglePassword()" aria-label="Tampilkan atau sembunyikan kata sandi" class="absolute right-gutter-sm p-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+                <span id="eyeIcon" class="material-symbols-outlined text-headline-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div id="authStatusBanner" hidden class="rounded bg-dark-surface-container-high border border-dark-primary px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-success text-headline-md" aria-hidden="true">check_circle</span>
+            <span id="authStatusText" class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Autentikasi berhasil. Mengarahkan ke Dashboard...</span>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container hover:text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">login</span>
+            <span data-design-text-token="label-lg">Masuk ke Dashboard</span>
+          </button>
+        </form>
+
+        <footer class="border-t border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
+          <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Akses dibatasi sesuai Clearance Level (1–4) dan daftar Front Access pada akun Anda.
+          </p>
+        </footer>
+      </article>
+    </main>
+
+    <!-- Bottom Status Footer -->
+    <footer class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md border-t border-dark-outline-variant pt-gutter-md text-dark-on-surface-variant">
+      <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">LENSA COMMAND CENTER • PUSAT PENGELOLAAN INTELIJEN TERPADU</span>
+      <div class="flex items-center gap-gutter-md">
+        <span class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm" data-design-text-token="mono-sm">
+          <span class="w-2 h-2 rounded-full bg-front-politik" aria-hidden="true"></span>
+          <span>POLITIK</span>
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm" data-design-text-token="mono-sm">
+          <span class="w-2 h-2 rounded-full bg-front-bersenjata" aria-hidden="true"></span>
+          <span>BERSENJATA</span>
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm" data-design-text-token="mono-sm">
+          <span class="w-2 h-2 rounded-full bg-front-clandestine" aria-hidden="true"></span>
+          <span>CLANDESTINE</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function togglePassword() {
+      const input = document.getElementById('passwordInput');
+      const icon = document.getElementById('eyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const banner = document.getElementById('authStatusBanner');
+      const text = document.getElementById('authStatusText');
+      text.textContent = 'Autentikasi berhasil. Mengarahkan ke Dashboard...';
+      banner.hidden = false;
+      setTimeout(() => {
+        window.location.href = '../dashboard/DashboardOverview.html';
+      }, 600);
+    }
+  </script>
+
+
+</body></html>
