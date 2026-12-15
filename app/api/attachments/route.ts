@@ -1,0 +1,115 @@
+import { randomUUID } from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import type { NextRequest } from "next/server";
+import { dailyReports, entityProfiles, fileAttachments, intelEntries } from "@/drizzle/schema";
+import { badRequest } from "@/lib/auth/api";
+import { json, secured } from "@/lib/api";
+import { encryptFile } from "@/lib/crypto/files";
+import { withRls } from "@/lib/db";
+import type { AttachmentDto } from "@/lib/domain";
+import { isUiPreview } from "@/lib/preview";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ALLOWED_MIME, attachmentMeta, MAX_UPLOAD_BYTES } from "@/lib/validation";
+import { z } from "zod";
+
+const listQuery = z.object({ resourceType: z.enum(["daily_reports", "entity_profiles", "intel_entries"]), resourceId: z.uuid() });
+
+export function GET(request: NextRequest) {
+  return secured({}, async (user) => {
+    const q = listQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
+    if (!q.success) return badRequest("Parameter tidak valid.");
+    if (isUiPreview()) return json([] satisfies AttachmentDto[]);
+    const rows = await withRls(user.id, (tx) =>
+      tx
+        .select()
+        .from(fileAttachments)
+        .where(and(eq(fileAttachments.resourceType, q.data.resourceType), eq(fileAttachments.resourceId, q.data.resourceId)))
+        .orderBy(desc(fileAttachments.createdAt)),
+    );
+    return json(rows.map((r): AttachmentDto => ({ id: r.id, fileName: r.fileName, fileSize: r.fileSize, mimeType: r.mimeType, classification: r.classification, createdAt: r.createdAt.toISOString() })));
+  });
+}
+
+/** Verifikasi tipe nyata via magic bytes — Content-Type dari klien tidak dipercaya. */
+function sniff(buf: Buffer): (typeof ALLOWED_MIME)[number] | null {
+  if (buf.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
+  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  if (buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (!buf.subarray(0, 4096).includes(0)) return "text/plain";
+  return null;
+}
+
+export function POST(request: NextRequest) {
+  return secured({ write: true }, async (user) => {
+    const len = Number(request.headers.get("content-length") ?? 0);
+    if (len > MAX_UPLOAD_BYTES + 64 * 1024) return json({ error: "Ukuran file melebihi 10 MB." }, 413);
+
+    const form = await request.formData().catch(() => null);
+    const file = form?.get("file");
+    if (!form || !(file instanceof File)) return badRequest("File wajib diunggah.");
+    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return badRequest("Ukuran file harus 1 B – 10 MB.");
+    const meta = attachmentMeta.safeParse({
+      resourceType: form.get("resourceType"),
+      resourceId: form.get("resourceId"),
+      front: form.get("front"),
+      classification: form.get("classification"),
+    });
+    if (!meta.success) return badRequest(meta.error.issues[0]?.message ?? "Metadata tidak valid.");
+    const m = meta.data;
+
+    const plain = Buffer.from(await file.arrayBuffer());
+    const mime = sniff(plain);
+    if (!mime) return badRequest("Tipe file tidak diizinkan (PDF, PNG, JPEG, DOCX, atau teks).");
+
+    const safeName = file.name.replace(/[^\w.\- ()]/g, "_").slice(0, 120) || "file";
+    const enc = encryptFile(plain);
+    const path = `${m.front}/${randomUUID()}`;
+    const admin = createAdminClient();
+
+    const up = await admin.storage.from("attachments").upload(path, enc.ciphertext, { contentType: "application/octet-stream", upsert: false });
+    if (up.error) {
+      console.error("[attach] upload gagal", up.error.message);
+      return json({ error: "Gagal menyimpan file." }, 500);
+    }
+
+    try {
+      const id = await withRls(user.id, async (tx) => {
+        // Resource induk harus terlihat oleh user (RLS) → tidak bisa melampirkan ke objek yang tidak boleh dilihat.
+        const parent =
+          m.resourceType === "daily_reports"
+            ? await tx.select({ id: dailyReports.id }).from(dailyReports).where(eq(dailyReports.id, m.resourceId))
+            : m.resourceType === "entity_profiles"
+              ? await tx.select({ id: entityProfiles.id }).from(entityProfiles).where(eq(entityProfiles.id, m.resourceId))
+              : await tx.select({ id: intelEntries.id }).from(intelEntries).where(eq(intelEntries.id, m.resourceId));
+        if (parent.length === 0) return null;
+        const [row] = await tx
+          .insert(fileAttachments)
+          .values({
+            resourceType: m.resourceType,
+            resourceId: m.resourceId,
+            fileName: safeName,
+            filePath: path,
+            fileSize: plain.length,
+            mimeType: mime,
+            classification: m.classification,
+            front: m.front,
+            encIv: enc.iv,
+            encTag: enc.tag,
+            encKeyWrapped: enc.wrappedKey,
+            uploadedBy: user.id,
+          })
+          .returning({ id: fileAttachments.id });
+        return row.id;
+      });
+      if (!id) {
+        await admin.storage.from("attachments").remove([path]);
+        return json({ error: "Data induk tidak ditemukan atau akses ditolak." }, 404);
+      }
+      return json({ id }, 201);
+    } catch (err) {
+      await admin.storage.from("attachments").remove([path]); // jangan tinggalkan objek yatim
+      throw err;
+    }
+  });
+}

@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "loadtest/**", // skrip k6 (runtime k6, bukan Next)
   ]),
 ]);
 

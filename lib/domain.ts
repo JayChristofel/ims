@@ -175,3 +175,127 @@ export interface WaypointDto extends SourceTag {
   description: string | null;
   evidenceUrl: string | null;
 }
+
+/* ───────── DTO Phase 3 ───────── */
+export const REPORT_STATUSES = ["draft", "review", "approved", "distributed"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export const THREAT_META: Record<ThreatLevel, { label: string; rank: number }> = {
+  low: { label: "Rendah", rank: 1 },
+  medium: { label: "Sedang", rank: 2 },
+  high: { label: "Tinggi", rank: 3 },
+  critical: { label: "Kritis", rank: 4 },
+};
+
+export const REPORT_STATUS_META: Record<ReportStatus, { label: string; icon: string }> = {
+  draft: { label: "Draft", icon: "edit_note" },
+  review: { label: "Review", icon: "rate_review" },
+  approved: { label: "Disetujui", icon: "verified" },
+  distributed: { label: "Terdistribusi", icon: "send" },
+};
+
+export interface ProfileAffiliation { name: string; role?: string }
+export interface ProfileTimelineItem { date: string; text: string }
+
+export interface ProfileDto {
+  id: string;
+  nodeId: string | null;
+  front: Front;
+  classification: Classification;
+  fullName: string;
+  aliases: string[];
+  bio: string | null;
+  threatLevel: ThreatLevel;
+  affiliations: ProfileAffiliation[];
+  timeline: ProfileTimelineItem[];
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileConnection {
+  nodeId: string;
+  label: string;
+  nodeType: NetworkNodeDto["nodeType"];
+  edgeType: NetworkEdgeDto["edgeType"];
+  direction: "out" | "in";
+}
+
+export interface ProfileDetailDto extends ProfileDto {
+  connections: ProfileConnection[];
+  waypointCount: number;
+}
+
+export interface ReportDto {
+  id: string;
+  reportDate: string;
+  front: Front;
+  classification: Classification;
+  status: ReportStatus;
+  content: string;
+  summary: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportVersionDto {
+  version: number;
+  createdAt: string;
+  status: ReportStatus;
+  content: string;
+  summary: string | null;
+}
+
+export interface ReportDetailDto extends ReportDto {
+  versions: ReportVersionDto[];
+}
+
+/* ───────── DTO Phase 4 ───────── */
+export const AUDIT_ACTIONS = ["CREATE", "READ", "UPDATE", "DELETE", "EXPORT", "LOGIN", "LOGOUT"] as const;
+export type AuditActionName = (typeof AUDIT_ACTIONS)[number];
+
+export interface AuditRowDto {
+  id: string;
+  createdAt: string;
+  userId: string | null;
+  userName: string | null;
+  action: AuditActionName;
+  resourceType: string;
+  resourceId: string | null;
+  ipAddress: string | null;
+}
+
+export interface AuditPageDto {
+  rows: AuditRowDto[];
+  nextBefore: string | null;
+}
+
+export interface AdminUserDto {
+  id: string;
+  email: string | null;
+  fullName: string;
+  role: Role;
+  clearance: Classification;
+  frontAccess: Front[];
+  unit: string | null;
+  isActive: boolean;
+}
+
+export interface NotificationDto {
+  id: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface AttachmentDto {
+  id: string;
+  fileName: string;
+  fileSize: number | null;
+  mimeType: string | null;
+  classification: Classification;
+  createdAt: string;
+}

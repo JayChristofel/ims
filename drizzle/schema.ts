@@ -3,6 +3,10 @@
  * supabase/migrations/*.sql (RLS/trigger tidak dapat diekspresikan penuh di sini).
  */
 import {
+  bigint,
+  boolean,
+  integer,
+  date,
   doublePrecision,
   jsonb,
   pgEnum,
@@ -89,5 +93,110 @@ export const movementWaypoints = pgTable("movement_waypoints", {
   evidenceUrl: text("evidence_url"),
   intelEntryId: uuid("intel_entry_id").references(() => intelEntries.id),
   createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userRole = pgEnum("user_role", ["super_admin", "commander", "analyst", "field_operator", "viewer"]);
+export const threatLevel = pgEnum("threat_level", ["low", "medium", "high", "critical"]);
+export const reportStatus = pgEnum("report_status", ["draft", "review", "approved", "distributed"]);
+
+export const userProfiles = pgTable("user_profiles", {
+  id: uuid("id").primaryKey(),
+  fullName: text("full_name").notNull(),
+  role: userRole("role").notNull().default("viewer"),
+  clearance: classificationLevel("clearance").notNull().default("biasa"),
+  frontAccess: frontType("front_access").array().notNull().default([]),
+  unit: text("unit"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const entityProfiles = pgTable("entity_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nodeId: uuid("node_id").unique().references(() => networkNodes.id),
+  front: frontType("front").notNull(),
+  classification: classificationLevel("classification").notNull().default("terbatas"),
+  fullName: text("full_name").notNull(),
+  aliases: text("aliases").array(),
+  bio: text("bio"),
+  photoUrl: text("photo_url"),
+  threatLevel: threatLevel("threat_level").notNull().default("low"),
+  affiliations: jsonb("affiliations").notNull().default([]),
+  timeline: jsonb("timeline").notNull().default([]),
+  documents: text("documents").array(),
+  tags: text("tags").array(),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const dailyReports = pgTable("daily_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reportDate: date("report_date").notNull(),
+  front: frontType("front").notNull(),
+  classification: classificationLevel("classification").notNull().default("terbatas"),
+  status: reportStatus("status").notNull().default("draft"),
+  contentPolitik: text("content_politik"),
+  contentBersenjata: text("content_bersenjata"),
+  contentClandestine: text("content_clandestine"),
+  summary: text("summary"),
+  attachments: text("attachments").array(),
+  reviewedBy: uuid("reviewed_by"),
+  approvedBy: uuid("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const reportVersions = pgTable("report_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reportId: uuid("report_id").notNull().references(() => dailyReports.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  snapshot: jsonb("snapshot").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const fileAttachments = pgTable("file_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  resourceType: text("resource_type").notNull(),
+  resourceId: uuid("resource_id").notNull(),
+  fileName: text("file_name").notNull(),
+  filePath: text("file_path").notNull(),
+  fileSize: bigint("file_size", { mode: "number" }),
+  mimeType: text("mime_type"),
+  classification: classificationLevel("classification").notNull().default("terbatas"),
+  front: frontType("front").notNull(),
+  encIv: text("enc_iv"),
+  encTag: text("enc_tag"),
+  encKeyWrapped: text("enc_key_wrapped"),
+  uploadedBy: uuid("uploaded_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const auditActionEnum = pgEnum("audit_action", ["CREATE", "READ", "UPDATE", "DELETE", "EXPORT", "LOGIN", "LOGOUT"]);
+
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id"),
+  action: auditActionEnum("action").notNull(),
+  resourceType: text("resource_type").notNull(),
+  resourceId: uuid("resource_id"),
+  oldValue: jsonb("old_value"),
+  newValue: jsonb("new_value"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  link: text("link"),
+  readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

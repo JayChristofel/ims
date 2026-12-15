@@ -146,3 +146,115 @@ export function previewEntries(front: Front): IntelEntryRow[] {
     created_at: ago(i * 3 + 1),
   }));
 }
+
+/* ───────── Phase 3 fixtures ───────── */
+import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto } from "@/lib/domain";
+
+export function previewProfiles(front: Front): ProfileDto[] {
+  const net = previewNetwork(front);
+  const threat = ["critical", "high", "medium", "low"] as const;
+  return net.nodes
+    .filter((n) => n.nodeType === "person" || n.nodeType === "organization")
+    .map((n, i) => ({
+      id: uid(FRONTS.indexOf(front) * 100 + 30 + i),
+      nodeId: n.id,
+      front,
+      classification: n.classification,
+      fullName: n.label,
+      aliases: i % 2 === 0 ? [`"${n.label.split(" ")[0]}"`, "Pak Lurah"] : [],
+      bio: `Profil fiktif untuk pratinjau UI. ${n.label} terpantau aktif pada jaringan ${front}. Pola aktivitas: pertemuan tertutup, komunikasi terenkripsi, dan pergerakan antarkota.`,
+      threatLevel: threat[i % 4],
+      affiliations: [{ name: "Koalisi Nusantara", role: "Anggota inti" }, { name: "Yayasan Cakrawala" }],
+      timeline: [
+        { date: "2026-12-14", text: "Terpantau menghadiri pertemuan tertutup di lokasi tidak resmi." },
+        { date: "2026-12-10", text: "Komunikasi satelit diintersep, 3 kontak baru teridentifikasi." },
+        { date: "2026-11-28", text: "Perjalanan lintas provinsi dengan 2 pengawal." },
+      ],
+      tags: ["prioritas", front],
+      createdAt: ago(200 - i),
+      updatedAt: ago(5 + i),
+    }));
+}
+
+export function previewProfileDetail(front: Front, id: string): ProfileDetailDto | null {
+  const p = previewProfiles(front).find((x) => x.id === id);
+  if (!p) return null;
+  const net = previewNetwork(front);
+  const connections = net.edges
+    .filter((e) => e.sourceNode === p.nodeId || e.targetNode === p.nodeId)
+    .map((e) => {
+      const out = e.sourceNode === p.nodeId;
+      const other = net.nodes.find((n) => n.id === (out ? e.targetNode : e.sourceNode));
+      return other ? { nodeId: other.id, label: other.label, nodeType: other.nodeType, edgeType: e.edgeType, direction: (out ? "out" : "in") as "out" | "in" } : null;
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+  return { ...p, connections, waypointCount: 4 };
+}
+
+const REPORT_TEXT: Record<Front, string> = {
+  politik: "1. Pertemuan tertutup tokoh koalisi di Hotel Merdeka (12/12), 14 peserta.\n2. Lonjakan narasi disinformasi di kanal regional timur.\n3. Intersep komunikasi delegasi: pembahasan konsolidasi dukungan.\n\nAssessment: eskalasi retorika meningkat; pantau 48 jam ke depan.",
+  bersenjata: "1. Konvoi 4 kendaraan terpantau di koridor utara (14/12), menuju Gudang Pelabuhan B.\n2. Pos pengamatan Bukit 12 melaporkan aktivitas malam hari.\n\nAssessment: indikasi persiapan logistik; rekomendasi penambahan pengamatan udara.",
+  clandestine: "1. Transfer lintas batas via PT Cangkang Samudra, nilai tidak teridentifikasi.\n2. Frekuensi 7.215 MHz aktif di pesisir, enkripsi tidak dikenal.\n\nAssessment: jaringan kurir barat masih aktif; perlu verifikasi safe house Kemang.",
+};
+
+export function previewReports(front: Front): ReportDto[] {
+  const statuses = ["review", "draft", "distributed", "approved"] as const;
+  return statuses.map((status, i) => ({
+    id: uid(FRONTS.indexOf(front) * 100 + 10 + i),
+    reportDate: new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10),
+    front,
+    classification: "rahasia",
+    status,
+    content: REPORT_TEXT[front],
+    summary: `Ringkasan harian front ${front} — situasi terkendali dengan sejumlah indikator yang perlu dipantau.`,
+    approvedAt: status === "approved" || status === "distributed" ? ago(i * 24) : null,
+    createdAt: ago(i * 24 + 6),
+    updatedAt: ago(i * 24 + 1),
+  }));
+}
+
+export function previewReportDetail(front: Front, id: string): ReportDetailDto | null {
+  const r = previewReports(front).find((x) => x.id === id);
+  if (!r) return null;
+  return {
+    ...r,
+    versions: [3, 2, 1].map((v) => ({ version: v, createdAt: ago(v * 2), status: v === 3 ? r.status : "draft", content: v === 1 ? "Draft awal…" : r.content, summary: r.summary })),
+  };
+}
+
+/* ───────── Phase 4 fixtures ───────── */
+import type { AdminUserDto, AuditActionName, AuditPageDto, NotificationDto } from "@/lib/domain";
+
+export function previewAudit(action?: AuditActionName, q?: string): AuditPageDto {
+  const names = ["Mayor R. Pratama", "Siti Analis", "Budi Lapangan", "Kol. Hendra (Komandan)"];
+  const acts: AuditActionName[] = ["LOGIN", "READ", "CREATE", "UPDATE", "EXPORT", "DELETE", "LOGOUT"];
+  const types = ["auth", "network_nodes", "movement_waypoints", "entity_profiles", "daily_reports", "intel_entries", "audit_logs"];
+  const rows = Array.from({ length: 40 }, (_, i) => ({
+    id: uid(9000 + i),
+    createdAt: ago(i * 0.7),
+    userId: uid(8000 + (i % 4)),
+    userName: names[i % 4],
+    action: acts[i % acts.length],
+    resourceType: types[i % types.length],
+    resourceId: i % 7 === 0 ? null : uid(7000 + i),
+    ipAddress: `10.20.30.${40 + (i % 5)}`,
+  })).filter((r) => (!action || r.action === action) && (!q || r.userName.toLowerCase().includes(q.toLowerCase())));
+  return { rows, nextBefore: null };
+}
+
+export function previewUsers(): AdminUserDto[] {
+  return [
+    { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true },
+    { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true },
+    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Tim Khusus", isActive: true },
+    { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true },
+    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false },
+  ];
+}
+
+export function previewNotifications(): NotificationDto[] {
+  return [
+    { id: uid(6001), title: "Laporan harian 2026-12-15 (politik) didistribusikan", body: "Klasifikasi: rahasia", link: "/dashboard/reporting/politik", readAt: null, createdAt: ago(1) },
+    { id: uid(6002), title: "Laporan harian 2026-12-14 (bersenjata) didistribusikan", body: "Klasifikasi: terbatas", link: "/dashboard/reporting/bersenjata", readAt: ago(20), createdAt: ago(26) },
+  ];
+}

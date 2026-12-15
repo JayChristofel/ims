@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { signOut } from "@/app/(auth)/login/actions";
 import { CLASSIFICATION_META, ROLE_LABEL, type CurrentUser } from "@/lib/domain";
 import { useUiStore } from "@/stores/ui-store";
@@ -51,6 +52,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
             {ROLE_LABEL[user.role]} • CLEARANCE LVL {CLASSIFICATION_META[user.clearance].level}
           </span>
         </div>
+        <NotificationBell />
         <form action={signOut}>
           <button
             type="submit"

@@ -1,0 +1,46 @@
+# LENSA IMS — Deployment & Pengujian
+
+## 1. Prasyarat
+- Project Supabase **khusus** (jangan dipakai bersama aplikasi lain). Region sesuai kebijakan data.
+- Terapkan migrasi berurutan (`supabase/migrations/*`). Verifikasi: semua tabel berstatus *RLS enabled*; `select * from pg_policies` memuat policy untuk setiap tabel data.
+- Konfigurasi dashboard Supabase (tidak bisa ditegakkan dari kode — lihat README §2): MFA TOTP aktif, JWT expiry 900 dtk, sign-up dimatikan, password ≥ 12, SMTP sendiri.
+- Buat user pertama via dashboard, lalu set `role = 'super_admin'` pada `user_profiles` lewat SQL Editor.
+
+## 2. Variabel lingkungan (produksi)
+| Nama | Catatan |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publik |
+| `SUPABASE_SERVICE_ROLE_KEY` | **rahasia**, hanya server (lockout, audit, Storage, notifikasi) |
+| `DATABASE_URL` | pooler transaksi; konek sebagai `postgres` → **melewati RLS**, hanya boleh dipakai lewat `withRls()` |
+| `FILE_ENCRYPTION_KEY` | 32 byte base64. **Backup terpisah dari database** — kehilangan kunci = semua lampiran tak terbaca. Rotasi butuh re-wrap `enc_key_wrapped` |
+| `UI_PREVIEW` | **jangan diset** di produksi (diabaikan bila `NODE_ENV=production`, tetapi tetap hapus) |
+
+## 3. Build & jalankan
+```bash
+docker build -t lensa-ims \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=... --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=... .
+docker run -p 3000:3000 --env-file .env.production lensa-ims   # non-root, HEALTHCHECK /api/health
+```
+Taruh di belakang reverse proxy ber-TLS (HSTS sudah dikirim aplikasi). Rate limiter bawaan **in-memory per instance**: untuk >1 instance pakai store terpusat (Redis/Upstash) atau limit di gerbang.
+
+## 4. Pipeline
+`.github/workflows/ci.yml`: typecheck → lint → test → build → `npm audit --audit-level=high` → cek bundle bebas rahasia. Protect `main` (wajib CI hijau + review).
+
+## 5. Checklist pentest (untuk penguji independen)
+- **Authz/IDOR**: tiap endpoint `/api/*` dengan ID milik front/clearance lain (harus 404/403, bukan data). Uji dengan 5 peran × 3 front × 4 clearance.
+- **Auth**: lewati MFA (aal1 ke `/api/*` harus 401), lockout 5×/15 mnt, rate limit login & API, fixation/replay sesi, logout membatalkan sesi.
+- **RLS**: akses langsung PostgREST dengan anon key + JWT user (harus tunduk RLS); coba `UPDATE user_profiles SET role` sebagai non-admin.
+- **Alur laporan**: lompat status via API & SQL langsung (trigger harus menolak); ubah laporan approved.
+- **Lampiran**: unggah file menyamar (ekstensi vs magic bytes), path traversal pada nama, unduh milik front lain, ukuran >10 MB, bucket `attachments` tidak boleh publik.
+- **Injeksi/XSS**: input pada semua form (label, deskripsi, bio, timeline), popup peta, nama file; CSV/PDF export (formula injection).
+- **Header/CSP**: periksa `next.config.ts` (CSP, HSTS, frame, nosniff, Referrer-Policy).
+- **Mode pratinjau**: pastikan `UI_PREVIEW` tidak berpengaruh di build produksi (sudah diuji lokal: 307→/login, API 401).
+
+## 6. UAT (oleh pengguna)
+Skenario per peran: viewer (hanya baca), field_operator (input + sumber), analyst (graf/profil/laporan), commander (approve/distribute), super_admin (user & audit). Terima bila: tag sumber wajib ada pada setiap input, laporan melewati alur penuh, PDF ber-watermark, audit mencatat LOGIN/CREATE/UPDATE/EXPORT/READ-lampiran.
+
+## 7. Load test
+`k6 run -e BASE=https://staging... -e COOKIE='...' loadtest/k6.js` — **hanya staging**. Target awal: p95 < 800 ms, error < 1% pada 50 VU. Catatan: limiter 100 req/menit/user akan memberi 429 pada satu akun; gunakan beberapa akun uji untuk beban realistis. Pantau koneksi pooler (`max: 5` per instance di `lib/db`).
+
+## 8. Backup & pemulihan
+Aktifkan PITR Supabase. Latihan restore berkala. Simpan `FILE_ENCRYPTION_KEY` di secret manager dengan salinan terpisah.

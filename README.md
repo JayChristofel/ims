@@ -9,9 +9,9 @@ UI/UX bersumber dari project Stitch **LENSA Intelligence Dashboard** (token desa
 | --- | --- |
 | 1 — Foundation (scaffold, schema + RLS, auth + MFA, layout) | **Selesai** (belum diuji end-to-end terhadap Supabase asli) |
 | 2 — Core Panels (Peta Jaringan, Mapping Pergerakan) | **Selesai** (build lulus; belum diuji dengan data/DB asli) |
-| 3 — Intel Panels (Profiling, Pelaporan) | Belum |
-| 4 — Integrasi & Security (audit viewer, export, realtime) | Belum |
-| 5 — Testing & Deployment | Belum |
+| 3 — Intel Panels (Profiling, Pelaporan) | **Selesai** (kode + build; belum diuji dengan DB asli) |
+| 4 — Integrasi & Security (audit viewer, export, notifikasi, lampiran terenkripsi) | **Selesai sebagian** — lihat "Belum dikerjakan" |
+| 5 — Testing & Deployment | **Sebagian** — tes otomatis, CI, Docker, skrip load test, runbook. Pentest, UAT, dan load test nyata belum (butuh staging) |
 
 ## Setup
 
@@ -29,8 +29,8 @@ Mode ini **tidak bisa aktif di build produksi** (`NODE_ENV=production` mengabaik
 
 ### 1. Terapkan schema
 
-Terapkan `supabase/migrations/20261215000000_lensa_foundation.sql` ke project Supabase
-(`supabase db push`, atau jalankan di SQL Editor). Migrasi ini membuat enum, tabel, fungsi helper,
+Terapkan **berurutan** `supabase/migrations/20261215000000_lensa_foundation.sql` lalu `20261216000000_lensa_phase3_4.sql` ke project Supabase
+(`supabase db push`, atau jalankan di SQL Editor). Buat juga `FILE_ENCRYPTION_KEY` (`openssl rand -base64 32`) di `.env.local`. Migrasi ini membuat enum, tabel, fungsi helper,
 trigger audit, RLS, dan index.
 
 ### 1b. Akses data: Drizzle + RLS
@@ -90,3 +90,20 @@ where id = '<uuid user>';
 - CSP memakai `'unsafe-inline'` untuk script (belum nonce-based).
 - Ikon Material Symbols dimuat dari Google Fonts (sesuai desain Stitch); untuk jaringan tertutup, self-host fontnya.
 - Enkripsi kolom sensitif via `pgcrypto`, E2E file attachment, dan "MFA per sesi" untuk klasifikasi Sangat Rahasia dijadwalkan di Phase 4.
+
+## Phase 3–5: ringkasan
+
+- **Profiling** (`/dashboard/profiling/<front>`): daftar + cari (nama/alias/tag) + filter ancaman, dossier, timeline, afiliasi, mini relationship graph dari Peta Jaringan, lampiran.
+- **Pelaporan Harian** (`/dashboard/reporting/<front>`): Draft → Review → Approved → Distributed, auto-populate highlight 24 jam, versioning (`report_versions`), ekspor PDF ber-watermark (nama + waktu), notifikasi saat distribusi.
+  Alur status dipaksa di **dua lapis**: API (`lib/reports.ts`) dan trigger DB `guard_report_status` (hanya commander/super_admin yang boleh approve/distribute; laporan approved tak bisa diubah).
+- **Admin**: Audit Log Viewer (filter, paginasi, ekspor CSV) dan Manajemen User (peran/clearance/front/aktif) — hanya super_admin, diverifikasi di DB.
+- **Lampiran**: AES-256-GCM per file (envelope; kunci master di `FILE_ENCRYPTION_KEY`, bukan di DB/Storage), cek magic-bytes, maks 10 MB, bucket privat tanpa policy (akses hanya via server setelah lolos RLS).
+- **Tes**: `npm test` (vitest) — enkripsi, CSV injection, validasi, alur status, gerbang preview, PDF, dan uji struktural bahwa setiap Route Handler memeriksa auth. `npm run typecheck`, `npm run lint`. CI: `.github/workflows/ci.yml`.
+- **Deploy**: lihat `docs/DEPLOYMENT.md` (Dockerfile, env, checklist pentest/UAT, `loadtest/k6.js`).
+
+### Belum dikerjakan (jujur)
+
+- **Realtime**: publikasi `supabase_realtime` disiapkan di migrasi, tetapi klien memakai **polling 30 dtk** karena aturan "client tidak pernah berbicara langsung ke Supabase". Realtime sungguhan butuh SSE/WebSocket via server.
+- **MFA per sesi untuk "Sangat Rahasia"** (step-up) belum ada. **Pencarian global** lintas panel belum ada (pencarian saat ini per panel).
+- **Pembuatan akun/reset MFA** lewat UI belum ada (dashboard Supabase).
+- Pentest, UAT, dan load test **tidak dapat saya jalankan** dari sini; hanya disiapkan alat dan checklist-nya.

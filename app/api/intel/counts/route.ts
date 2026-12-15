@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getApiUser, unauthorized } from "@/lib/auth/api";
 import { createClient } from "@/lib/supabase/server";
 import { isUiPreview } from "@/lib/preview";
 import { FRONTS, type Front } from "@/lib/domain";
@@ -7,9 +8,9 @@ import { FRONTS, type Front } from "@/lib/domain";
 export async function GET() {
   if (isUiPreview()) return NextResponse.json({ politik: 5, bersenjata: 3, clandestine: 2 }, { headers: { "Cache-Control": "private, no-store" } });
 
+  // Sesi valid + MFA (aal2) — defense-in-depth selain proxy.ts.
+  if (!(await getApiUser())) return unauthorized();
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Tidak terautentikasi." }, { status: 401 });
 
   const { data, error } = await supabase
     .rpc("intel_front_counts")

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getApiUser, unauthorized } from "@/lib/auth/api";
 import { createClient } from "@/lib/supabase/server";
 import { isUiPreview, previewEntries, previewNetwork, previewWaypoints } from "@/lib/preview";
 import {
@@ -51,9 +52,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
   }
 
+  // Sesi valid + MFA (aal2) — defense-in-depth selain proxy.ts.
+  if (!(await getApiUser())) return unauthorized();
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Tidak terautentikasi." }, { status: 401 });
 
   let entriesQuery = supabase
     .from("intel_entries")
