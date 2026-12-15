@@ -1,20 +1,27 @@
 "use client";
 
-import { ClassificationBadge, FrontBadge } from "@/components/shared/badges";
+import Link from "next/link";
+import { btnSecondary } from "@/components/forms/fields";
+import { ClassificationBadge, FrontBadge, SourceBadge } from "@/components/shared/badges";
 import { Skeleton } from "@/components/shared/skeleton";
-import { PANEL_META, SOURCES, SOURCE_META, type FrontStats, type IntelEntryRow } from "@/lib/domain";
-import { useIntelOverview } from "@/lib/queries";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { FRONTS, FRONT_META, PANELS, PANEL_META, SOURCES, SOURCE_COLOR, SOURCE_META, type Front, type FrontStats, type IntelEntryRow } from "@/lib/domain";
+import { useFrontCounts, useIntelOverview } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
 const nf = new Intl.NumberFormat("id-ID");
-const dtf = new Intl.DateTimeFormat("id-ID", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "Asia/Jakarta",
-});
+const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
+
+const FRONT_HEX: Record<Front, string> = { politik: "#8b5cf6", bersenjata: "#ef4444", clandestine: "#f59e0b" };
+const PANEL_DESC: Record<(typeof PANELS)[number], string> = {
+  "network-map": "Power map 3D relasi aktor",
+  movement: "Plot waypoint & rute satelit",
+  profiling: "Dossier & tingkat ancaman",
+  reporting: "Laporan harian & persetujuan",
+};
 
 export function Overview() {
   const front = useUiStore((s) => s.activeFront);
@@ -24,27 +31,36 @@ export function Overview() {
 
   return (
     <>
-      <div className="flex flex-col gap-gutter-xs">
-        <div className="flex items-center gap-gutter-sm">
-          <h1 className="font-headline text-headline-lg text-dark-on-surface">Ringkasan Operasi Intelijen</h1>
-          <FrontBadge front={front} />
-        </div>
-        <p className="text-body-sm text-dark-on-surface-variant">
-          Rekapitulasi entri lintas 4 panel dan 6 sumber input sesuai Clearance Level dan Front Access Anda.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={<>Ringkasan Operasi · {FRONT_META[front].label}</>}
+        title={<span className="text-gradient">Pusat Komando Intelijen</span>}
+        badge={<FrontBadge front={front} />}
+        description="Rekapitulasi entri lintas 4 panel dan 6 sumber input sesuai Clearance Level dan Front Access Anda."
+        actions={
+          <>
+            <button type="button" onClick={() => refetch()} className={btnSecondary} disabled={isFetching}>
+              <span className={cn("material-symbols-outlined text-[18px]", isFetching && "animate-spin")} aria-hidden="true">refresh</span>
+              {isFetching ? "Memperbarui…" : "Perbarui"}
+            </button>
+            <a href={`/api/export/intel?front=${front}`} className={btnSecondary}>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Ekspor CSV
+            </a>
+          </>
+        }
+      />
 
       {isError ? (
-        <div role="alert" className="flex max-w-xl flex-col gap-gutter-md rounded-md border border-dark-error-container bg-dark-surface-container p-gutter-xl">
-          <p className="text-body-md text-dark-on-surface">Data ringkasan tidak dapat dimuat.</p>
-          <button type="button" onClick={() => refetch()} className="w-fit rounded bg-dark-primary px-gutter-lg py-gutter-sm font-label text-label-lg text-dark-on-primary hover:bg-dark-primary-container hover:text-dark-on-primary-container">
-            Coba lagi
-          </button>
-        </div>
+        <Panel className="max-w-xl">
+          <EmptyState icon="cloud_off" title="Data ringkasan tidak dapat dimuat" action={<button type="button" onClick={() => refetch()} className={btnSecondary}>Coba lagi</button>} />
+        </Panel>
       ) : (
         <>
-          <StatCards stats={data?.stats} loading={isPending} />
-          <SourceDistribution stats={data?.stats} loading={isPending} />
+          <StatCards stats={data?.stats} loading={isPending} front={front} />
+          <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-3">
+            <SourceDistribution stats={data?.stats} loading={isPending} className="xl:col-span-2" />
+            <FrontPosture active={front} />
+          </div>
+          <QuickPanels front={front} />
           <EntriesTable entries={data?.entries} loading={isPending} refreshing={isFetching && !isPending} noSources={sources.length === 0} />
         </>
       )}
@@ -52,98 +68,154 @@ export function Overview() {
   );
 }
 
-function StatCards({ stats, loading }: { stats?: FrontStats; loading: boolean }) {
+function StatCards({ stats, loading, front }: { stats?: FrontStats; loading: boolean; front: Front }) {
   const cards = [
-    { title: "Total Entri Front Aktif", icon: "database", value: stats?.entries, note: `+${stats?.entriesLast24h ?? 0} entri dalam 24 jam terakhir` },
-    { title: "Node Peta Jaringan", icon: "hub", value: stats?.nodes, note: "Entitas pada graf front aktif" },
-    { title: "Waypoint Pergerakan", icon: "location_on", value: stats?.waypoints, note: "Titik pergerakan tercatat" },
-    { title: "Laporan Menunggu Review", icon: "pending_actions", value: stats?.pendingReports, note: "Menunggu persetujuan Commander", warn: true },
+    { title: "Total Entri", icon: "database", value: stats?.entries, note: `+${stats?.entriesLast24h ?? 0} dalam 24 jam`, tone: "from-cyan-400 to-sky-500" },
+    { title: "Node Jaringan", icon: "hub", value: stats?.nodes, note: "Entitas pada power map", tone: "from-violet-400 to-fuchsia-500" },
+    { title: "Waypoint", icon: "my_location", value: stats?.waypoints, note: "Titik pergerakan tercatat", tone: "from-emerald-400 to-teal-500" },
+    { title: "Menunggu Review", icon: "pending_actions", value: stats?.pendingReports, note: "Butuh persetujuan Commander", tone: "from-amber-400 to-orange-500", warn: (stats?.pendingReports ?? 0) > 0 },
   ];
   return (
-    <section aria-label="Statistik Ringkasan" className="grid grid-cols-1 items-stretch gap-gutter-lg sm:grid-cols-2 lg:grid-cols-4">
-      {cards.map((c) => (
-        <article key={c.title} className="flex h-full flex-col gap-gutter-sm rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-lg">
-          <header className="flex items-center justify-between gap-gutter-sm">
-            <h2 className="font-title text-title-md text-dark-on-surface-variant">{c.title}</h2>
-            <span className={`material-symbols-outlined ${c.warn ? "text-front-clandestine" : "text-dark-primary"}`} aria-hidden="true">{c.icon}</span>
+    <section aria-label="Statistik Ringkasan" className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((c, i) => (
+        <article key={c.title} className="surface surface-interactive animate-fade-up group overflow-hidden p-gutter-xl" style={{ animationDelay: `${i * 60}ms` }}>
+          <div className={cn("pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br opacity-[0.13] blur-2xl transition-opacity group-hover:opacity-25", c.tone)} aria-hidden="true" />
+          <header className="flex items-center justify-between">
+            <h2 className="eyebrow">{c.title}</h2>
+            <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-[#04060c] shadow-lg", c.tone)} aria-hidden="true">
+              <span className="material-symbols-outlined text-[20px]">{c.icon}</span>
+            </span>
           </header>
-          {loading ? <Skeleton className="h-8 w-20" /> : <p className="font-headline text-headline-lg tabular-nums text-dark-on-surface">{nf.format(c.value ?? 0)}</p>}
-          <p className="text-body-sm text-dark-on-surface-variant">{c.note}</p>
+          {loading ? <Skeleton className="mt-gutter-md h-10 w-24" /> : <p className="mt-gutter-sm font-display text-[40px] font-semibold leading-none tabular-nums text-dark-on-surface">{nf.format(c.value ?? 0)}</p>}
+          <p className={cn("mt-gutter-md flex items-center gap-gutter-xs text-body-sm", c.warn ? "text-amber-300" : "text-dark-on-surface-variant")}>
+            {c.warn && <span className="material-symbols-outlined text-[15px]" aria-hidden="true">priority_high</span>}
+            {c.note}
+          </p>
+          <div className="absolute inset-x-0 bottom-0 h-[2px] opacity-70" style={{ background: `linear-gradient(90deg, transparent, ${FRONT_HEX[front]}, transparent)` }} aria-hidden="true" />
         </article>
       ))}
     </section>
   );
 }
 
-function SourceDistribution({ stats, loading }: { stats?: FrontStats; loading: boolean }) {
+function SourceDistribution({ stats, loading, className }: { stats?: FrontStats; loading: boolean; className?: string }) {
+  const total = SOURCES.reduce((a, s) => a + (stats?.bySource[s] ?? 0), 0);
+  const max = Math.max(1, ...SOURCES.map((s) => stats?.bySource[s] ?? 0));
   return (
-    <section className="flex flex-col gap-gutter-md rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-lg">
-      <header className="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-sm">
-        <h2 className="font-title text-title-md text-dark-on-surface">Distribusi 6 Sumber Input</h2>
-        <span className="font-mono text-mono-sm text-dark-on-surface-variant">FRONT AKTIF</span>
-      </header>
-      <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-3">
-        {SOURCES.map((s) => (
-          <div key={s} className="flex items-center justify-between rounded border border-dark-outline-variant bg-dark-surface-container-low p-gutter-md">
-            <div className="flex flex-col">
-              <span className="font-label text-label-lg text-dark-on-surface">{SOURCE_META[s].label}</span>
-              <span className="font-mono text-mono-sm text-dark-on-surface-variant">{SOURCE_META[s].kind}</span>
-            </div>
-            {loading ? <Skeleton className="h-6 w-10" /> : <span className="font-headline text-headline-md tabular-nums text-dark-primary">{nf.format(stats?.bySource[s] ?? 0)}</span>}
-          </div>
-        ))}
+    <Panel title="Distribusi 6 Sumber Input" icon="stacked_bar_chart" eyebrow="Front aktif" className={className}
+      actions={<span className="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{nf.format(total)} entri</span>}>
+      <ul className="flex flex-col gap-gutter-md">
+        {SOURCES.map((s) => {
+          const v = stats?.bySource[s] ?? 0;
+          const pct = total ? Math.round((v / total) * 100) : 0;
+          return (
+            <li key={s} className="grid grid-cols-[minmax(0,180px)_1fr_64px] items-center gap-gutter-md">
+              <span className="flex min-w-0 flex-col">
+                <span className="flex items-center gap-gutter-sm truncate font-label text-label-lg text-dark-on-surface">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SOURCE_COLOR[s] }} aria-hidden="true" />
+                  {SOURCE_META[s].label}
+                </span>
+                <span className="pl-4 font-mono text-[10.5px] text-dark-on-surface-variant">{SOURCE_META[s].kind}</span>
+              </span>
+              <span className="h-2.5 overflow-hidden rounded-full bg-white/[0.05]" role="img" aria-label={`${SOURCE_META[s].label}: ${v} entri (${pct}%)`}>
+                {!loading && (
+                  <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(v / max) * 100}%`, background: `linear-gradient(90deg, ${SOURCE_COLOR[s]}55, ${SOURCE_COLOR[s]})`, boxShadow: `0 0 12px ${SOURCE_COLOR[s]}66` }} />
+                )}
+              </span>
+              {loading ? <Skeleton className="h-5 w-12" /> : (
+                <span className="text-right font-mono text-mono-md tabular-nums text-dark-on-surface">{v}<span className="ml-1 text-[10.5px] text-dark-on-surface-variant">{pct}%</span></span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+function FrontPosture({ active }: { active: Front }) {
+  const { data, isPending } = useFrontCounts();
+  const total = FRONTS.reduce((a, f) => a + (data?.[f] ?? 0), 0);
+  // Donat 3 segmen (SVG) — porsi entri 24 jam per front.
+  const R = 52, C = 2 * Math.PI * R;
+  let offset = 0;
+  return (
+    <Panel title="Postur 3 Front" icon="radar" eyebrow="Entri 24 jam">
+      <div className="flex items-center gap-gutter-xl">
+        <svg viewBox="0 0 140 140" className="h-36 w-36 shrink-0 -rotate-90" role="img" aria-label={`Total ${total} entri 24 jam di 3 front`}>
+          <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="14" />
+          {!isPending && total > 0 && FRONTS.map((f) => {
+            const len = ((data?.[f] ?? 0) / total) * C;
+            const el = <circle key={f} cx="70" cy="70" r={R} fill="none" stroke={FRONT_HEX[f]} strokeWidth={f === active ? 16 : 12} strokeDasharray={`${Math.max(len - 3, 0)} ${C}`} strokeDashoffset={-offset} strokeLinecap="round" style={{ filter: `drop-shadow(0 0 6px ${FRONT_HEX[f]})` }} />;
+            offset += len;
+            return el;
+          })}
+          <text x="70" y="70" transform="rotate(90 70 70)" textAnchor="middle" dominantBaseline="central" className="fill-dark-on-surface font-display text-[28px] font-semibold">{isPending ? "–" : total}</text>
+        </svg>
+        <ul className="flex flex-1 flex-col gap-gutter-md">
+          {FRONTS.map((f) => (
+            <li key={f} className={cn("flex items-center justify-between rounded-lg px-gutter-sm py-1", f === active && "bg-white/[0.04]")}>
+              <span className="flex items-center gap-gutter-sm text-body-sm text-dark-on-surface">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: FRONT_HEX[f], boxShadow: `0 0 8px ${FRONT_HEX[f]}` }} aria-hidden="true" />
+                {FRONT_META[f].label.replace("Front ", "")}
+              </span>
+              <span className="font-mono text-mono-md tabular-nums text-dark-on-surface">{data?.[f] ?? 0}</span>
+            </li>
+          ))}
+        </ul>
       </div>
+    </Panel>
+  );
+}
+
+function QuickPanels({ front }: { front: Front }) {
+  return (
+    <section aria-label="Akses cepat panel" className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 xl:grid-cols-4">
+      {PANELS.map((p, i) => (
+        <Link key={p} href={`/dashboard/${p}/${front}`} className="surface surface-interactive animate-fade-up group flex items-center gap-gutter-md p-gutter-lg" style={{ animationDelay: `${120 + i * 50}ms` }}>
+          <span className="icon-tile h-11 w-11 shrink-0" aria-hidden="true"><span className="material-symbols-outlined text-[22px]">{PANEL_META[p].icon}</span></span>
+          <span className="flex min-w-0 flex-col">
+            <span className="font-mono text-[10px] tracking-[0.16em] text-dark-outline">PANEL 0{i + 1}</span>
+            <span className="truncate font-display text-[15px] font-semibold text-dark-on-surface">{PANEL_META[p].short}</span>
+            <span className="truncate text-body-sm text-dark-on-surface-variant">{PANEL_DESC[p]}</span>
+          </span>
+          <span className="material-symbols-outlined ml-auto text-[20px] text-dark-outline transition-transform group-hover:translate-x-1 group-hover:text-dark-primary" aria-hidden="true">arrow_forward</span>
+        </Link>
+      ))}
     </section>
   );
 }
 
 function EntriesTable({ entries, loading, refreshing, noSources }: { entries?: IntelEntryRow[]; loading: boolean; refreshing: boolean; noSources: boolean }) {
   return (
-    <section className="flex flex-col gap-gutter-md rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-lg">
-      <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-dark-outline-variant pb-gutter-sm">
-        <h2 className="font-title text-title-md text-dark-on-surface">Entri Intelijen Terbaru (Filter Aktif)</h2>
-        <span aria-live="polite" className="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
-          {refreshing ? "Memperbarui…" : loading ? "Memuat…" : `Menampilkan ${entries?.length ?? 0} entri`}
-        </span>
-      </header>
+    <Panel title="Entri Intelijen Terbaru" icon="list_alt" eyebrow="Filter aktif" bodyClassName="p-0"
+      actions={<span aria-live="polite" className="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{refreshing ? "Memperbarui…" : loading ? "Memuat…" : `${entries?.length ?? 0} entri`}</span>}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+        <table className="data-table min-w-[880px]">
+          <caption className="sr-only">Entri intelijen terbaru sesuai filter aktif</caption>
           <thead>
-            <tr className="border-b border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant">
-              {["ID ENTRI", "JUDUL", "PANEL", "SUMBER INPUT", "RATING", "KLASIFIKASI", "WAKTU (WIB)"].map((h) => (
-                <th key={h} scope="col" className="px-gutter-md py-gutter-sm font-medium">{h}</th>
-              ))}
-            </tr>
+            <tr>{["ID", "Judul", "Panel", "Sumber", "Rating", "Klasifikasi", "Waktu (WIB)"].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
           </thead>
-          <tbody className="divide-y divide-dark-outline-variant text-body-sm">
-            {loading &&
-              [0, 1, 2].map((i) => (
-                <tr key={i}>
-                  <td colSpan={7} className="px-gutter-md py-gutter-sm"><Skeleton className="h-5 w-full" /></td>
-                </tr>
-              ))}
+          <tbody>
+            {loading && [0, 1, 2, 3].map((i) => <tr key={i}><td colSpan={7}><Skeleton className="h-5 w-full" /></td></tr>)}
             {!loading && entries?.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-gutter-md py-section text-center text-body-sm text-dark-on-surface-variant">
-                  {noSources ? "Pilih minimal satu sumber input pada sidebar." : "Belum ada entri yang cocok dengan filter aktif."}
-                </td>
-              </tr>
+              <tr><td colSpan={7}><EmptyState icon={noSources ? "filter_alt_off" : "search_off"} title={noSources ? "Tidak ada sumber dipilih" : "Tidak ada entri yang cocok"} description={noSources ? "Pilih minimal satu sumber input pada sidebar." : "Ubah kata kunci pencarian atau filter sumber."} /></td></tr>
             )}
             {entries?.map((e) => (
-              <tr key={e.id} className="transition-colors hover:bg-dark-surface-container-high">
-                <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-dark-primary" title={e.id}>{e.id.slice(0, 8).toUpperCase()}</td>
-                <td className="px-gutter-md py-gutter-sm text-dark-on-surface">{e.title}</td>
-                <td className="px-gutter-md py-gutter-sm text-dark-on-surface-variant">{PANEL_META[panelKey(e.panel)].short}</td>
-                <td className="px-gutter-md py-gutter-sm text-dark-on-surface-variant">{SOURCE_META[e.source].label}</td>
-                <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-dark-on-surface">{e.reliability ?? "–"}{e.info_quality ?? "–"}</td>
-                <td className="px-gutter-md py-gutter-sm"><ClassificationBadge level={e.classification} /></td>
-                <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{dtf.format(new Date(e.created_at))}</td>
+              <tr key={e.id}>
+                <td className="font-mono !text-[11.5px] tabular-nums !text-dark-primary" title={e.id}>{e.id.slice(0, 8).toUpperCase()}</td>
+                <td className="max-w-[380px]"><span className="line-clamp-1">{e.title}</span></td>
+                <td className="whitespace-nowrap !text-dark-on-surface-variant">{PANEL_META[panelKey(e.panel)].short}</td>
+                <td><SourceBadge source={e.source} /></td>
+                <td><span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11.5px] tabular-nums">{e.reliability ?? "–"}{e.info_quality ?? "–"}</span></td>
+                <td><ClassificationBadge level={e.classification} /></td>
+                <td className="whitespace-nowrap font-mono !text-[11.5px] tabular-nums !text-dark-on-surface-variant">{dtf.format(new Date(e.created_at))}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </section>
+    </Panel>
   );
 }
 

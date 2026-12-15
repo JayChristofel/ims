@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FRONTS, FRONT_META, isPanel } from "@/lib/domain";
+import { FRONTS, FRONT_META, isPanel, type CurrentUser, type Front } from "@/lib/domain";
 import { useFrontCounts } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
-import type { CurrentUser } from "@/lib/domain";
+
+const GLOW: Record<Front, string> = {
+  politik: "from-violet-500/25 to-violet-500/5 text-violet-100 shadow-[inset_0_0_0_1px_rgba(167,139,250,0.45),0_0_24px_-6px_rgba(139,92,246,0.7)]",
+  bersenjata: "from-red-500/25 to-red-500/5 text-red-100 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.45),0_0_24px_-6px_rgba(239,68,68,0.7)]",
+  clandestine: "from-amber-500/25 to-amber-500/5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.45),0_0_24px_-6px_rgba(245,158,11,0.7)]",
+};
 
 export function FrontTabs({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
@@ -17,13 +22,12 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
   // Pada halaman panel, tab pindah front dengan mempertahankan panel yang sedang dibuka.
   const panel = pathname.split("/")[2];
   const hrefFor = (front: string) => (panel && isPanel(panel) ? `/dashboard/${panel}/${front}` : "/");
-
-  const canSee = (front: (typeof FRONTS)[number]) =>
-    user.role === "super_admin" || user.role === "commander" || user.frontAccess.includes(front);
+  const all = user.role === "super_admin" || user.role === "commander";
+  const canSee = (front: Front) => all || user.frontAccess.includes(front);
 
   return (
-    <nav aria-label="Kategori Front" className="flex items-center justify-between gap-gutter-md border-b border-dark-outline-variant bg-dark-surface-container-low px-gutter-lg">
-      <div role="tablist" aria-label="Pilih Front Operasional" className="flex items-center gap-gutter-sm">
+    <nav aria-label="Kategori Front" className="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div role="tablist" aria-label="Pilih Front Operasional" className="inline-flex items-center gap-1 rounded-2xl border border-white/[0.07] bg-black/30 p-1 backdrop-blur">
         {FRONTS.map((f) => {
           const selected = activeFront === f;
           const disabled = !canSee(f);
@@ -41,15 +45,17 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
                 setFront(f);
               }}
               className={cn(
-                "inline-flex items-center gap-gutter-sm border-b-2 px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-150",
-                selected ? cn(FRONT_META[f].border, "text-dark-on-surface") : "border-transparent text-dark-on-surface-variant hover:text-dark-on-surface",
-                disabled && "cursor-not-allowed opacity-40 hover:text-dark-on-surface-variant",
+                "inline-flex items-center gap-gutter-sm rounded-xl px-gutter-lg py-2 font-label text-label-lg transition-all duration-200",
+                selected ? cn("bg-gradient-to-b", GLOW[f]) : "text-dark-on-surface-variant hover:bg-white/[0.04] hover:text-dark-on-surface",
+                disabled && "cursor-not-allowed opacity-35 hover:bg-transparent",
               )}
             >
-              <span className={cn("h-2.5 w-2.5 rounded-full", FRONT_META[f].dot)} aria-hidden="true" />
+              <span className={cn("h-2 w-2 rounded-full", FRONT_META[f].dot, selected && "shadow-[0_0_10px_currentColor]")} aria-hidden="true" />
               <span>{FRONT_META[f].label}</span>
-              {n ? (
-                <span title="Entri baru 24 jam terakhir" className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-dark-surface-container-highest px-gutter-xs font-mono text-mono-sm tabular-nums text-dark-on-surface">
+              {disabled ? (
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+              ) : n ? (
+                <span title="Entri baru 24 jam terakhir" className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10.5px] tabular-nums", selected ? "bg-white/15 text-white" : "bg-white/[0.06] text-dark-on-surface-variant")}>
                   {n}
                 </span>
               ) : null}
@@ -58,14 +64,11 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
         })}
       </div>
 
-      <div className="hidden items-center gap-gutter-sm sm:flex">
-        <span className="font-mono text-mono-sm text-dark-on-surface-variant">HAK AKSES:</span>
-        <span className="font-mono text-mono-sm text-dark-on-surface">
-          {user.frontAccess.length > 0 || user.role === "super_admin" || user.role === "commander"
-            ? user.role === "super_admin" || user.role === "commander"
-              ? "SEMUA FRONT"
-              : user.frontAccess.map((f) => f.toUpperCase()).join(" • ")
-            : "BELUM DITUGASKAN"}
+      <div className="hidden items-center gap-gutter-sm rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 sm:flex">
+        <span className="material-symbols-outlined text-[15px] text-dark-primary" aria-hidden="true">verified_user</span>
+        <span className="font-mono text-[10.5px] tracking-[0.14em] text-dark-on-surface-variant">HAK AKSES</span>
+        <span className="font-mono text-[10.5px] tracking-[0.1em] text-dark-on-surface">
+          {all ? "SEMUA FRONT" : user.frontAccess.length > 0 ? user.frontAccess.map((f) => f.toUpperCase()).join(" · ") : "BELUM DITUGASKAN"}
         </span>
       </div>
     </nav>

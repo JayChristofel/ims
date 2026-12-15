@@ -42,3 +42,6 @@ next-env.d.ts
 
 # izinkan template env
 !.env.example
+
+# worker MapLibre disalin otomatis (scripts/copy-maplibre-worker.mjs)
+/public/maplibre/

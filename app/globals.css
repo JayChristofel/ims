@@ -14,37 +14,38 @@
   --color-on-success: #052e16;
   --color-warning: #f59e0b;
   --color-on-warning: #451a03;
+  --color-glow: #22d3ee;
 
   /* Dark surfaces & roles */
-  --color-dark-primary: #8ed5ff;
-  --color-dark-on-primary: #00354a;
-  --color-dark-primary-container: #0284c7;
-  --color-dark-on-primary-container: #131416;
-  --color-dark-secondary: #a4cce6;
+  --color-dark-primary: #67e8f9;
+  --color-dark-on-primary: #022c36;
+  --color-dark-primary-container: #0e7490;
+  --color-dark-on-primary-container: #ecfeff;
+  --color-dark-secondary: #93c5fd;
   --color-dark-on-secondary: #023449;
-  --color-dark-secondary-container: #214b61;
-  --color-dark-on-secondary-container: #c4e7ff;
+  --color-dark-secondary-container: #172f4d;
+  --color-dark-on-secondary-container: #cfe3ff;
   --color-dark-tertiary: #ffc176;
   --color-dark-on-tertiary: #472a00;
   --color-dark-error: #ffb3ad;
   --color-dark-on-error: #68000a;
   --color-dark-error-container: #930013;
   --color-dark-on-error-container: #ffdad7;
-  --color-dark-background: #0a0e17;
+  --color-dark-background: #04060c;
   --color-dark-on-background: #dce2f7;
-  --color-dark-surface: #0a0e17;
-  --color-dark-surface-dim: #070b12;
+  --color-dark-surface: #070a12;
+  --color-dark-surface-dim: #05080e;
   --color-dark-surface-bright: #1e293b;
-  --color-dark-surface-container-lowest: #060910;
-  --color-dark-surface-container-low: #0f1523;
-  --color-dark-surface-container: #111827;
-  --color-dark-surface-container-high: #1a2234;
-  --color-dark-surface-container-highest: #232d42;
+  --color-dark-surface-container-lowest: #05070d;
+  --color-dark-surface-container-low: #0a0f19;
+  --color-dark-surface-container: #0e1421;
+  --color-dark-surface-container-high: #151d2e;
+  --color-dark-surface-container-highest: #1d283c;
   --color-dark-on-surface: #e2e8f0;
   --color-dark-surface-variant: #1e293b;
   --color-dark-on-surface-variant: #94a3b8;
-  --color-dark-outline: #64748b;
-  --color-dark-outline-variant: #1e293b;
+  --color-dark-outline: #5b6b84;
+  --color-dark-outline-variant: #1a2436;
   --color-dark-politik: #d0bcff;
   --color-dark-on-politik: #3c0091;
   --color-dark-politik-container: #5516be;
@@ -63,6 +64,7 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --radius-xl: 16px;
 
   /* Spacing (kelipatan 4px) */
   --spacing-gutter-xs: 4px;
@@ -74,8 +76,8 @@
   --spacing-page-margin: 20px;
 
   /* Typography */
-  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-headline: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chakra), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-chakra), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-label: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -120,16 +122,220 @@
   --text-mono-sm--font-weight: 500;
 }
 
+
 :root {
   color-scheme: dark;
 }
 
-html,
-body {
+/* Hanya <html> yang berlatar: body transparan agar .app-backdrop (z-index -1) terlihat. */
+html {
   background: var(--color-dark-background);
+}
+body {
   color: var(--color-dark-on-background);
 }
 
+/* Latar ambient: cahaya cyan/violet samar + grid taktis yang memudar. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 600px at 12% -10%, rgba(34, 211, 238, 0.09), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(139, 92, 246, 0.08), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(14, 116, 144, 0.08), transparent 60%),
+    var(--color-dark-background);
+}
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 80%);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-dark-primary);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #26324a transparent;
+}
+
+@layer components {
+  /* Panel kaca berlapis. */
+  .surface {
+    position: relative;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    background: linear-gradient(180deg, rgba(21, 29, 46, 0.78), rgba(11, 16, 27, 0.78));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 18px 40px -24px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(10px);
+  }
+  .surface-interactive {
+    transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .surface-interactive:hover {
+    border-color: rgba(103, 232, 249, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 0 0 1px rgba(103, 232, 249, 0.06),
+      0 18px 40px -20px rgba(8, 145, 178, 0.35);
+  }
+  .surface-selected {
+    border-color: rgba(103, 232, 249, 0.45);
+    background: linear-gradient(180deg, rgba(14, 116, 144, 0.18), rgba(11, 16, 27, 0.85));
+    box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.15), 0 12px 32px -18px rgba(34, 211, 238, 0.45);
+  }
+
+  /* Siku HUD pada sudut panel. */
+  .hud::before,
+  .hud::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border-color: rgba(103, 232, 249, 0.55);
+    z-index: 2;
+  }
+  .hud::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid;
+    border-left: 2px solid;
+    border-top-left-radius: var(--radius-lg);
+  }
+  .hud::after {
+    right: -1px;
+    bottom: -1px;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    border-bottom-right-radius: var(--radius-lg);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-dark-on-surface-variant);
+  }
+
+  .text-gradient {
+    background: linear-gradient(90deg, #ecfeff, #67e8f9 55%, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .icon-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid rgba(103, 232, 249, 0.18);
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.14), rgba(34, 211, 238, 0.03));
+    color: var(--color-dark-primary);
+  }
+
+  /* Tabel data konsisten. */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+  }
+  .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: rgba(13, 19, 31, 0.96);
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-dark-on-surface-variant);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .data-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    font-size: 13px;
+    color: var(--color-dark-on-surface);
+  }
+  .data-table tbody tr {
+    transition: background-color 120ms ease;
+  }
+  .data-table tbody tr:hover {
+    background: rgba(103, 232, 249, 0.04);
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 5px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(148, 163, 184, 0.06);
+    padding: 0 6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 18px;
+    color: var(--color-dark-on-surface-variant);
+  }
+
+  .pulse-dot {
+    position: relative;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--color-success);
+  }
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-success);
+    animation: pulse-ring 2s ease-out infinite;
+  }
+}
+
+@keyframes pulse-ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fade-up 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+.animate-radar {
+  animation: radar-sweep 6s linear infinite;
+  transform-origin: 50% 50%;
+}
 /* Material Symbols (ikon desain Stitch) */
 .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
@@ -150,9 +356,9 @@ body {
 
 .tactical-grid {
   background-image:
-    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 /* Drawer detail (slide-in dari kanan) — kurva dari design system */
@@ -168,19 +374,53 @@ body {
   animation: drawer-enter 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-@keyframes skeleton-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
+
 .skeleton {
-  background: var(--color-dark-surface-container-high);
-  border-radius: var(--radius-sm);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, rgba(29, 40, 60, 0.7), rgba(40, 54, 80, 0.7), rgba(29, 40, 60, 0.7));
+  background-size: 200% 100%;
+  border-radius: var(--radius-md);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* MapLibre: kontrol & popup mengikuti tema gelap. */
+.maplibregl-popup-content {
+  background: rgba(14, 20, 33, 0.96) !important;
+  color: var(--color-dark-on-surface) !important;
+  border: 1px solid rgba(103, 232, 249, 0.2);
+  border-radius: 10px !important;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.8) !important;
+}
+.maplibregl-popup-tip {
+  border-top-color: rgba(14, 20, 33, 0.96) !important;
+  border-bottom-color: rgba(14, 20, 33, 0.96) !important;
+}
+.maplibregl-ctrl-group {
+  background: rgba(14, 20, 33, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: rgba(148, 163, 184, 0.15) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg) brightness(1.2);
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(5, 7, 13, 0.7) !important;
+  color: #94a3b8 !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: #94a3b8 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-drawer-enter,
+  .animate-fade-up,
+  .animate-radar,
+  .pulse-dot::after,
   .skeleton {
     animation: none;
   }

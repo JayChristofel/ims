@@ -7,10 +7,9 @@ export function Skeleton({ className }: { className?: string }) {
 export function ShellSkeleton() {
   return (
     <div className="flex min-h-screen flex-col" role="status" aria-label="Memuat dashboard">
-      <div className="h-14 border-b border-dark-outline-variant bg-dark-surface-container-low" />
-      <div className="h-11 border-b border-dark-outline-variant bg-dark-surface-container-low" />
+      <div className="h-16 border-b border-white/[0.06] bg-dark-surface-container-lowest/80" />
       <div className="flex flex-1">
-        <div className="w-64 border-r border-dark-outline-variant bg-dark-surface-container-low" />
+        <div className="m-3 w-64 rounded-2xl border border-white/[0.06] bg-dark-surface-container-low/60" />
         <div className="flex-1 p-page-margin">
           <PanelSkeleton />
         </div>
@@ -28,10 +27,10 @@ export function PanelSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32" />
+          <Skeleton key={i} className="h-36 rounded-xl" />
         ))}
       </div>
-      <Skeleton className="h-64" />
+      <Skeleton className="h-72 rounded-xl" />
     </div>
   );
 }

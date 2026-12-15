@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FrontBadge } from "@/components/shared/badges";
+import { PageHeader } from "@/components/ui/page-header";
 import { FrontSync } from "@/components/panels/front-sync";
 import { MovementMap } from "@/components/panels/movement-map";
 import { NetworkGraph } from "@/components/panels/network-graph";
@@ -9,6 +10,19 @@ import { Reporting } from "@/components/panels/reporting";
 import { PhasePlaceholder } from "@/components/panels/phase-placeholder";
 import { FRONTS, PANELS, PANEL_META, isFront, isPanel } from "@/lib/domain";
 import { getCurrentUser } from "@/lib/auth/user";
+
+const PANEL_EYEBROW: Record<(typeof PANELS)[number], string> = {
+  "network-map": "Analisis Relasi",
+  movement: "Geospasial",
+  profiling: "Dossier Entitas",
+  reporting: "Produk Intelijen",
+};
+const PANEL_DESC: Record<(typeof PANELS)[number], string> = {
+  "network-map": "Power map 3D: ukuran node mencerminkan skor pengaruh (derajat berbobot per tipe relasi), partikel menunjukkan arah aliran komando, dana, dan komunikasi.",
+  movement: "Plot waypoint dan rute pergerakan entitas di atas peta MapLibre (taktis gelap, satelit, jalan), lengkap dengan heatmap dan geofence.",
+  profiling: "Kartu profil entitas lengkap dengan tingkat ancaman, alias, afiliasi, dan lampiran dokumen terenkripsi.",
+  reporting: "Laporan harian per front dengan alur persetujuan Draft → Review → Approved → Distributed dan ekspor PDF bertanda air.",
+};
 
 export function generateStaticParams() {
   return PANELS.flatMap((panel) => FRONTS.map((front) => ({ panel, front })));
@@ -35,13 +49,20 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
       <FrontSync front={front} />
       {live ? (
         <>
-          <div className="flex flex-col gap-gutter-xs">
-            <div className="flex items-center gap-gutter-sm">
-              <h1 className="font-headline text-headline-lg text-dark-on-surface">Panel {PANEL_META[panel].label}</h1>
-              <FrontBadge front={front} />
-            </div>
-            {!canWrite && !(panel === "reporting" && canApprove) && <p className="text-body-sm text-dark-on-surface-variant">Mode baca — peran Anda tidak memiliki akses input.</p>}
-          </div>
+          <PageHeader
+            icon={PANEL_META[panel].icon}
+            eyebrow={<>Panel 0{PANELS.indexOf(panel) + 1} · {PANEL_EYEBROW[panel]}</>}
+            title={PANEL_META[panel].short}
+            badge={<FrontBadge front={front} />}
+            description={PANEL_DESC[panel]}
+            actions={
+              !canWrite && !(panel === "reporting" && canApprove) ? (
+                <span className="inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[10.5px] tracking-[0.12em] text-dark-on-surface-variant">
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">visibility</span>MODE BACA
+                </span>
+              ) : undefined
+            }
+          />
           {panel === "network-map" && <NetworkGraph front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "movement" && <MovementMap front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "profiling" && <Profiling front={front} clearance={user.clearance} canWrite={canWrite} />}

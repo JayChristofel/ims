@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // Sumber tile peta (Panel 2). Ganti/hapus bila memakai tile server internal.
-const TILE_HOSTS = "https://server.arcgisonline.com https://tile.openstreetmap.org";
+const TILE_HOSTS = "https://server.arcgisonline.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com";
 
 const isDev = process.env.NODE_ENV !== "production";
 

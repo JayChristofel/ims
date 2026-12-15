@@ -39,15 +39,16 @@ export function Attachments({ resourceType, resourceId, front, classification, c
 
   return (
     <section aria-label="Lampiran" className="flex flex-col gap-gutter-sm">
-      <h3 className="font-label text-label-lg uppercase text-dark-on-surface-variant">Lampiran (terenkripsi)</h3>
-      <ul className="flex flex-col gap-gutter-xs">
+      <h3 className="eyebrow flex items-center gap-gutter-xs"><span className="material-symbols-outlined text-[15px] text-emerald-300" aria-hidden="true">lock</span>Lampiran · AES-256-GCM</h3>
+      <ul className="grid gap-1.5 sm:grid-cols-2">
         {q.data?.length === 0 && <li className="text-body-sm text-dark-on-surface-variant">Tidak ada lampiran.</li>}
         {q.data?.map((a) => (
-          <li key={a.id} className="flex items-center justify-between gap-gutter-sm rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm">
-            <a href={`/api/attachments/${a.id}`} className="truncate text-body-sm text-dark-primary hover:underline">{a.fileName}</a>
+          <li key={a.id} className="flex items-center gap-gutter-sm rounded-xl border border-white/[0.07] bg-white/[0.02] px-gutter-sm py-gutter-sm transition-colors hover:bg-white/[0.04]">
+            <span className="icon-tile h-8 w-8 shrink-0" aria-hidden="true"><span className="material-symbols-outlined text-[17px]">description</span></span>
+            <a href={`/api/attachments/${a.id}`} className="min-w-0 flex-1 truncate text-body-sm text-dark-on-surface hover:text-dark-primary">{a.fileName}</a>
             <span className="flex items-center gap-gutter-sm">
               <span className="font-mono text-mono-sm text-dark-on-surface-variant">{fmt(a.fileSize)}</span>
-              {canWrite && <button type="button" aria-label={`Hapus ${a.fileName}`} disabled={del.isPending} onClick={() => { if (confirm(`Hapus lampiran ${a.fileName}?`)) del.mutate(a.id); }} className="text-dark-error"><span className="material-symbols-outlined text-title-md" aria-hidden="true">delete</span></button>}
+              {canWrite && <button type="button" aria-label={`Hapus ${a.fileName}`} disabled={del.isPending} onClick={() => { if (confirm(`Hapus lampiran ${a.fileName}?`)) del.mutate(a.id); }} className="rounded-md p-1 text-dark-on-surface-variant hover:bg-red-500/10 hover:text-red-200"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span></button>}
             </span>
           </li>
         ))}
@@ -56,7 +57,7 @@ export function Attachments({ resourceType, resourceId, front, classification, c
         <>
           <input ref={ref} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.txt,.docx" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
           <button type="button" disabled={upload.isPending} onClick={() => ref.current?.click()} className={`${btnSecondary} self-start`}>
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">attach_file</span> {upload.isPending ? "Mengunggah…" : "Unggah file (maks 10 MB)"}
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span> {upload.isPending ? "Mengunggah…" : "Unggah file (maks 10 MB)"}
           </button>
         </>
       )}

@@ -24,7 +24,7 @@ Dec 15, 2026 @JC
 | State Management | Zustand | latest | Client state |
 | Data Fetching | TanStack Query | latest | Server state, caching |
 | Network Graph | vis-network | latest | Force-directed graph (Peta Jaringan) |
-| Map Engine | Leaflet + MapLibre GL JS | latest | Satellite imagery, movement mapping |
+| Map Engine | MapLibre GL JS | latest | Satellite imagery, movement mapping |
 | Backend/DB | Supabase | latest | PostgreSQL, Auth, RLS, Realtime, Storage |
 | Auth | Supabase Auth + MFA | — | RBAC, session management |
 
@@ -49,7 +49,7 @@ Arsitektur three-tier:
 **Phase 2 — Core Panels (Minggu 3–5)**
 
 - Panel 1: Peta Jaringan — vis-network integration, node/edge CRUD, manual input form, force-directed layout
-- Panel 2: Mapping Pergerakan — Leaflet/MapLibre integration, satellite tile layer, waypoint plotting, timeline slider
+- Panel 2: Mapping Pergerakan — MapLibre GL JS, satellite tile layer, waypoint plotting
 - Three-front tab system (Politik/Bersenjata/Clandestine) per panel
 - Input source tagging system (6 sources)
 
@@ -133,10 +133,10 @@ Operasi intelijen membutuhkan sistem terpusat untuk mengelola, mengkorelasikan, 
 
 **Panel 2 — Mapping Pergerakan (Movement Mapping)**
 
-- Peta satellite imagery (Leaflet + MapLibre GL JS)
+- Peta satellite imagery (MapLibre GL JS)
 - Tile sources: OpenStreetMap, satellite layer (configurable)
 - Waypoint plotting: timestamp, koordinat, deskripsi, evidence
-- Timeline slider: animasi pergerakan entity berdasarkan waktu
+- ~~Timeline slider: animasi pergerakan entity berdasarkan waktu~~ _(dihapus dari scope per 2026-12-15: playback tidak dipakai)_
 - Heatmap mode: density visualization area aktivitas
 - Route drawing: manual polyline untuk prediksi jalur
 - Layer toggle: per-front dan per-source
@@ -691,9 +691,9 @@ CREATE INDEX idx_file_attachments_resource ON file_attachments(resource_type, re
 
 **Panel 2 — Mapping Pergerakan**
 
-- Full-width map (Leaflet + MapLibre)
+- Full-width map (MapLibre GL JS)
 - Layer control (top-right): Satellite, Street, Hybrid
-- Timeline slider (bottom): date range selector + play/pause animasi
+- ~~Timeline slider (bottom): date range selector + play/pause animasi~~ _(dihapus dari scope per 2026-12-15: playback tidak dipakai)_
 - Toolbar: Add Waypoint, Draw Route, Heatmap Toggle, Geofence
 - Popup on waypoint click: timestamp, deskripsi, source, evidence link
 - Entity color coding per front
@@ -795,7 +795,7 @@ Bangun Dashboard Information Management System dengan codename LENSA (Layanan Ek
 - Zustand 5 untuk state management
 - TanStack Query v5 untuk server state
 - vis-network 9.x untuk force-directed graph
-- Leaflet + MapLibre GL JS untuk map dengan satellite imagery
+- MapLibre GL JS untuk map dengan satellite imagery
 - Supabase (PostgreSQL, Auth, RLS, Realtime, Storage)
 - Inter font untuk UI, JetBrains Mono untuk data
 
@@ -804,7 +804,7 @@ Bangun Dashboard Information Management System dengan codename LENSA (Layanan Ek
 4 Panel utama:
 
 1. Peta Jaringan (Network Map) — vis-network force-directed graph, node types: Person/Organization/Location/Event/Asset, edge types: Affiliation/Communication/Financial/Kinship/Command, manual input, minimap
-2. Mapping Pergerakan (Movement Mapping) — Leaflet/MapLibre satellite map, waypoint plotting dengan timestamp, timeline slider animasi, heatmap mode, route drawing, geofence alerts
+2. Mapping Pergerakan (Movement Mapping) — MapLibre satellite map, waypoint plotting dengan timestamp, heatmap mode, route drawing, geofence alerts
 3. Anteseden/Profiling — entity profile cards (foto, bio, alias, threat level), relationship mini-graph, dossier builder, document attachment, risk scoring (Low/Medium/High/Critical), activity timeline
 4. Pelaporan Harian (Daily Reporting) — structured report template per front, approval workflow (Draft>Review>Approved>Distributed), auto-populate highlights dari panel lain (last 24h), PDF export, versioning
 
@@ -890,7 +890,7 @@ Helper functions: get\_user\_role(), get\_user\_clearance(), get\_clearance\_num
 **PHASE IMPLEMENTATION:**
 
 1. Foundation (minggu 1-2): scaffold, Supabase schema + RLS, auth + MFA, base layout + front tabs, design tokens
-2. Core Panels (minggu 3-5): Peta Jaringan (vis-network CRUD), Mapping Pergerakan (Leaflet/MapLibre), three-front tab system, source tagging
+2. Core Panels (minggu 3-5): Peta Jaringan (vis-network CRUD), Mapping Pergerakan (MapLibre GL JS), three-front tab system, source tagging
 3. Intel Panels (minggu 6-7): Profiling (entity cards + mini graph), Pelaporan Harian (report builder + approval), cross-panel linking, search/filter
 4. Integration (minggu 8-9): 6 source feed integration, audit system, classification enforcement, PDF export, realtime, performance
 5. Testing (minggu 10): security audit, load test, UAT, deploy
@@ -945,7 +945,7 @@ Aplikasi ini memiliki 4 panel utama dan 6 sumber input intelijen. Setiap panel m
 
 - Gunakan Google Maps API dengan layer satellite
 - Fitur waypoint plotting: user menandai titik-titik pergerakan dengan timestamp
-- Timeline slider untuk animasi pergerakan berdasarkan waktu
+- ~~Timeline slider untuk animasi pergerakan berdasarkan waktu~~ _(dihapus dari scope per 2026-12-15: playback tidak dipakai)_
 - Heatmap mode untuk visualisasi konsentrasi aktivitas
 - Route drawing: gambar jalur pergerakan antar waypoint
 - Geofence alerts: definisikan area dan notifikasi jika ada waypoint masuk area tersebut

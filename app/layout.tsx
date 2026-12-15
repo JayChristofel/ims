@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Source_Code_Pro } from "next/font/google";
+import { Chakra_Petch, Inter, Source_Code_Pro } from "next/font/google";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const chakra = Chakra_Petch({ variable: "--font-chakra", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
 const sourceCodePro = Source_Code_Pro({
   variable: "--font-source-code-pro",
   subsets: ["latin"],
@@ -17,11 +18,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0a0e17", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#04060c", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`dark ${inter.variable} ${sourceCodePro.variable}`}>
+    <html lang="id" className={`dark ${inter.variable} ${chakra.variable} ${sourceCodePro.variable}`}>
       <head>
         {/* Ikon Material Symbols (sesuai desain Stitch). Whitelist di CSP: fonts.googleapis.com / fonts.gstatic.com */}
         {/* display=block disengaja: mencegah ligature ikon tampil sebagai teks mentah (FOUT). */}
@@ -31,7 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         />
       </head>
-      <body className="bg-dark-background font-body text-dark-on-background antialiased">
+      <body className="font-body text-dark-on-background antialiased">
+        <div className="app-backdrop" aria-hidden="true" />
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

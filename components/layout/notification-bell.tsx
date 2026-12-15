@@ -20,14 +20,14 @@ export function NotificationBell() {
     <div className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true"
         aria-label={`Notifikasi${unread.length ? `, ${unread.length} belum dibaca` : ""}`}
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface">
-        <span className="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
-        {unread.length > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-dark-error px-1 text-center font-mono text-[10px] leading-4 text-dark-on-error">{unread.length}</span>}
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dark-on-surface-variant transition-colors hover:bg-white/[0.08] hover:text-dark-on-surface">
+        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        {unread.length > 0 && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-gradient-to-b from-rose-400 to-red-600 px-1 text-center font-mono text-[10px] font-bold leading-[18px] text-white shadow-[0_0_12px_rgba(244,63,94,0.6)]">{unread.length}</span>}
       </button>
       {open && (
-        <div role="region" aria-label="Daftar notifikasi" className="absolute right-0 top-10 z-40 w-80 rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-sm shadow-lg">
+        <div role="region" aria-label="Daftar notifikasi" className="animate-fade-up absolute right-0 top-11 z-40 w-96 overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,rgba(21,29,46,0.98),rgba(9,13,22,0.98))] p-gutter-sm shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl">
           <div className="flex items-center justify-between px-gutter-sm py-gutter-xs">
-            <span className="font-label text-label-lg text-dark-on-surface">Notifikasi</span>
+            <span className="font-display text-[15px] font-semibold text-dark-on-surface">Notifikasi</span>
             {unread.length > 0 && <button type="button" onClick={() => mark.mutate(unread.map((n) => n.id))} className="font-label text-label-sm text-dark-primary hover:underline">Tandai semua dibaca</button>}
           </div>
           <ul className="flex max-h-80 flex-col gap-gutter-xs overflow-y-auto">
@@ -35,9 +35,12 @@ export function NotificationBell() {
             {q.data?.map((n) => (
               <li key={n.id}>
                 <Link href={n.link ?? "/"} onClick={() => { setOpen(false); if (!n.readAt) mark.mutate([n.id]); }}
-                  className={`block rounded px-gutter-sm py-gutter-sm hover:bg-dark-surface-container-high ${n.readAt ? "opacity-70" : ""}`}>
-                  <span className="block text-body-sm text-dark-on-surface">{n.title}</span>
-                  <time className="font-mono text-mono-sm text-dark-on-surface-variant">{new Date(n.createdAt).toLocaleString("id-ID")}</time>
+                  className={`flex gap-gutter-sm rounded-xl px-gutter-sm py-gutter-sm transition-colors hover:bg-white/[0.05] ${n.readAt ? "opacity-60" : ""}`}>
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-white/20" : "bg-dark-primary shadow-[0_0_8px_#67e8f9]"}`} aria-hidden="true" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-body-sm text-dark-on-surface">{n.title}</span>
+                    <time className="font-mono text-mono-sm text-dark-on-surface-variant">{new Date(n.createdAt).toLocaleString("id-ID")}</time>
+                  </span>
                 </Link>
               </li>
             ))}

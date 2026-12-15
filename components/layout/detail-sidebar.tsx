@@ -20,20 +20,23 @@ export function DetailSidebar({ title = "Detail", children }: { title?: string; 
     <aside
       role="complementary"
       aria-label={title}
-      className="animate-drawer-enter fixed bottom-0 right-0 top-14 z-40 flex w-[380px] max-w-full flex-col border-l border-dark-outline-variant bg-dark-surface-container"
+      className="animate-drawer-enter fixed bottom-3 right-3 top-[76px] z-40 flex w-[400px] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,rgba(21,29,46,0.96),rgba(8,12,20,0.97))] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
     >
-      <header className="flex items-center justify-between border-b border-dark-outline-variant px-gutter-lg py-gutter-md">
-        <h2 className="font-title text-title-md text-dark-on-surface">{title}</h2>
+      <header className="flex items-center justify-between gap-gutter-md border-b border-white/[0.07] px-gutter-xl py-gutter-lg">
+        <div className="flex min-w-0 flex-col">
+          <span className="eyebrow !text-dark-primary">Detail Entitas</span>
+          <h2 className="truncate font-display text-[18px] font-semibold text-dark-on-surface">{title}</h2>
+        </div>
         <button
           type="button"
           onClick={close}
           aria-label="Tutup panel detail"
-          className="inline-flex h-9 w-9 items-center justify-center rounded border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface"
         >
           <span className="material-symbols-outlined text-headline-md" aria-hidden="true">close</span>
         </button>
       </header>
-      <div className="flex-1 overflow-y-auto p-gutter-lg text-body-sm text-dark-on-surface-variant">{children}</div>
+      <div className="flex-1 overflow-y-auto p-gutter-xl text-body-sm text-dark-on-surface-variant">{children}</div>
     </aside>
   );
 }

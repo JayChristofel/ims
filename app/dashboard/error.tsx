@@ -1,18 +1,19 @@
 "use client";
 
+import { btnPrimary } from "@/components/forms/fields";
+
 export default function DashboardError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div role="alert" className="flex max-w-xl flex-col gap-gutter-md rounded-md border border-dark-error-container bg-dark-surface-container p-gutter-xl">
-      <div className="flex items-center gap-gutter-sm">
-        <span className="material-symbols-outlined text-headline-lg text-dark-error" aria-hidden="true">error</span>
-        <h1 className="font-headline text-headline-md text-dark-on-surface">Terjadi kesalahan pada panel ini</h1>
-      </div>
-      <p className="text-body-sm text-dark-on-surface-variant">
-        Data tidak dapat ditampilkan. Panel lain tetap dapat digunakan.
-        {error.digest && <span className="ml-gutter-xs font-mono text-mono-sm">Ref: {error.digest}</span>}
-      </p>
-      <button type="button" onClick={reset} className="w-fit rounded bg-dark-primary px-gutter-lg py-gutter-sm font-label text-label-lg text-dark-on-primary hover:bg-dark-primary-container hover:text-dark-on-primary-container">
-        Coba lagi
+    <div role="alert" className="surface hud animate-fade-up mx-auto mt-section flex max-w-lg flex-col items-center gap-gutter-md p-gutter-xl text-center">
+      <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-500/10 text-amber-300 shadow-[0_0_40px_-8px_rgba(245,158,11,0.6)]" aria-hidden="true">
+        <span className="material-symbols-outlined text-[34px]">report</span>
+      </span>
+      <span className="eyebrow !text-amber-300">Gangguan Panel</span>
+      <h1 className="font-display text-[24px] font-semibold text-dark-on-surface">Terjadi kesalahan pada panel ini</h1>
+      <p className="text-body-md text-dark-on-surface-variant">Data tidak dapat ditampilkan. Panel lain tetap dapat digunakan.</p>
+      {error.digest && <span className="kbd">REF {error.digest}</span>}
+      <button type="button" onClick={reset} className={btnPrimary}>
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>Coba lagi
       </button>
     </div>
   );

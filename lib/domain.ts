@@ -71,6 +71,16 @@ export const SOURCE_META: Record<Source, { label: string; kind: string }> = {
   sigint: { label: "SIGINT", kind: "Intercept" },
 };
 
+/** Warna identitas 6 sumber input. */
+export const SOURCE_COLOR: Record<Source, string> = {
+  tim_khusus: "#22d3ee",
+  men_on_street: "#a78bfa",
+  osint: "#34d399",
+  surveilans_udara: "#60a5fa",
+  koordinasi: "#fbbf24",
+  sigint: "#f472b6",
+};
+
 export const CLASSIFICATION_META: Record<Classification, { label: string; level: number }> = {
   biasa: { label: "Biasa", level: 1 },
   terbatas: { label: "Terbatas", level: 2 },

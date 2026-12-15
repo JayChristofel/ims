@@ -2,16 +2,21 @@ import type { ReactNode } from "react";
 import { CLASSIFICATIONS, CLASSIFICATION_META, SOURCES, SOURCE_META, clearanceNum, type Classification } from "@/lib/domain";
 
 export const inputCls =
-  "w-full rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:outline-none focus:ring-1 focus:ring-dark-primary";
+  "w-full rounded-lg border border-white/10 bg-dark-surface-container-lowest/70 px-gutter-md py-[9px] text-body-md text-dark-on-surface shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors placeholder:text-dark-outline hover:border-white/20 focus:border-dark-primary/70 focus:outline-none focus:ring-2 focus:ring-dark-primary/20 disabled:opacity-60";
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-gutter-sm rounded bg-dark-primary px-gutter-lg py-gutter-sm font-label text-label-lg text-dark-on-primary transition-colors duration-150 hover:bg-dark-primary-container hover:text-dark-on-primary-container disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-gutter-sm rounded-lg bg-gradient-to-b from-cyan-300 to-cyan-500 px-gutter-lg py-[9px] font-label text-label-lg text-cyan-950 shadow-[0_0_0_1px_rgba(103,232,249,0.4),0_8px_24px_-8px_rgba(34,211,238,0.55)] transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 export const btnSecondary =
-  "inline-flex items-center justify-center gap-gutter-sm rounded border border-dark-outline-variant bg-dark-surface-container-high px-gutter-lg py-gutter-sm font-label text-label-lg text-dark-on-surface transition-colors duration-150 hover:bg-dark-surface-container-highest disabled:opacity-60";
+  "inline-flex items-center justify-center gap-gutter-sm rounded-lg border border-white/10 bg-white/[0.04] px-gutter-lg py-[9px] font-label text-label-lg text-dark-on-surface transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
+export const btnDanger =
+  "inline-flex items-center justify-center gap-gutter-sm rounded-lg border border-red-400/25 bg-red-500/10 px-gutter-lg py-[9px] font-label text-label-lg text-red-200 transition-colors duration-150 hover:bg-red-500/20 disabled:opacity-50";
+/** Tombol ikon/teks ringkas untuk toolbar. */
+export const btnTool =
+  "inline-flex h-9 items-center gap-gutter-xs rounded-lg border border-white/10 bg-white/[0.035] px-gutter-md font-label text-label-lg text-dark-on-surface transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-dark-primary/60 aria-pressed:bg-dark-primary/10 aria-pressed:text-dark-primary";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-gutter-xs">
-      <span className="font-label text-label-lg text-dark-on-surface">{label}</span>
+      <span className="font-label text-label-sm uppercase tracking-[0.08em] text-dark-on-surface-variant">{label}</span>
       {children}
       {hint && <span className="text-body-sm text-dark-on-surface-variant">{hint}</span>}
     </label>
@@ -22,8 +27,8 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function SourceTagFields({ clearance, defaultSource = "tim_khusus" }: { clearance: Classification; defaultSource?: string }) {
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
   return (
-    <fieldset className="flex flex-col gap-gutter-md rounded border border-dark-outline-variant bg-dark-surface-container-low p-gutter-md">
-      <legend className="px-gutter-xs font-mono text-mono-sm uppercase text-dark-on-surface-variant">Tag Intelijen (wajib)</legend>
+    <fieldset className="flex flex-col gap-gutter-md rounded-xl border border-dark-primary/15 bg-dark-primary/[0.03] p-gutter-lg">
+      <legend className="eyebrow px-gutter-xs !text-dark-primary">Tag Intelijen · wajib</legend>
       <div className="grid grid-cols-2 gap-gutter-md">
         <Field label="Sumber Input">
           <select name="source" required defaultValue={defaultSource} className={inputCls}>
@@ -55,8 +60,8 @@ export function SourceTagFields({ clearance, defaultSource = "tim_khusus" }: { c
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div role="alert" className="flex items-center gap-gutter-sm rounded border border-dark-error-container bg-dark-surface-container-high px-gutter-md py-gutter-sm">
-      <span className="material-symbols-outlined text-headline-md text-dark-error" aria-hidden="true">error</span>
+    <div role="alert" className="flex items-center gap-gutter-sm rounded-lg border border-red-400/25 bg-red-500/10 px-gutter-md py-gutter-sm">
+      <span className="material-symbols-outlined text-[20px] text-red-300" aria-hidden="true">error</span>
       <span className="text-body-sm text-dark-on-surface">{message}</span>
     </div>
   );

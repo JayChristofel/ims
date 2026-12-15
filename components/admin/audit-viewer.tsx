@@ -3,13 +3,19 @@
 import { useState } from "react";
 import { inputCls, btnSecondary } from "@/components/forms/fields";
 import { Skeleton } from "@/components/shared/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AUDIT_ACTIONS, type AuditActionName } from "@/lib/domain";
 import { useAudit } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const ACTION_STYLE: Record<AuditActionName, string> = {
-  CREATE: "text-dark-primary", READ: "text-dark-on-surface-variant", UPDATE: "text-dark-tertiary",
-  DELETE: "text-dark-error", EXPORT: "text-dark-tertiary", LOGIN: "text-dark-secondary", LOGOUT: "text-dark-secondary",
+  CREATE: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
+  READ: "border-slate-400/20 bg-slate-500/10 text-slate-300",
+  UPDATE: "border-sky-400/30 bg-sky-500/10 text-sky-200",
+  DELETE: "border-red-400/30 bg-red-500/10 text-red-200",
+  EXPORT: "border-amber-400/30 bg-amber-500/10 text-amber-200",
+  LOGIN: "border-violet-400/30 bg-violet-500/10 text-violet-200",
+  LOGOUT: "border-violet-400/20 bg-violet-500/5 text-violet-300",
 };
 
 export function AuditViewer() {
@@ -23,44 +29,44 @@ export function AuditViewer() {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <div className="flex flex-wrap items-end gap-gutter-md">
+      <div className="surface flex flex-wrap items-end gap-gutter-md p-gutter-md">
         <label className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-dark-on-surface-variant">Aksi</span>
+          <span className="eyebrow">Aksi</span>
           <select value={action} onChange={(e) => setAction(e.target.value as AuditActionName | "")} className={inputCls}>
             <option value="">Semua aksi</option>
             {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
         <label className="flex min-w-60 flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-dark-on-surface-variant">Pengguna</span>
+          <span className="eyebrow">Pengguna</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} placeholder="Nama pengguna…" className={inputCls} />
         </label>
-        <a href={`/api/admin/audit/export?${exportQs}`} className={btnSecondary}>
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">download</span> Ekspor CSV
+        <a href={`/api/admin/audit/export?${exportQs}`} className={cn(btnSecondary, "ml-auto")}>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span> Ekspor CSV
         </a>
       </div>
 
       {audit.isPending ? <Skeleton className="h-72" /> : audit.isError ? (
-        <p role="alert" className="text-body-sm text-dark-error">{audit.error.message}</p>
+        <p role="alert" className="text-body-sm text-red-300">{audit.error.message}</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-dark-outline-variant">
-          <table className="w-full min-w-[720px] text-left">
+        <div className="surface overflow-x-auto">
+          <table className="data-table min-w-[760px]">
             <caption className="sr-only">Log audit aktivitas pengguna, terbaru di atas</caption>
-            <thead className="bg-dark-surface-container-high">
-              <tr className="font-label text-label-sm uppercase text-dark-on-surface-variant">
-                {["Waktu", "Pengguna", "Aksi", "Sumber Daya", "ID", "IP"].map((h) => <th key={h} scope="col" className="px-gutter-md py-gutter-sm">{h}</th>)}
+            <thead>
+              <tr>
+                {["Waktu", "Pengguna", "Aksi", "Sumber Daya", "ID", "IP"].map((h) => <th key={h} scope="col">{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={6} className="px-gutter-md py-gutter-lg text-body-sm text-dark-on-surface-variant">Tidak ada catatan.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={6}><EmptyState icon="receipt_long" title="Tidak ada catatan" description="Ubah filter aksi atau pengguna." /></td></tr>}
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-dark-outline-variant bg-dark-surface-container">
-                  <td className="whitespace-nowrap px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-dark-on-surface">{new Date(r.createdAt).toLocaleString("id-ID")}</td>
-                  <td className="px-gutter-md py-gutter-sm text-body-sm text-dark-on-surface">{r.userName ?? "—"}</td>
-                  <td className={cn("px-gutter-md py-gutter-sm font-mono text-mono-sm", ACTION_STYLE[r.action])}>{r.action}</td>
-                  <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-on-surface">{r.resourceType}</td>
-                  <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-on-surface-variant">{r.resourceId?.slice(0, 8) ?? "—"}</td>
-                  <td className="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-on-surface-variant">{r.ipAddress ?? "—"}</td>
+                <tr key={r.id}>
+                  <td className="whitespace-nowrap font-mono !text-[11.5px] tabular-nums">{new Date(r.createdAt).toLocaleString("id-ID")}</td>
+                  <td>{r.userName ?? "—"}</td>
+                  <td><span className={cn("inline-block rounded-full border px-2 py-0.5 font-mono text-[10.5px] tracking-wider", ACTION_STYLE[r.action])}>{r.action}</span></td>
+                  <td className="font-mono !text-[11.5px]">{r.resourceType}</td>
+                  <td className="font-mono !text-[11.5px] !text-dark-on-surface-variant">{r.resourceId?.slice(0, 8) ?? "—"}</td>
+                  <td className="font-mono !text-[11.5px] !text-dark-on-surface-variant">{r.ipAddress ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

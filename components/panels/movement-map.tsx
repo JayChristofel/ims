@@ -5,7 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WaypointForm } from "@/components/forms/waypoint-form";
-import { btnSecondary } from "@/components/forms/fields";
+import { btnSecondary, btnTool, inputCls } from "@/components/forms/fields";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
 import { apiDelete } from "@/lib/client-api";
@@ -16,15 +17,15 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
 type Mode = "view" | "add" | "route" | "geofence";
-type Base = "satellite" | "street" | "hybrid";
+type Base = "dark" | "satellite" | "street" | "hybrid";
 interface Geofence { id: number; center: { lat: number; lng: number }; radiusKm: number }
 
 const FRONT_COLOR: Record<Front, string> = { politik: "#8b5cf6", bersenjata: "#ef4444", clandestine: "#f59e0b" };
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
 
-const toolBtn =
-  "inline-flex h-9 items-center gap-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-high px-gutter-md font-label text-label-lg text-dark-on-surface transition-colors duration-150 hover:bg-dark-surface-container-highest disabled:opacity-50";
+const toolBtn = btnTool;
+const CARTO = ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png`);
 
 const emptyFc = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
 
@@ -45,18 +46,10 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   const [routes, setRoutes] = useState<[number, number][][]>([]);
   const [fences, setFences] = useState<Geofence[]>([]);
   const [radius, setRadius] = useState(5);
-  const [frac, setFrac] = useState(1000); // 0..1000 posisi slider
-  const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(() => (waypoints ?? []).filter((w) => sources.includes(w.source)), [waypoints, sources]);
-  const [tMin, tMax] = useMemo(() => {
-    if (filtered.length === 0) return [0, 0];
-    const ts = filtered.map((w) => Date.parse(w.timestamp));
-    return [Math.min(...ts), Math.max(...ts)];
-  }, [filtered]);
-  const now = tMin + ((tMax - tMin) * frac) / 1000;
-  const visible = useMemo(() => filtered.filter((w) => Date.parse(w.timestamp) <= now), [filtered, now]);
+  const visible = filtered;
 
   const modeRef = useRef(mode);
   useEffect(() => {
@@ -85,6 +78,8 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     (async () => {
       const ml = await import("maplibre-gl");
       if (cancelled || !containerRef.current) return;
+      // Worker disajikan dari public/ (lihat scripts/copy-maplibre-worker.mjs); tanpa ini tile tidak pernah dirender.
+      ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
       const map = new ml.Map({
         container: containerRef.current,
         center: [118, -2],
@@ -93,11 +88,13 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         style: {
           version: 8,
           sources: {
+            carto: { type: "raster", tiles: CARTO, tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors © CARTO" },
             sat: { type: "raster", tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" },
             osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors" },
             labels: { type: "raster", tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 19 },
           },
           layers: [
+            { id: "carto", type: "raster", source: "carto", layout: { visibility: "none" } },
             { id: "sat", type: "raster", source: "sat" },
             { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
             { id: "labels", type: "raster", source: "labels", layout: { visibility: "none" } },
@@ -113,9 +110,11 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         map.addLayer({ id: "heat", type: "heatmap", source: "waypoints", layout: { visibility: "none" }, paint: { "heatmap-radius": 28, "heatmap-intensity": 1.2, "heatmap-opacity": 0.8 } });
         map.addLayer({ id: "fence-fill", type: "fill", source: "fences", paint: { "fill-color": "#ef4444", "fill-opacity": 0.12 } });
         map.addLayer({ id: "fence-line", type: "line", source: "fences", paint: { "line-color": "#ef4444", "line-width": 2, "line-dasharray": [2, 2] } });
-        map.addLayer({ id: "routes-line", type: "line", source: "routes", paint: { "line-color": "#8ed5ff", "line-width": 2.5, "line-dasharray": [3, 2] } });
+        map.addLayer({ id: "routes-glow", type: "line", source: "routes", paint: { "line-color": "#22d3ee", "line-width": 8, "line-opacity": 0.18, "line-blur": 4 } });
+        map.addLayer({ id: "routes-line", type: "line", source: "routes", paint: { "line-color": "#67e8f9", "line-width": 2.2, "line-dasharray": [3, 2] } });
         map.addLayer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#22c55e", "line-width": 2.5 } });
-        map.addLayer({ id: "wp", type: "circle", source: "waypoints", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-width": ["case", ["get", "alert"], 3, 1.5], "circle-stroke-color": ["case", ["get", "alert"], "#ffffff", "#0a0e17"] } });
+        map.addLayer({ id: "wp-glow", type: "circle", source: "waypoints", paint: { "circle-radius": 16, "circle-color": ["get", "color"], "circle-opacity": 0.28, "circle-blur": 1 } });
+        map.addLayer({ id: "wp", type: "circle", source: "waypoints", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-width": ["case", ["get", "alert"], 3, 1.5], "circle-stroke-color": ["case", ["get", "alert"], "#ffffff", "#04060c"] } });
 
         map.on("mouseenter", "wp", () => { if (modeRef.current === "view") map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "wp", () => { map.getCanvas().style.cursor = modeRef.current === "view" ? "" : "crosshair"; });
@@ -134,7 +133,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
             if (!f) return;
             const p = f.properties as Record<string, string>;
             const root = document.createElement("div");
-            root.style.cssText = "font:12px Inter,sans-serif;color:#0a0e17;max-width:240px";
+            root.style.cssText = "font:12px Inter,sans-serif;color:#e2e8f0;max-width:240px;display:grid;gap:3px";
             const line = (label: string, value: string) => {
               const d = document.createElement("div");
               const b = document.createElement("strong");
@@ -193,7 +192,8 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     const map = mapRef.current;
     if (!map || !ready) return;
     const vis = (id: string, on: boolean) => map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-    vis("sat", base !== "street");
+    vis("carto", base === "dark");
+    vis("sat", base === "satellite" || base === "hybrid");
     vis("labels", base === "hybrid");
     vis("osm", base === "street");
   }, [base, ready]);
@@ -262,21 +262,6 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 80, maxZoom: 12, duration: 0 });
   }, [filtered, ready]);
 
-  // Animasi timeline.
-  useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      setFrac((f) => {
-        if (f >= 1000) {
-          setPlaying(false);
-          return 1000;
-        }
-        return Math.min(1000, f + 5);
-      });
-    }, 100);
-    return () => clearInterval(id);
-  }, [playing]);
-
   const modes: { m: Mode; label: string; icon: string; write: boolean }[] = [
     { m: "view", label: "Jelajah", icon: "pan_tool", write: false },
     { m: "add", label: "Tambah Waypoint", icon: "add_location_alt", write: true },
@@ -286,27 +271,27 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
 
   if (isError)
     return (
-      <div role="alert" className="flex max-w-xl flex-col gap-gutter-md rounded-md border border-dark-error-container bg-dark-surface-container p-gutter-xl">
-        <p className="text-body-md text-dark-on-surface">Data pergerakan tidak dapat dimuat.</p>
-        <button type="button" onClick={() => refetch()} className={btnSecondary}>Coba lagi</button>
+      <div role="alert" className="surface max-w-xl">
+        <EmptyState icon="wrong_location" title="Data pergerakan tidak dapat dimuat" action={<button type="button" onClick={() => refetch()} className={btnSecondary}>Coba lagi</button>} />
       </div>
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-gutter-md">
-      <div role="toolbar" aria-label="Toolbar peta" className="flex flex-wrap items-center gap-gutter-sm">
+    <div className="flex min-h-0 flex-1 flex-col gap-gutter-lg">
+      <div role="toolbar" aria-label="Toolbar peta" className="surface flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm">
         {modes.filter((x) => !x.write || canWrite).map((x) => (
-          <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={cn(toolBtn, mode === x.m && "border-dark-primary text-dark-primary")}>
-            <span className="material-symbols-outlined text-headline-md" aria-hidden="true">{x.icon}</span>{x.label}
+          <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={toolBtn}>
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{x.icon}</span>{x.label}
           </button>
         ))}
-        <button type="button" aria-pressed={heat} onClick={() => setHeat((v) => !v)} className={cn(toolBtn, heat && "border-dark-primary text-dark-primary")}>
-          <span className="material-symbols-outlined text-headline-md" aria-hidden="true">blur_on</span>Heatmap
+        <button type="button" aria-pressed={heat} onClick={() => setHeat((v) => !v)} className={toolBtn}>
+          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">blur_on</span>Heatmap
         </button>
         <label className="flex items-center gap-gutter-sm">
           <span className="sr-only">Layer peta</span>
-          <select value={base} onChange={(e) => setBase(e.target.value as Base)} className="h-9 rounded border border-dark-outline-variant bg-dark-surface-container-high px-gutter-md font-label text-label-lg text-dark-on-surface">
+          <select value={base} onChange={(e) => setBase(e.target.value as Base)} className={cn(inputCls, "h-9 w-auto py-0")}>
             <option value="satellite">Satellite</option>
+            <option value="dark">Taktis Gelap</option>
             <option value="street">Street</option>
             <option value="hybrid">Hybrid</option>
           </select>
@@ -314,7 +299,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         {mode === "geofence" && (
           <label className="flex items-center gap-gutter-sm font-mono text-mono-sm text-dark-on-surface-variant">
             Radius (km)
-            <input type="number" min={0.1} max={500} step={0.5} value={radius} onChange={(e) => setRadius(Math.max(0.1, Number(e.target.value) || 1))} className="h-9 w-20 rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-sm text-dark-on-surface" />
+            <input type="number" min={0.1} max={500} step={0.5} value={radius} onChange={(e) => setRadius(Math.max(0.1, Number(e.target.value) || 1))} className={cn(inputCls, "h-9 w-20 py-0")} />
           </label>
         )}
         {mode === "route" && draft.length > 0 && (
@@ -323,58 +308,58 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         {(routes.length > 0 || fences.length > 0) && (
           <button type="button" className={toolBtn} onClick={() => { setRoutes([]); setFences([]); setDraft([]); }}>Bersihkan rute &amp; zona</button>
         )}
-        <span aria-live="polite" className="ml-auto font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
-          {visible.length}/{filtered.length} waypoint
+        <span aria-live="polite" className="ml-auto inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
+          <span className="material-symbols-outlined text-[15px] text-dark-primary" aria-hidden="true">my_location</span>
+          {visible.length} waypoint
         </span>
       </div>
 
-      {mode === "route" && <p className="text-body-sm text-dark-on-surface-variant">Klik untuk menambah titik; klik dua kali atau “Selesai” untuk mengakhiri. Rute prediksi hanya tersimpan selama sesi ini.</p>}
-      {mode === "geofence" && <p className="text-body-sm text-dark-on-surface-variant">Klik peta untuk menempatkan zona. Zona hanya berlaku selama sesi ini; peringatan muncul bila waypoint masuk zona.</p>}
-      {error && <p role="alert" className="text-body-sm text-dark-error">{error}</p>}
+      {mode === "route" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik untuk menambah titik; klik dua kali atau “Selesai” untuk mengakhiri. Rute prediksi hanya tersimpan selama sesi ini.</p>}
+      {mode === "geofence" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik peta untuk menempatkan zona. Zona hanya berlaku selama sesi ini; peringatan muncul bila waypoint masuk zona.</p>}
+      {error && <p role="alert" className="text-body-sm text-red-300">{error}</p>}
 
-      <div className="relative min-h-[500px] flex-1 overflow-hidden rounded-md border border-dark-outline-variant bg-dark-surface-container-lowest">
+      <div className="surface hud relative min-h-[560px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b]">
         <div ref={containerRef} className="absolute inset-0" aria-label={`Peta pergerakan ${front}`} />
-        {(isPending || !ready) && <Skeleton className="absolute inset-0" />}
+        {(isPending || !ready) && <Skeleton className="absolute inset-0 !rounded-none" />}
+        <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/10 bg-[#060a14]/80 px-3 py-1 font-mono text-[10.5px] tracking-[0.18em] text-dark-primary backdrop-blur-md">
+          <span className="pulse-dot" aria-hidden="true" /> TRACKING · {front.toUpperCase()}
+        </div>
+        <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(2,4,10,0.85)]" aria-hidden="true" />
       </div>
 
-      <section aria-label="Timeline" className="flex items-center gap-gutter-md rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-md">
-        <button type="button" onClick={() => { if (frac >= 1000) setFrac(0); setPlaying((p) => !p); }} disabled={filtered.length < 2} aria-label={playing ? "Jeda animasi" : "Putar animasi"} className={cn(toolBtn, "w-10 justify-center px-0")}>
-          <span className="material-symbols-outlined text-headline-md" aria-hidden="true">{playing ? "pause" : "play_arrow"}</span>
-        </button>
-        <input type="range" min={0} max={1000} value={frac} disabled={filtered.length < 2} onChange={(e) => { setPlaying(false); setFrac(Number(e.target.value)); }} aria-label="Timeline pergerakan" className="flex-1 accent-[#8ed5ff]" />
-        <span className="w-44 text-right font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{filtered.length ? dtf.format(new Date(now)) : "—"}</span>
-      </section>
-
       {fenceHits.length > 0 && (
-        <section aria-live="polite" aria-label="Peringatan geofence" className="flex flex-col gap-gutter-xs rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-md">
+        <section aria-live="polite" aria-label="Peringatan geofence" className="surface flex flex-col gap-gutter-xs p-gutter-md">
           {fenceHits.map(({ f, hits }, i) => (
-            <div key={f.id} className={cn("flex items-center gap-gutter-sm text-body-sm", hits.length ? "text-dark-error" : "text-dark-on-surface-variant")}>
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">{hits.length ? "warning" : "radar"}</span>
+            <div key={f.id} className={cn("flex items-center gap-gutter-sm text-body-sm", hits.length ? "text-red-300" : "text-emerald-300/80")}>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{hits.length ? "warning" : "radar"}</span>
               Zona {i + 1} ({f.radiusKm} km @ {fmtCoord(f.center.lat)}, {fmtCoord(f.center.lng)}): {hits.length ? `${hits.length} waypoint di dalam zona` : "aman"}
             </div>
           ))}
         </section>
       )}
 
-      <details className="rounded-md border border-dark-outline-variant bg-dark-surface-container p-gutter-md">
-        <summary className="cursor-pointer font-label text-label-lg text-dark-on-surface">Daftar Waypoint ({visible.length})</summary>
-        <div className="mt-gutter-sm max-h-64 overflow-auto">
-          <table className="w-full border-collapse text-left text-body-sm">
-            <thead><tr className="font-mono text-mono-sm text-dark-on-surface-variant">{["WAKTU (WIB)", "KOORDINAT", "ENTITAS", "SUMBER", "DESKRIPSI", ""].map((h, i) => <th key={i} scope="col" className="px-gutter-sm py-gutter-xs font-medium">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-dark-outline-variant">
+      <details className="surface group p-gutter-lg" open>
+        <summary className="flex cursor-pointer list-none items-center justify-between font-display text-[15px] font-semibold text-dark-on-surface">
+          <span className="flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">pin_drop</span>Daftar Waypoint ({visible.length})</span>
+          <span className="material-symbols-outlined text-dark-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+        </summary>
+        <div className="-mx-gutter-lg mt-gutter-md max-h-72 overflow-auto">
+          <table className="data-table">
+            <thead><tr>{["Waktu (WIB)", "Koordinat", "Entitas", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+            <tbody>
               {visible.map((w) => (
                 <tr key={w.id}>
-                  <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm tabular-nums">{dtf.format(new Date(w.timestamp))}</td>
-                  <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm tabular-nums">{fmtCoord(w.latitude)}, {fmtCoord(w.longitude)}</td>
-                  <td className="px-gutter-sm py-gutter-xs text-dark-on-surface-variant">{w.entityLabel ?? "—"}</td>
-                  <td className="px-gutter-sm py-gutter-xs text-dark-on-surface-variant">{SOURCE_META[w.source].label}</td>
-                  <td className="px-gutter-sm py-gutter-xs text-dark-on-surface">{w.description ?? ""}</td>
-                  <td className="px-gutter-sm py-gutter-xs text-right">
-                    {canWrite && <button type="button" aria-label="Hapus waypoint" onClick={() => window.confirm("Hapus waypoint ini?") && del.mutate(w.id)} className="text-dark-on-surface-variant hover:text-dark-error"><span className="material-symbols-outlined text-title-md" aria-hidden="true">delete</span></button>}
+                  <td className="font-mono !text-[11.5px] tabular-nums">{dtf.format(new Date(w.timestamp))}</td>
+                  <td className="font-mono !text-[11.5px] tabular-nums">{fmtCoord(w.latitude)}, {fmtCoord(w.longitude)}</td>
+                  <td className="!text-dark-on-surface-variant">{w.entityLabel ?? "—"}</td>
+                  <td className="!text-dark-on-surface-variant">{SOURCE_META[w.source].label}</td>
+                  <td >{w.description ?? ""}</td>
+                  <td className="text-right">
+                    {canWrite && <button type="button" aria-label="Hapus waypoint" onClick={() => window.confirm("Hapus waypoint ini?") && del.mutate(w.id)} className="rounded-md p-1 text-dark-on-surface-variant transition-colors hover:bg-red-500/10 hover:text-red-200"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span></button>}
                   </td>
                 </tr>
               ))}
-              {visible.length === 0 && <tr><td colSpan={6} className="px-gutter-sm py-gutter-md text-center text-dark-on-surface-variant">Belum ada waypoint pada rentang waktu/filter ini.</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={6}><EmptyState icon="location_off" title="Belum ada waypoint" description="Tidak ada waypoint pada filter sumber ini." /></td></tr>}
             </tbody>
           </table>
         </div>
