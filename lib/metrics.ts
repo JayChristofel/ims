@@ -1,7 +1,7 @@
 /**
  * Perhitungan KPI pelaporan & agregasi Aksi Gangguan Keamanan (rev 1.2).
  * Fungsi murni tanpa I/O — dipakai Route Handler (data pratinjau) dan diuji unit.
- * Definisi mengikuti dokumen §2.9: laporan = butir laphar ber-status ≠ draft; diteruskan = forwardedAt terisi.
+ * Definisi mengikuti dokumen §2.9: laporan = butir laporan harian ber-status ≠ draft; diteruskan = forwardedAt terisi.
  */
 import {
   LAPHAR_SUBSTANCES,

@@ -109,7 +109,7 @@ describe("nama mirip (cegah duplikat orang)", () => {
   });
 });
 
-describe("impor rekap laphar", () => {
+describe("impor rekap laporan harian", () => {
   it("parser CSV: kutip, koma dalam sel, titik-koma Excel, BOM", () => {
     expect(parseCsv('﻿a,b\r\n"x, y","say ""hi"""\n')).toEqual([["a", "b"], ["x, y", 'say "hi"']]);
     expect(parseCsv("a;b\n1;2")).toEqual([["a", "b"], ["1", "2"]]);
@@ -129,12 +129,12 @@ describe("impor rekap laphar", () => {
 
 describe("validasi rev 1.2–1.3", () => {
   const tag = { front: "bersenjata", source: "tim_khusus", classification: "rahasia" };
-  const laphar = { ...tag, teamCluster: "timsus", reportDate: "2026-12-15", officerCode: "BW", summary: "Isi", substances: ["pergerakan"], substancePrimary: "pergerakan" };
-  it("laphar: utama harus termasuk pilihan; 'lainnya' wajib keterangan; minimal Terbatas", () => {
-    expect(lapharCreate.safeParse(laphar).success).toBe(true);
-    expect(lapharCreate.safeParse({ ...laphar, substancePrimary: "pendanaan" }).success).toBe(false);
-    expect(lapharCreate.safeParse({ ...laphar, substances: ["lainnya"], substancePrimary: "lainnya" }).success).toBe(false);
-    expect(lapharCreate.safeParse({ ...laphar, classification: "biasa" }).success).toBe(false);
+  const item = { ...tag, teamCluster: "timsus", reportDate: "2026-12-15", officerCode: "BW", summary: "Isi", substances: ["pergerakan"], substancePrimary: "pergerakan" };
+  it("butir laporan harian: utama harus termasuk pilihan; 'lainnya' wajib keterangan; minimal Terbatas", () => {
+    expect(lapharCreate.safeParse(item).success).toBe(true);
+    expect(lapharCreate.safeParse({ ...item, substancePrimary: "pendanaan" }).success).toBe(false);
+    expect(lapharCreate.safeParse({ ...item, substances: ["lainnya"], substancePrimary: "lainnya" }).success).toBe(false);
+    expect(lapharCreate.safeParse({ ...item, classification: "biasa" }).success).toBe(false);
   });
   it("kejadian: korban tidak negatif", () => {
     const base = { ...tag, occurredAt: "2026-08-16T10:00:00+09:00", locationName: "L", regency: "Yahukimo", province: "Papua Pegunungan", latitude: -4.7, longitude: 139.5, perpetrator: "P", method: "penembakan", victimsMigrant: 1, victimsOap: 0, victimsSecurity: 0 };

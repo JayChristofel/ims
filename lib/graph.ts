@@ -1,4 +1,4 @@
-import type { NetworkEdgeDto, NetworkNodeDto } from "@/lib/domain";
+import type { NetworkEdgeDto, NetworkGraphDto, NetworkNodeDto, Source } from "@/lib/domain";
 
 export const NODE_STYLE: Record<NetworkNodeDto["nodeType"], { color: string; shape: string; label: string }> = {
   person: { color: "#38bdf8", shape: "dot", label: "Person" },
@@ -105,4 +105,30 @@ export function download(filename: string, href: string) {
   a.href = href;
   a.download = filename;
   a.click();
+}
+
+/** Node & relasi yang tampil sesuai filter sumber input (sidebar) — dipakai Peta Jaringan & Dashboard. */
+export function filterGraphBySources(data: NetworkGraphDto | undefined, sources: readonly Source[]) {
+  const nodes = (data?.nodes ?? []).filter((n) => sources.includes(n.source));
+  const ids = new Set(nodes.map((n) => n.id));
+  const edges = (data?.edges ?? []).filter((e) => sources.includes(e.source) && ids.has(e.sourceNode) && ids.has(e.targetNode));
+  return { nodes, edges };
+}
+
+/** Analitik power map: skor pengaruh, peringkat, derajat, klaster (komponen ≥ 3 node), densitas. */
+export function analyzeGraph(nodes: NetworkNodeDto[], edges: NetworkEdgeDto[]) {
+  const power = powerScores(nodes.map((n) => n.id), edges);
+  const degree = new Map<string, number>();
+  for (const e of edges) {
+    degree.set(e.sourceNode, (degree.get(e.sourceNode) ?? 0) + 1);
+    degree.set(e.targetNode, (degree.get(e.targetNode) ?? 0) + 1);
+  }
+  const ranked = [...nodes].sort((a, b) => (power.get(b.id) ?? 0) - (power.get(a.id) ?? 0));
+  const rank = new Map(ranked.map((n, i) => [n.id, i]));
+  const groups = connectedComponents(nodes.map((n) => n.id), edges).filter((g) => g.length >= 3);
+  const cluster = new Map<string, number>();
+  groups.forEach((g, i) => g.forEach((id) => cluster.set(id, i)));
+  const n = nodes.length;
+  const density = n > 1 ? (2 * edges.length) / (n * (n - 1)) : 0;
+  return { power, degree, ranked, rank, groups, cluster, density };
 }

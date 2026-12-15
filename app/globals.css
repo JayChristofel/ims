@@ -168,6 +168,14 @@ body {
   scrollbar-color: #26324a transparent;
 }
 
+/* Baris gulir horizontal tanpa scrollbar (tab/segmen di layar sempit). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer components {
   /* Panel kaca berlapis. */
   .surface {

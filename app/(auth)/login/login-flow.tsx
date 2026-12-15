@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { getAuthStep, signIn, verifyMfa, type LoginState, type MfaResult } from "./actions";
+import { Icon } from "@/components/ui/icon";
 
 const INITIAL: LoginState = { step: "credentials" };
 
@@ -72,7 +73,7 @@ export function LoginFlow() {
           {credState.error && <ErrorBanner message={credState.error} />}
 
           <button type="submit" disabled={credPending} className={primaryBtn}>
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+            <Icon name="login" className="text-[20px]" />
             <span>{credPending ? "Memverifikasi…" : "Masuk ke Dashboard"}</span>
           </button>
         </form>
@@ -108,14 +109,14 @@ export function LoginFlow() {
           {mfaState.error && <ErrorBanner message={mfaState.error} />}
 
           <button type="submit" disabled={mfaPending} className={primaryBtn}>
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+            <Icon name="verified_user" className="text-[20px]" />
             <span>{mfaPending ? "Memverifikasi…" : "Verifikasi Akses"}</span>
           </button>
         </form>
       )}
 
       <footer className="flex flex-col gap-gutter-xs border-t border-white/[0.06] pt-gutter-md">
-        <p className="flex items-start gap-gutter-sm text-pretty text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">shield</span>
+        <p className="flex items-start gap-gutter-sm text-pretty text-body-sm text-dark-on-surface-variant"><Icon name="shield" className="text-[16px] text-dark-primary" />
           Akses dibatasi sesuai Clearance Level (1–4) dan daftar Front Access pada akun Anda.
         </p>
       </footer>
@@ -157,7 +158,7 @@ function PasswordField() {
 function ErrorBanner({ message }: { message: string }) {
   return (
     <div role="alert" className="flex items-center gap-gutter-sm rounded-xl border border-red-400/30 bg-red-500/10 px-gutter-md py-gutter-sm">
-      <span className="material-symbols-outlined text-[20px] text-red-300" aria-hidden="true">error</span>
+      <Icon name="error" className="text-[20px] text-red-300" />
       <span className="text-body-sm text-dark-on-surface">{message}</span>
     </div>
   );

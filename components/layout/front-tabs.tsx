@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/components/ui/icon";
 import { FRONTS, FRONT_META, isPanel, type CurrentUser, type Front } from "@/lib/domain";
 import { useFrontCounts } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
 
   return (
     <nav aria-label="Kategori Front" className="flex flex-wrap items-center justify-between gap-gutter-md">
-      <div role="tablist" aria-label="Pilih Front Operasional" className="inline-flex items-center gap-1 rounded-2xl border border-white/[0.07] bg-black/30 p-1 backdrop-blur">
+      <div role="tablist" aria-label="Pilih Front Operasional" className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-white/[0.07] bg-black/30 p-1 backdrop-blur">
         {FRONTS.map((f) => {
           const selected = activeFront === f;
           const disabled = !canSee(f);
@@ -45,7 +46,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
                 setFront(f);
               }}
               className={cn(
-                "inline-flex items-center gap-gutter-sm rounded-xl px-gutter-lg py-2 font-label text-label-lg transition-all duration-200",
+                "inline-flex shrink-0 items-center gap-gutter-sm whitespace-nowrap rounded-xl px-gutter-md py-2 font-label text-label-lg transition-all duration-200 sm:px-gutter-lg",
                 selected ? cn("bg-gradient-to-b", GLOW[f]) : "text-dark-on-surface-variant hover:bg-white/[0.04] hover:text-dark-on-surface",
                 disabled && "cursor-not-allowed opacity-35 hover:bg-transparent",
               )}
@@ -53,7 +54,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
               <span className={cn("h-2 w-2 rounded-full", FRONT_META[f].dot, selected && "shadow-[0_0_10px_currentColor]")} aria-hidden="true" />
               <span>{FRONT_META[f].label}</span>
               {disabled ? (
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+                <Icon name="lock" className="text-[15px]" />
               ) : n ? (
                 <span title="Entri baru 24 jam terakhir" className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10.5px] tabular-nums", selected ? "bg-white/15 text-white" : "bg-white/[0.06] text-dark-on-surface-variant")}>
                   {n}
@@ -65,7 +66,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
       </div>
 
       <div className="hidden items-center gap-gutter-sm rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 sm:flex">
-        <span className="material-symbols-outlined text-[15px] text-dark-primary" aria-hidden="true">verified_user</span>
+        <Icon name="verified_user" className="text-[15px] text-dark-primary" />
         <span className="font-mono text-[10.5px] tracking-[0.14em] text-dark-on-surface-variant">HAK AKSES</span>
         <span className="font-mono text-[10.5px] tracking-[0.1em] text-dark-on-surface">
           {all ? "SEMUA FRONT" : user.frontAccess.length > 0 ? user.frontAccess.map((f) => f.toUpperCase()).join(" · ") : "BELUM DITUGASKAN"}

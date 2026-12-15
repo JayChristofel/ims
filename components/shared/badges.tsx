@@ -7,10 +7,16 @@ import {
   type Source,
   type ThreatLevel,
 } from "@/lib/domain";
-import { LAPHAR_STATUS_META, SUBSTANCE_META, TEAM_CLUSTER_META, type LapharStatus, type LapharSubstance, type TeamCluster } from "@/lib/domain";
+import { LAPHAR_STATUS_META, REPORT_STATUS_META, SUBSTANCE_META, type ReportStatus, TEAM_CLUSTER_META, type LapharStatus, type LapharSubstance, type TeamCluster } from "@/lib/domain";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
 
-const pill = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-label text-label-sm";
+/**
+ * Gaya dasar semua badge/chip: tinggi 18px, teks 10px, padding 6px.
+ * Ikon di dalamnya memakai `pillIcon` (11px, leading-none) supaya tidak menambah tinggi badge.
+ */
+export const pill = "inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 font-label text-[10px] font-semibold leading-none tracking-[0.03em]";
+export const pillIcon = "text-[11px] leading-none";
 
 const FRONT_PILL: Record<Front, string> = {
   politik: "border-violet-400/30 bg-violet-500/10 text-violet-200",
@@ -21,7 +27,7 @@ const FRONT_PILL: Record<Front, string> = {
 export function FrontBadge({ front, className }: { front: Front; className?: string }) {
   return (
     <span className={cn(pill, FRONT_PILL[front], className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full shadow-[0_0_8px_currentColor]", FRONT_META[front].dot)} aria-hidden="true" />
+      <span className={cn("h-1.5 w-1.5 rounded-full shadow-[0_0_6px_currentColor]", FRONT_META[front].dot)} aria-hidden="true" />
       {FRONT_META[front].badge}
     </span>
   );
@@ -42,7 +48,7 @@ export function ClassificationBadge({ level, className }: { level: Classificatio
   const m = CLASSIFICATION_META[level];
   return (
     <span className={cn(pill, "font-mono tracking-wide", CLASS_STYLE[level], className)}>
-      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{m.level >= 3 ? "lock" : "shield"}</span>
+      <Icon name={m.level >= 3 ? "lock" : "shield"} className={pillIcon} />
       {m.label.toUpperCase()} · {m.level}
     </span>
   );
@@ -52,7 +58,7 @@ const THREAT: Record<ThreatLevel, { label: string; cls: string; bars: number }> 
   low: { label: "RENDAH", cls: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200", bars: 1 },
   medium: { label: "SEDANG", cls: "border-amber-400/30 bg-amber-500/10 text-amber-200", bars: 2 },
   high: { label: "TINGGI", cls: "border-orange-400/35 bg-orange-500/15 text-orange-200", bars: 3 },
-  critical: { label: "KRITIS", cls: "border-red-400/45 bg-red-500/20 text-red-100 shadow-[0_0_16px_-4px_rgba(248,113,113,0.7)]", bars: 4 },
+  critical: { label: "KRITIS", cls: "border-red-400/45 bg-red-500/20 text-red-100 shadow-[0_0_10px_-4px_rgba(248,113,113,0.7)]", bars: 4 },
 };
 
 export function ThreatLevelBadge({ level, className }: { level: ThreatLevel; className?: string }) {
@@ -61,7 +67,7 @@ export function ThreatLevelBadge({ level, className }: { level: ThreatLevel; cla
     <span className={cn(pill, t.cls, className)}>
       <span className="flex items-end gap-px" aria-hidden="true">
         {[1, 2, 3, 4].map((b) => (
-          <span key={b} className={cn("w-[3px] rounded-sm bg-current", b <= t.bars ? "opacity-100" : "opacity-25")} style={{ height: 3 + b * 2 }} />
+          <span key={b} className={cn("w-[2px] rounded-[1px] bg-current", b <= t.bars ? "opacity-100" : "opacity-25")} style={{ height: 2 + b * 1.5 }} />
         ))}
       </span>
       {t.label}
@@ -76,7 +82,7 @@ export function TeamClusterBadge({ cluster, className, compact = false }: { clus
   if (!cluster) {
     return (
       <span className={cn(pill, "border-white/10 bg-white/[0.04] text-dark-on-surface-variant", className)}>
-        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">hub</span>
+        <Icon name="hub" className={pillIcon} />
         {compact ? "LINTAS" : "Lintas klaster"}
       </span>
     );
@@ -84,18 +90,18 @@ export function TeamClusterBadge({ cluster, className, compact = false }: { clus
   const m = TEAM_CLUSTER_META[cluster];
   return (
     <span className={cn(pill, className)} style={{ borderColor: `${m.hex}55`, background: `${m.hex}17`, color: m.hex }}>
-      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{m.icon}</span>
+      <Icon name={m.icon} className={pillIcon} />
       {compact ? m.short : m.label}
     </span>
   );
 }
 
-/** Chip klaster substansi laphar; `primary` menampilkan bintang substansi utama. */
+/** Chip klaster substansi laporan harian; `primary` menampilkan bintang substansi utama. */
 export function SubstanceChip({ substance, primary = false, className }: { substance: LapharSubstance; primary?: boolean; className?: string }) {
   const m = SUBSTANCE_META[substance];
   return (
-    <span className={cn(pill, "!px-2", className)} style={{ borderColor: `${m.hex}50`, background: `${m.hex}14`, color: m.hex }} title={m.label}>
-      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{primary ? "star" : m.icon}</span>
+    <span className={cn(pill, className)} style={{ borderColor: `${m.hex}50`, background: `${m.hex}14`, color: m.hex }} title={m.label}>
+      <Icon name={primary ? "star" : m.icon} className={pillIcon} />
       {m.short}
     </span>
   );
@@ -110,8 +116,27 @@ const LAPHAR_STATUS_STYLE: Record<LapharStatus, string> = {
 export function LapharStatusChip({ status, className }: { status: LapharStatus; className?: string }) {
   return (
     <span className={cn(pill, LAPHAR_STATUS_STYLE[status], className)}>
-      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{LAPHAR_STATUS_META[status].icon}</span>
+      <Icon name={LAPHAR_STATUS_META[status].icon} className={pillIcon} />
       {LAPHAR_STATUS_META[status].label}
+    </span>
+  );
+}
+
+const REPORT_STATUS_STYLE: Record<ReportStatus, string> = {
+  draft: "border-slate-400/25 bg-slate-500/10 text-slate-300",
+  review: "border-amber-400/30 bg-amber-500/10 text-amber-200",
+  approved: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
+  distributed: "border-cyan-300/40 bg-cyan-400/15 text-cyan-100",
+};
+/** Warna status alur persetujuan (Draft → Review → Disetujui → Terdistribusi). */
+export const REPORT_STATUS_HEX: Record<ReportStatus, string> = { draft: "#94a3b8", review: "#fbbf24", approved: "#34d399", distributed: "#22d3ee" };
+
+/** Chip status laporan harian / Bangsit. */
+export function ReportStatusChip({ status, className }: { status: ReportStatus; className?: string }) {
+  return (
+    <span className={cn(pill, REPORT_STATUS_STYLE[status], className)}>
+      <Icon name={REPORT_STATUS_META[status].icon} className={pillIcon} />
+      {REPORT_STATUS_META[status].label}
     </span>
   );
 }

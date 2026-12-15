@@ -3,6 +3,7 @@ import { CLASSIFICATIONS, FRONTS, SOURCES } from "@/lib/domain";
 import { INCIDENT_METHODS, LAPHAR_SUBSTANCES, TEAM_CLUSTERS } from "@/lib/domain";
 import { CLASSIFICATIONS as CLS, THREAT_LEVELS, REPORT_STATUSES } from "@/lib/domain";
 import { AUDIT_ACTIONS, ROLES } from "@/lib/domain";
+import { PHOTO_DATA_URL_RE, PHOTO_MAX_CHARS } from "@/lib/photo";
 
 export const NODE_TYPES = ["person", "organization", "location", "event", "asset"] as const;
 export const EDGE_TYPES = ["affiliation", "communication", "financial", "kinship", "command"] as const;
@@ -82,6 +83,13 @@ export const frontQuery = z.object({ front: z.enum(FRONTS) });
 const strList = (maxItems: number, maxLen: number) =>
   z.array(z.string().trim().min(1).max(maxLen)).max(maxItems).default([]);
 
+/** Foto profil: data URL JPEG/PNG/WebP hasil lib/photo.ts; null = hapus foto. */
+export const photoDataUrl = z
+  .string()
+  .max(PHOTO_MAX_CHARS, "Ukuran foto terlalu besar.")
+  .regex(PHOTO_DATA_URL_RE, "Format foto tidak valid (JPG, PNG, atau WebP).")
+  .nullable();
+
 export const profileBody = z.object({
   front: z.enum(FRONTS),
   classification: z.enum(CLS),
@@ -96,6 +104,7 @@ export const profileBody = z.object({
     .default([]),
   tags: strList(30, 40),
   nodeId: z.preprocess(blankToUndef, z.uuid().optional()),
+  photoUrl: photoDataUrl.optional(),
 });
 export type ProfileInput = z.infer<typeof profileBody>;
 
@@ -185,7 +194,7 @@ export const lapharCreate = tagSchema
     locationName: optText(160),
     submit: z.boolean().default(false),
   })
-  .refine((v) => v.classification !== "biasa", { message: "Klasifikasi butir laphar minimal Terbatas.", path: ["classification"] })
+  .refine((v) => v.classification !== "biasa", { message: "Klasifikasi butir laporan harian minimal Terbatas.", path: ["classification"] })
   .refine((v) => v.substances.includes(v.substancePrimary), { message: "Substansi utama harus termasuk dalam pilihan substansi.", path: ["substancePrimary"] })
   .refine((v) => !v.substances.includes("lainnya") || !!v.substanceNote, { message: "Substansi \"Lainnya\" wajib disertai keterangan.", path: ["substanceNote"] });
 export type LapharCreateInput = z.infer<typeof lapharCreate>;
@@ -238,5 +247,6 @@ export const personQuick = tagSchema.extend({
   fullName: z.string().trim().min(2, "Nama wajib diisi.").max(160),
   aliases: strList(20, 80),
   threatLevel: z.enum(THREAT_LEVELS).default("medium"),
+  photoUrl: photoDataUrl.optional(),
 });
 export type PersonQuickInput = z.infer<typeof personQuick>;

@@ -1,6 +1,6 @@
 /**
  * Data fiktif mode pratinjau UI untuk fitur revisi 1.2–1.3:
- * butir laphar (klaster substansi & klaster tim), Aksi Gangguan Keamanan, dan Bangsit.
+ * butir laporan harian (klaster substansi & klaster tim), Aksi Gangguan Keamanan, dan Bangsit.
  * Semua nama kelompok, tokoh, sumber, dan kejadian di sini FIKTIF. Wilayah memakai nama kabupaten
  * agar peta sebaran bermakna; koordinat diacak di sekitar ibu kota kabupaten.
  * Deterministik (PRNG ber-seed) agar angka konsisten antar-permintaan.
@@ -44,7 +44,7 @@ function weighted<T extends string>(r: Rand, w: Record<T, number>): T {
 const uid = (ns: number, n: number) => `00000000-0000-4000-8${String(ns).padStart(3, "0")}-${String(n).padStart(12, "0")}`;
 const FRONT_SEED: Record<Front, number> = { politik: 11, bersenjata: 23, clandestine: 37 };
 
-/* ───────── Butir laphar ───────── */
+/* ───────── Butir laporan harian ───────── */
 
 const GROUPS = ["Pok Elang Hitam", "Pok Rajawali", "Pok Kasuari", "Pok Cenderawasih"];
 const PLACES = ["Kampung Wamo", "Kampung Seli", "Kampung Doga", "Kampung Yalim", "Kampung Ewer", "Kampung Tomi"];
@@ -61,9 +61,9 @@ const INFORMANTS = [
 ];
 const OFFICERS: Record<TeamCluster, string[]> = { timsus: ["BW", "RK", "TS"], penggalangan: ["AP", "DM"], bantek: ["YH", "IK"] };
 const CLUSTER_SOURCES: Record<TeamCluster, Source[]> = {
-  timsus: ["tim_khusus", "men_on_street"],
-  penggalangan: ["koordinasi", "men_on_street"],
-  bantek: ["osint", "sigint", "surveilans_udara"],
+  timsus: ["tim_khusus"],
+  penggalangan: ["galangan"],
+  bantek: ["bantuan_teknologi"],
 };
 
 const SUBSTANCE_WEIGHT: Record<Front, Record<LapharSubstance, number>> = {
@@ -96,7 +96,7 @@ function summaryFor(r: Rand, s: LapharSubstance): string {
 
 const lapharCache = new Map<string, LapharItemDto[]>();
 
-/** ±90 butir laphar per front selama 120 hari terakhir (zona waktu operasi). */
+/** ±90 butir laporan harian per front selama 120 hari terakhir (zona waktu operasi). */
 export function previewLaphar(front: Front, today = opsDate(new Date())): LapharItemDto[] {
   const key = `${front}:${today}`;
   const hit = lapharCache.get(key);
@@ -208,7 +208,7 @@ export function previewIncidents(front: Front, today = opsDate(new Date())): Sec
       victimsMigrant: n(3, later ? 0.33 : 0.12),
       victimsOap: n(2, later ? 0.12 : 0.08),
       chronology: `Pukul ${String(hour).padStart(2, "0")}.00 WIT terjadi ${method.replace(/_/g, " ")} di ${reg.capital}. Data kejadian fiktif untuk pratinjau UI.`,
-      source: pick(r, ["tim_khusus", "men_on_street", "koordinasi", "osint"] as const),
+      source: pick(r, ["tim_khusus", "galangan", "galangan", "bantuan_teknologi"] as const),
       classification: r() < 0.8 ? "rahasia" : "sangat_rahasia",
       lapharItemId: null,
     };

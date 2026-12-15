@@ -10,6 +10,7 @@ export const toProfileDto = (r: typeof entityProfiles.$inferSelect): ProfileDto 
   fullName: r.fullName,
   aliases: r.aliases ?? [],
   bio: r.bio,
+  photoUrl: r.photoUrl,
   threatLevel: r.threatLevel,
   affiliations: r.affiliations as ProfileAffiliation[],
   timeline: r.timeline as ProfileTimelineItem[],

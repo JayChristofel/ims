@@ -42,3 +42,26 @@ describe("validasi input", () => {
     expect(userUpdate.safeParse({ role: "analyst", frontAccess: ["politik"] }).success).toBe(true);
   });
 });
+
+describe("rev 1.4 — sumber input & foto profil", () => {
+  it("hanya 3 sumber input yang diterima, selaras dengan klaster tim", async () => {
+    const { SOURCES, CLUSTER_SOURCE, TEAM_CLUSTERS } = await import("@/lib/domain");
+    expect([...SOURCES]).toEqual(["tim_khusus", "galangan", "bantuan_teknologi"]);
+    expect(TEAM_CLUSTERS.map((c) => CLUSTER_SOURCE[c])).toEqual([...SOURCES]);
+    for (const old of ["men_on_street", "osint", "sigint", "surveilans_udara", "koordinasi"]) {
+      expect(nodeCreateSchema.safeParse({ ...tag, source: old, nodeType: "person", label: "A" }).success).toBe(false);
+    }
+    expect(nodeCreateSchema.safeParse({ ...tag, source: "galangan", nodeType: "person", label: "A" }).success).toBe(true);
+  });
+
+  it("foto profil: data URL JPEG/PNG/WebP, null untuk hapus, selain itu ditolak", () => {
+    const base = { front: "politik", classification: "rahasia", fullName: "A" } as const;
+    const jpeg = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2w==";
+    expect(profileBody.safeParse({ ...base, photoUrl: jpeg }).success).toBe(true);
+    expect(profileBody.safeParse({ ...base, photoUrl: null }).success).toBe(true);
+    expect(profileBody.safeParse(base).success).toBe(true);
+    expect(profileBody.safeParse({ ...base, photoUrl: "https://evil.example/x.jpg" }).success).toBe(false);
+    expect(profileBody.safeParse({ ...base, photoUrl: "data:image/svg+xml;base64,PHN2Zz4=" }).success).toBe(false);
+    expect(profileBody.safeParse({ ...base, photoUrl: `data:image/png;base64,${"A".repeat(600_000)}` }).success).toBe(false);
+  });
+});

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls } from "@/components/forms/fields";
+import { btnPrimary, btnSecondary, Field, FormError, inputCls, FormActions } from "@/components/forms/fields";
 import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { apiPatch } from "@/lib/client-api";
 import { CLASSIFICATIONS, CLASSIFICATION_META, FRONTS, FRONT_META, ROLES, ROLE_LABEL, TEAM_CLUSTERS, TEAM_CLUSTER_META, isTeamCluster, type AdminUserDto, type Front } from "@/lib/domain";
 import { TeamClusterBadge } from "@/components/shared/badges";
 import { useAdminUsers } from "@/lib/queries";
+import { Icon } from "@/components/ui/icon";
 
 function EditUser({ u, self, onDone }: { u: AdminUserDto; self: boolean; onDone: () => void }) {
   const qc = useQueryClient();
@@ -65,10 +66,10 @@ function EditUser({ u, self, onDone }: { u: AdminUserDto; self: boolean; onDone:
       </label>
       {self && <input type="hidden" name="isActive" value="on" />}
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Menyimpan…" : "Simpan"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -87,7 +88,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
             { l: "Clearance Lvl 4", v: users.data.filter((u) => CLASSIFICATION_META[u.clearance].level === 4).length, icon: "encrypted" },
           ].map((c) => (
             <div key={c.l} className="surface flex items-center gap-gutter-md p-gutter-lg">
-              <span className="icon-tile h-10 w-10" aria-hidden="true"><span className="material-symbols-outlined text-[20px]">{c.icon}</span></span>
+              <span className="icon-tile h-10 w-10" aria-hidden="true"><Icon name={c.icon} className="text-[20px]" /></span>
               <span className="flex flex-col"><span className="font-display text-[24px] font-semibold tabular-nums text-dark-on-surface">{c.v}</span><span className="eyebrow !text-[9.5px]">{c.l}</span></span>
             </div>
           ))}
@@ -116,7 +117,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
                       </span>
                     </span>
                   </td>
-                  <td><span className={cn("rounded-full border px-2.5 py-0.5 font-label text-label-sm", u.role === "super_admin" ? "border-cyan-300/30 bg-cyan-400/10 text-cyan-100" : "border-white/10 bg-white/[0.03] text-dark-on-surface")}>{ROLE_LABEL[u.role]}</span></td>
+                  <td><span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 font-label text-[10.5px] leading-none tracking-[0.04em]", u.role === "super_admin" ? "border-cyan-300/30 bg-cyan-400/10 text-cyan-100" : "border-white/10 bg-white/[0.03] text-dark-on-surface")}>{ROLE_LABEL[u.role]}</span></td>
                   <td><TeamClusterBadge cluster={u.teamCluster} compact /></td>
                   <td>
                     <span className="flex items-center gap-1" aria-label={`Clearance level ${CLASSIFICATION_META[u.clearance].level}`}>
@@ -131,14 +132,14 @@ export function UserAdmin({ selfId }: { selfId: string }) {
                     </span>
                   </td>
                   <td>{u.isActive ? <span className="inline-flex items-center gap-1.5 text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" aria-hidden="true" />Aktif</span> : <span className="inline-flex items-center gap-1.5 text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-400" aria-hidden="true" />Nonaktif</span>}</td>
-                  <td className="text-right"><button type="button" onClick={() => setEditing(u)} className={cn(btnSecondary, "h-8 px-3 py-0")}><span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>Ubah</button></td>
+                  <td className="text-right"><button type="button" onClick={() => setEditing(u)} className={cn(btnSecondary, "h-8 px-3 py-0")}><Icon name="edit" className="text-[16px]" />Ubah</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <p className="flex items-center gap-gutter-sm text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Pembuatan akun dan reset MFA dilakukan lewat dashboard Supabase (sistem tertutup, tanpa sign-up publik).</p>
+      <p className="flex items-center gap-gutter-sm text-body-sm text-dark-on-surface-variant"><Icon name="info" className="text-[16px] text-dark-primary" />Pembuatan akun dan reset MFA dilakukan lewat dashboard Supabase (sistem tertutup, tanpa sign-up publik).</p>
       <Modal open={editing !== null} title="Ubah Pengguna" onClose={() => setEditing(null)}>
         {editing && <EditUser u={editing} self={editing.id === selfId} onDone={() => setEditing(null)} />}
       </Modal>

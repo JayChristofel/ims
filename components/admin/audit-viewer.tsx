@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AUDIT_ACTIONS, type AuditActionName } from "@/lib/domain";
 import { useAudit } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
 
 const ACTION_STYLE: Record<AuditActionName, string> = {
   CREATE: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
@@ -31,19 +32,19 @@ export function AuditViewer() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <div className="surface flex flex-wrap items-end gap-gutter-md p-gutter-md">
-        <label className="flex flex-col gap-gutter-xs">
+        <label className="flex w-full flex-col gap-gutter-xs sm:w-auto">
           <span className="eyebrow">Aksi</span>
           <select value={action} onChange={(e) => setAction(e.target.value as AuditActionName | "")} className={inputCls}>
             <option value="">Semua aksi</option>
             {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
-        <label className="flex min-w-60 flex-col gap-gutter-xs">
+        <label className="flex w-full flex-col gap-gutter-xs sm:w-auto sm:min-w-60">
           <span className="eyebrow">Pengguna</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} placeholder="Nama pengguna…" className={inputCls} />
         </label>
-        <DownloadLink href={`/api/admin/audit/export?${exportQs}`} className={cn(btnSecondary, "ml-auto")}>
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span> Ekspor CSV
+        <DownloadLink href={`/api/admin/audit/export?${exportQs}`} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")}>
+          <Icon name="download" className="text-[18px]" /> Ekspor CSV
         </DownloadLink>
       </div>
 
@@ -64,7 +65,7 @@ export function AuditViewer() {
                 <tr key={r.id}>
                   <td className="whitespace-nowrap font-mono !text-[11.5px] tabular-nums">{new Date(r.createdAt).toLocaleString("id-ID")}</td>
                   <td>{r.userName ?? "—"}</td>
-                  <td><span className={cn("inline-block rounded-full border px-2 py-0.5 font-mono text-[10.5px] tracking-wider", ACTION_STYLE[r.action])}>{r.action}</span></td>
+                  <td><span className={cn("inline-flex h-[18px] items-center rounded-full border px-1.5 font-mono text-[10px] leading-none tracking-wider", ACTION_STYLE[r.action])}>{r.action}</span></td>
                   <td className="font-mono !text-[11.5px]">{r.resourceType}</td>
                   <td className="font-mono !text-[11.5px] !text-dark-on-surface-variant">{r.resourceId?.slice(0, 8) ?? "—"}</td>
                   <td className="font-mono !text-[11.5px] !text-dark-on-surface-variant">{r.ipAddress ?? "—"}</td>

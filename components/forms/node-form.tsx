@@ -5,7 +5,7 @@ import { useState } from "react";
 import { apiPatch, apiPost } from "@/lib/client-api";
 import type { Classification, Front, NetworkNodeDto } from "@/lib/domain";
 import { NODE_TYPES } from "@/lib/validation";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls, SourceTagFields, str } from "./fields";
+import { btnPrimary, btnSecondary, Field, FormActions, FormError, inputCls, SourceTagFields, str } from "./fields";
 
 export const NODE_TYPE_LABEL: Record<(typeof NODE_TYPES)[number], string> = {
   person: "Person (Individu)",
@@ -67,10 +67,10 @@ export function NodeForm({ front, clearance, node, onDone }: { front: Front; cle
       </Field>
       {!node && <SourceTagFields clearance={clearance} />}
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Menyimpan…" : node ? "Simpan Perubahan" : "Tambah Node"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }

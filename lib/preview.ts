@@ -123,7 +123,7 @@ export function previewWaypoints(front: Front): WaypointDto[] {
         timestamp: ago((track.length - i) * 9 + t * 3),
         description: `Titik pergerakan fiktif ${ent.label} #${i + 1}.`,
         evidenceUrl: n === 3 ? "https://example.com/bukti" : null,
-        source: i % 2 === 0 ? "surveilans_udara" : "men_on_street",
+        source: i % 2 === 0 ? "bantuan_teknologi" : "galangan",
         classification: "terbatas",
         reliability: "B",
         infoQuality: "2",
@@ -159,6 +159,22 @@ export function previewEntries(front: Front): IntelEntryRow[] {
 
 /* ───────── Phase 3 fixtures ───────── */
 
+/**
+ * Foto sampel untuk mode UI: siluet SVG sintetis (bukan foto orang sungguhan), variasi warna per indeks.
+ * Di mode backend foto berasal dari unggahan (lib/photo.ts).
+ */
+export function samplePortrait(seed: number): string {
+  const hue = (seed * 47 + 190) % 360;
+  const hair = seed % 3;
+  const hairPath = [
+    "M38 50c0-16 10-25 22-25s22 9 22 25c-4-7-12-11-22-11s-18 4-22 11z",
+    "M36 54c-2-20 9-30 24-30s26 10 24 30c-3-10-9-14-14-15-6 4-17 4-24 0-5 2-8 7-10 15z",
+    "M40 46c2-13 10-19 20-19s18 6 20 19c-6-5-13-7-20-7s-14 2-20 7z",
+  ][hair];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 35% 22%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360} 40% 9%)"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hue} 18% 62%)"/><stop offset="1" stop-color="hsl(${hue} 14% 40%)"/></linearGradient></defs><rect width="120" height="120" fill="url(#b)"/><circle cx="60" cy="52" r="20" fill="url(#s)"/><path d="${hairPath}" fill="hsl(${hue} 20% 16%)"/><path d="M22 120c2-24 18-38 38-38s36 14 38 38z" fill="url(#s)"/><path d="M50 84l10 14 10-14" fill="none" stroke="hsl(${hue} 20% 22%)" stroke-width="3"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 export function previewProfiles(front: Front): ProfileDto[] {
   const net = previewNetwork(front);
   const threat = ["critical", "high", "medium", "low"] as const;
@@ -171,6 +187,7 @@ export function previewProfiles(front: Front): ProfileDto[] {
       classification: n.classification,
       fullName: n.label,
       aliases: i % 2 === 0 ? [`"${n.label.split(" ")[0]}"`, "Pak Lurah"] : [],
+      photoUrl: n.nodeType === "person" && i % 5 !== 4 ? samplePortrait(FRONTS.indexOf(front) * 10 + i) : null,
       bio: `Profil fiktif untuk pratinjau UI. ${n.label} terpantau aktif pada jaringan ${front}. Pola aktivitas: pertemuan tertutup, komunikasi terenkripsi, dan pergerakan antarkota.`,
       threatLevel: threat[i % 4],
       affiliations: [{ name: "Koalisi Nusantara", role: "Anggota inti" }, { name: "Yayasan Cakrawala" }],
@@ -195,6 +212,7 @@ function stubProfile(front: Front, n: NetworkGraphDto["nodes"][number], i: numbe
     fullName: n.label,
     aliases: [],
     bio: null,
+    photoUrl: null,
     threatLevel: "medium",
     affiliations: [],
     timeline: [],

@@ -45,6 +45,7 @@ export function POST(request: NextRequest) {
           fullName: v.fullName,
           aliases: v.aliases,
           threatLevel: v.threatLevel,
+          photoUrl: v.photoUrl ?? null,
           tags: [NEEDS_COMPLETION_TAG],
           nodeId: node.id,
           createdBy: user.id,

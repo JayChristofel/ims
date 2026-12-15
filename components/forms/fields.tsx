@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CLASSIFICATIONS, CLASSIFICATION_META, SOURCES, SOURCE_META, clearanceNum, type Classification } from "@/lib/domain";
+import { Icon } from "@/components/ui/icon";
 
 export const inputCls =
   "w-full rounded-lg border border-white/10 bg-dark-surface-container-lowest/70 px-gutter-md py-[9px] text-body-md text-dark-on-surface shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] transition-colors placeholder:text-dark-outline hover:border-white/20 focus:border-dark-primary/70 focus:outline-none focus:ring-2 focus:ring-dark-primary/20 disabled:opacity-60";
@@ -57,11 +58,16 @@ export function SourceTagFields({ clearance, defaultSource = "tim_khusus", minLe
   );
 }
 
+/** Baris tombol penutup form (Batal/Simpan). Ponsel: tombol selebar layar, aksi utama di atas. Desktop: rata kanan. */
+export function FormActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">{children}</div>;
+}
+
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <div role="alert" className="flex items-center gap-gutter-sm rounded-lg border border-red-400/25 bg-red-500/10 px-gutter-md py-gutter-sm">
-      <span className="material-symbols-outlined text-[20px] text-red-300" aria-hidden="true">error</span>
+      <Icon name="error" className="text-[20px] text-red-300" />
       <span className="text-body-sm text-dark-on-surface">{message}</span>
     </div>
   );

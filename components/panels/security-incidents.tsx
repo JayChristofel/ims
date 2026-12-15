@@ -7,12 +7,12 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { KpiCard, Legend, monthLabel, RankedBars, StackedBars, TrendChart } from "@/components/charts/charts";
-import { btnPrimary, btnSecondary, btnTool, Field, FormError, inputCls, numOrUndef, SourceTagFields, str } from "@/components/forms/fields";
+import { ChartFrame, KpiCard, Legend, monthLabel, RankedBars, StackedBars, TrendChart, useChartTooltip } from "@/components/charts/charts";
+import { btnPrimary, btnSecondary, Field, FormError, inputCls, numOrUndef, SourceTagFields, str, FormActions } from "@/components/forms/fields";
 import { ClassificationBadge, SourceBadge } from "@/components/shared/badges";
 import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Button, Card, EmptyState, FilterChip, Icon, SegmentedControl, TableScroll, Toolbar, ToolbarActions } from "@/components/ui";
 import { IncidentMap, type IncidentLayer } from "@/components/panels/incident-map";
 import { apiPost } from "@/lib/client-api";
 import { INCIDENT_METHODS, METHOD_META, VICTIM_KINDS, VICTIM_META, type Classification, type Front, type IncidentMethod, type SecurityIncidentDto } from "@/lib/domain";
@@ -126,10 +126,10 @@ function IncidentForm({ front, clearance, position, regencies, onDone }: { front
       <Field label="Kronologi singkat"><textarea name="chronology" rows={3} maxLength={4000} className={inputCls} /></Field>
       <SourceTagFields clearance={clearance} minLevel={2} defaultClassification="rahasia" />
       <FormError message={err} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
-        <button type="submit" disabled={m.isPending} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">save</span> Simpan Kejadian</button>
-      </div>
+        <button type="submit" disabled={m.isPending} className={btnPrimary}><Icon name="save" className="text-[18px]" /> Simpan Kejadian</button>
+      </FormActions>
     </form>
   );
 }
@@ -182,85 +182,67 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Toolbar */}
-      <div role="toolbar" aria-label="Filter aksi gangguan" className="surface flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm">
-        <div role="group" aria-label="Periode" className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1">
-          {([["12m", "12 bln"], ["ytd", `${today.slice(0, 4)}`], ["prev-year", `${Number(today.slice(0, 4)) - 1}`], ["all", "Semua"]] as const).map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={period === k} onClick={() => { setPeriod(k); setMonth(null); }} className={cn("rounded-md px-gutter-md py-1 font-label text-label-sm transition-colors", period === k ? "bg-red-500/15 text-red-100" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>{l}</button>
-          ))}
-        </div>
-        <select aria-label="Filter metode" value={method} onChange={(e) => setMethod(e.target.value as IncidentMethod | "all")} className={cn(inputCls, "h-9 w-auto py-0")}>
+      <Toolbar label="Filter aksi gangguan">
+        <SegmentedControl
+          label="Periode"
+          tone="red"
+          value={period}
+          onChange={(k) => { setPeriod(k); setMonth(null); }}
+          options={[{ value: "12m", label: "12 bln" }, { value: "ytd", label: today.slice(0, 4) }, { value: "prev-year", label: String(Number(today.slice(0, 4)) - 1) }, { value: "all", label: "Semua" }]}
+        />
+        <select aria-label="Filter metode" value={method} onChange={(e) => setMethod(e.target.value as IncidentMethod | "all")} className={cn(inputCls, "h-9 w-full py-0 sm:w-auto")}>
           <option value="all">Semua metode</option>
           {INCIDENT_METHODS.map((k) => <option key={k} value={k}>{METHOD_META[k].label}</option>)}
         </select>
-        <div role="group" aria-label="Tampilan peta" className="flex gap-1">
+        <div role="group" aria-label="Tampilan peta" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto">
           {([["points", "scatter_plot", "Titik"], ["heat", "blur_on", "Heatmap"], ["regency", "bubble_chart", "Per Kabupaten"]] as const).map(([k, icon, l]) => (
-            <button key={k} type="button" aria-pressed={layer === k} onClick={() => setLayer(k)} className={btnTool}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>{l}</button>
+            <Button key={k} variant="tool" icon={icon} aria-pressed={layer === k} onClick={() => setLayer(k)} className="shrink-0 whitespace-nowrap">{l}</Button>
           ))}
         </div>
-        {month && <button type="button" onClick={() => setMonth(null)} className="inline-flex items-center gap-1 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-2.5 py-1 text-body-sm text-cyan-100">Bulan {monthLabel(month)} <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span><span className="sr-only">hapus filter bulan</span></button>}
-        {regency && <button type="button" onClick={() => setRegency(null)} className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/10 px-2.5 py-1 text-body-sm text-amber-100">Kab. {regency} <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span><span className="sr-only">hapus filter kabupaten</span></button>}
+        {month && <FilterChip label={`Bulan ${monthLabel(month)}`} removeLabel="hapus filter bulan" onRemove={() => setMonth(null)} />}
+        {regency && <FilterChip tone="amber" label={`Kab. ${regency}`} removeLabel="hapus filter kabupaten" onRemove={() => setRegency(null)} />}
         {canWrite && (
-          <div className="ml-auto flex gap-gutter-sm">
-            <button type="button" aria-pressed={picking} onClick={() => setPicking((p) => !p)} className={btnTool}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add_location_alt</span>{picking ? "Batal tandai" : "Tandai di peta"}</button>
-            <button type="button" onClick={() => setFormAt(null)} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span> Catat Kejadian</button>
-          </div>
+          <ToolbarActions>
+            <Button variant="tool" icon="add_location_alt" aria-pressed={picking} onClick={() => setPicking((p) => !p)} className="justify-center">{picking ? "Batal tandai" : "Tandai di peta"}</Button>
+            <Button variant="primary" icon="add" onClick={() => setFormAt(null)}> Catat Kejadian</Button>
+          </ToolbarActions>
         )}
-      </div>
+      </Toolbar>
 
       {/* KPI */}
-      <section aria-label="Ringkasan" className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-5">
-        <KpiCard className="xl:col-span-1" title="Jumlah Aksi" icon="crisis_alert" hex="#ef4444" value={visible.length} delta={cmp(visible.length, inPrev.length)} goodWhenUp={false} note={pb.label} />
+      <section aria-label="Ringkasan" className="grid grid-cols-2 gap-gutter-md xl:grid-cols-5">
+        <KpiCard className="col-span-2 sm:col-span-1 xl:col-span-1" title="Jumlah Aksi" icon="crisis_alert" hex="#ef4444" value={visible.length} delta={cmp(visible.length, inPrev.length)} goodWhenUp={false} note={pb.label} />
         {VICTIM_KINDS.map((k) => (
           <KpiCard key={k} title={VICTIM_META[k].label} icon={k === "security" ? "local_police" : k === "migrant" ? "luggage" : "diversity_3"} hex={VICTIM_META[k].hex} value={v[k]} delta={cmp(v[k], vp[k])} goodWhenUp={false} note="jiwa" />
         ))}
-        <KpiCard title="Lonjakan Harian" icon="bolt" hex="#f59e0b" value={peak?.count ?? null} suffix="aksi" note={peak ? dtf.format(new Date(`${peak.date}T12:00:00+09:00`)) : "—"} />
+        <KpiCard className="col-span-2 sm:col-span-1" title="Lonjakan Harian" icon="bolt" hex="#f59e0b" value={peak?.count ?? null} suffix="aksi" note={peak ? dtf.format(new Date(`${peak.date}T12:00:00+09:00`)) : "—"} />
       </section>
 
       {/* Peta + wilayah */}
-      <div className="grid gap-gutter-lg xl:grid-cols-[1fr_360px]">
-        <IncidentMap className="min-h-[480px]" incidents={visible} layer={layer} selectedId={selected} onSelect={setSelected} picking={picking} onPick={(ll) => { setPicking(false); setFormAt(ll); }} />
-        <section aria-label="Sebaran wilayah" className="surface flex flex-col gap-gutter-md p-gutter-lg">
-          <header className="flex items-baseline justify-between gap-gutter-sm">
-            <div>
-              <h2 className="font-display text-[15px] font-semibold text-dark-on-surface">Sebaran Wilayah</h2>
-              <p className="text-body-sm text-dark-on-surface-variant">Jumlah aksi per kabupaten · klik untuk memfilter</p>
-            </div>
-            <span className="font-mono text-mono-sm text-dark-on-surface-variant">{regions.length} kab.</span>
-          </header>
+      <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-[1fr_360px]">
+        <IncidentMap className="min-h-[360px] sm:min-h-[480px]" incidents={visible} layer={layer} selectedId={selected} onSelect={setSelected} picking={picking} onPick={(ll) => { setPicking(false); setFormAt(ll); }} />
+        <Card label="Sebaran wilayah" className="gap-gutter-md" headerClassName="flex-nowrap" title="Sebaran Wilayah" subtitle="Jumlah aksi per kabupaten · klik untuk memfilter" actions={<span className="shrink-0 font-mono text-mono-sm text-dark-on-surface-variant">{regions.length} kab.</span>}>
           {regions.length === 0 ? <EmptyState icon="map" title="Tidak ada data" /> : (
             <RankedBars ariaLabel="Jumlah aksi per kabupaten" items={regions.slice(0, 10).map((r) => ({ label: r.regency, value: r.count, sub: `${r.victims} korban` }))} selected={regency} onPick={(l) => setRegency((r) => (r === l ? null : l))} />
           )}
-          <div className="mt-auto rounded-xl border border-white/10 bg-black/20 p-gutter-md">
-            <h3 className="eyebrow mb-gutter-sm">Pergeseran Sasaran {pb.comparable && !month && !regency ? "· vs tahun lalu" : ""}</h3>
-            {[
+          <TargetShift
+            comparable={pb.comparable && !month && !regency}
+            rows={[
               { label: "Hard target (aparat)", cur: v.security, prev: vp.security, hex: VICTIM_META.security.hex },
               { label: "Soft target (pendatang + OAP)", cur: softCur, prev: softPrev, hex: VICTIM_META.migrant.hex },
-            ].map((r) => {
-              const max = Math.max(1, r.cur, r.prev);
-              return (
-                <div key={r.label} className="mb-gutter-sm last:mb-0">
-                  <div className="flex justify-between text-body-sm"><span className="text-dark-on-surface-variant">{r.label}</span><span className="font-mono tabular-nums text-dark-on-surface">{r.cur}{pb.comparable && !month && !regency && <span className="text-dark-on-surface-variant"> / {r.prev}</span>}</span></div>
-                  <div className="mt-1 flex flex-col gap-0.5">
-                    <span className="h-2 rounded-full" style={{ width: `${(r.cur / max) * 100}%`, background: r.hex }} />
-                    {pb.comparable && !month && !regency && <span className="h-1 rounded-full opacity-40" style={{ width: `${(r.prev / max) * 100}%`, background: r.hex }} />}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+            ]}
+          />
+        </Card>
       </div>
 
       {/* Grafik waktu & korban */}
-      <div className="grid gap-gutter-lg xl:grid-cols-2">
-        <section aria-label="Tren aksi per bulan" className="surface flex flex-col gap-gutter-sm p-gutter-lg">
-          <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
-            <div>
-              <h2 className="font-display text-[15px] font-semibold text-dark-on-surface">Tren Aksi per Bulan</h2>
-              <p className="text-body-sm text-dark-on-surface-variant">Klik bulan untuk memfilter peta & daftar</p>
-            </div>
-            <Legend items={[{ label: `${months[0].slice(0, 4) === endMonth.slice(0, 4) ? endMonth.slice(0, 4) : `${monthLabel(months[0])}–${monthLabel(endMonth)}`}`, hex: "#ef4444" }, { label: "Setahun sebelumnya", hex: "#94a3b8", dashed: true }]} />
-          </header>
+      <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-2">
+        <Card
+          label="Tren aksi per bulan"
+          title="Tren Aksi per Bulan"
+          subtitle="Klik bulan untuk memfilter peta & daftar"
+          actions={<Legend items={[{ label: `${months[0].slice(0, 4) === endMonth.slice(0, 4) ? endMonth.slice(0, 4) : `${monthLabel(months[0])}–${monthLabel(endMonth)}`}`, hex: "#ef4444" }, { label: "Setahun sebelumnya", hex: "#94a3b8", dashed: true }]} />}
+        >
           <TrendChart
             ariaLabel={`Jumlah aksi per bulan: ${monthly.map((m) => `${monthLabel(m.month)} ${m.count}`).join(", ")}`}
             labels={months.map((m) => monthLabel(m, months[0].slice(0, 4) !== endMonth.slice(0, 4)))}
@@ -271,15 +253,13 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
             selected={month ? months.indexOf(month) : null}
             onPick={(i) => setMonth((m) => (m === months[i] ? null : months[i]))}
           />
-        </section>
-        <section aria-label="Korban per bulan" className="surface flex flex-col gap-gutter-sm p-gutter-lg">
-          <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
-            <div>
-              <h2 className="font-display text-[15px] font-semibold text-dark-on-surface">Korban per Bulan</h2>
-              <p className="text-body-sm text-dark-on-surface-variant">Jumlah jiwa menurut kategori korban</p>
-            </div>
-            <Legend items={(["migrant", "oap", "security"] as const).map((k) => ({ label: VICTIM_META[k].short, hex: VICTIM_META[k].hex }))} />
-          </header>
+        </Card>
+        <Card
+          label="Korban per bulan"
+          title="Korban per Bulan"
+          subtitle="Jumlah jiwa menurut kategori korban"
+          actions={<Legend items={(["migrant", "oap", "security"] as const).map((k) => ({ label: VICTIM_META[k].short, hex: VICTIM_META[k].hex }))} />}
+        >
           <StackedBars
             ariaLabel={`Korban per bulan: ${monthly.map((m) => `${monthLabel(m.month)} pendatang ${m.victims.migrant}, OAP ${m.victims.oap}, aparat ${m.victims.security}`).join("; ")}`}
             labels={months.map((m) => monthLabel(m, months[0].slice(0, 4) !== endMonth.slice(0, 4)))}
@@ -287,21 +267,21 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
             selected={month ? months.indexOf(month) : null}
             onPick={(i) => setMonth((m) => (m === months[i] ? null : months[i]))}
           />
-        </section>
+        </Card>
       </div>
 
       {/* Daftar */}
       <section aria-label="Daftar aksi gangguan keamanan" className="surface flex flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-white/[0.06] px-gutter-xl py-gutter-md">
+        <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-white/[0.06] px-gutter-lg py-gutter-md sm:px-gutter-xl">
           <h2 className="flex items-center gap-gutter-sm font-display text-[15px] font-semibold text-dark-on-surface">
-            <span className="material-symbols-outlined text-[20px] text-red-300" aria-hidden="true">list_alt</span>
+            <Icon name="list_alt" className="text-[20px] text-red-300" />
             Daftar Aksi Gangguan Keamanan
           </h2>
           <span className="font-mono text-mono-sm text-dark-on-surface-variant">{visible.length} aksi · {nf.format(sumVictims(v))} korban{filtered ? " · terfilter" : ""}</span>
         </header>
         {visible.length === 0 ? <EmptyState icon="event_busy" title="Tidak ada aksi pada filter ini" className="py-gutter-xl" /> : (
-          <div className="overflow-x-auto">
-            <table className="data-table min-w-[1000px]">
+          <div>
+            <TableScroll minWidth={1000} label="Tabel aksi gangguan (geser untuk kolom lain)">
               <thead>
                 <tr>
                   <th>Tanggal</th><th>Tempat</th><th>Pelaku</th><th>Metode</th>
@@ -323,10 +303,10 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TableScroll>
             {visible.length > limit && (
               <div className="flex justify-center border-t border-white/[0.06] p-gutter-md">
-                <button type="button" onClick={() => setLimit((l) => l + 25)} className={btnSecondary}>Tampilkan lebih banyak ({visible.length - limit} lagi)</button>
+                <Button onClick={() => setLimit((l) => l + 25)}>Tampilkan lebih banyak ({visible.length - limit} lagi)</Button>
               </div>
             )}
           </div>
@@ -337,5 +317,39 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
         {formAt !== undefined && <IncidentForm front={front} clearance={clearance} position={formAt} regencies={knownRegencies} onDone={() => setFormAt(undefined)} />}
       </Modal>
     </div>
+  );
+}
+
+/** Perbandingan korban hard target vs soft target (periode ini vs tahun lalu), dengan tooltip per batang. */
+function TargetShift({ rows, comparable }: { rows: { label: string; cur: number; prev: number; hex: string }[]; comparable: boolean }) {
+  const tt = useChartTooltip();
+  const all = rows.reduce((a, r) => a + r.cur, 0);
+  return (
+    <ChartFrame tt={tt} className="mt-auto rounded-xl border border-white/10 bg-black/20 p-gutter-md">
+      <h3 className="eyebrow mb-gutter-sm">Pergeseran Sasaran {comparable ? "· vs tahun lalu" : ""}</h3>
+      {rows.map((r) => {
+        const max = Math.max(1, r.cur, r.prev);
+        const d = pctDelta(r.cur, r.prev);
+        return (
+          <div key={r.label} className="mb-gutter-sm last:mb-0">
+            <div className="flex justify-between text-body-sm"><span className="text-dark-on-surface-variant">{r.label}</span><span className="font-mono tabular-nums text-dark-on-surface">{r.cur}{comparable && <span className="text-dark-on-surface-variant"> / {r.prev}</span>}</span></div>
+            <div className="mt-1 flex flex-col gap-0.5">
+              <span
+                className="h-2 rounded-full"
+                style={{ width: `${(r.cur / max) * 100}%`, background: r.hex }}
+                {...tt.bind({ title: r.label, rows: [{ label: "Periode ini", value: nf.format(r.cur), hex: r.hex, strong: true }, { label: "Porsi korban", value: all ? `${Math.round((r.cur / all) * 100)}%` : "—" }], note: comparable && d !== null ? `${d > 0 ? "+" : ""}${d}% vs tahun lalu` : undefined }, `${r.label}-cur`)}
+              />
+              {comparable && (
+                <span
+                  className="h-1 rounded-full opacity-40"
+                  style={{ width: `${(r.prev / max) * 100}%`, background: r.hex }}
+                  {...tt.bind({ title: `${r.label} · tahun lalu`, rows: [{ label: "Periode pembanding", value: nf.format(r.prev), hex: r.hex, dashed: true }] }, `${r.label}-prev`)}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </ChartFrame>
   );
 }

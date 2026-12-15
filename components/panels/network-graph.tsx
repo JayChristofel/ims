@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiDelete } from "@/lib/client-api";
 import type { Classification, Front, NetworkNodeDto } from "@/lib/domain";
 import { FRONT_META } from "@/lib/domain";
-import { connectedComponents, download, EDGE_FX, EDGE_STYLE, graphToSvg, NODE_STYLE, powerScores } from "@/lib/graph";
+import { analyzeGraph, download, EDGE_FX, EDGE_STYLE, filterGraphBySources, graphToSvg, NODE_STYLE } from "@/lib/graph";
 import { useNetwork } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
@@ -33,6 +33,9 @@ import {
   type NodeVisual,
   type Three,
 } from "./network/scene";
+import { ChartFrame, useChartTooltip } from "@/components/charts/chart-tooltip";
+import { Icon } from "@/components/ui/icon";
+import { Toolbar } from "@/components/ui/toolbar";
 
 type ModalState = { kind: "node" } | { kind: "node-edit"; node: NetworkNodeDto } | { kind: "edge"; from?: string; to?: string } | null;
 type Graph = ForceGraph3DInstance<GNode, GLink>;
@@ -96,34 +99,13 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
   const [clustered, setClustered] = useState(false);
   const [dims, setDims] = useState<2 | 3>(3);
   const [autoRotate, setAutoRotate] = useState(false);
+  const rankTt = useChartTooltip();
   const [bloomOn, setBloomOn] = useState(true);
   const [status, setStatus] = useState("");
 
-  // Filter sumber input (sidebar) → node/edge yang tampil.
-  const { nodes, edges } = useMemo(() => {
-    const ns = (data?.nodes ?? []).filter((n) => sources.includes(n.source));
-    const ids = new Set(ns.map((n) => n.id));
-    const es = (data?.edges ?? []).filter((e) => sources.includes(e.source) && ids.has(e.sourceNode) && ids.has(e.targetNode));
-    return { nodes: ns, edges: es };
-  }, [data, sources]);
-
-  // Analitik power map: skor pengaruh, peringkat, derajat, klaster.
-  const analysis = useMemo(() => {
-    const power = powerScores(nodes.map((n) => n.id), edges);
-    const degree = new Map<string, number>();
-    for (const e of edges) {
-      degree.set(e.sourceNode, (degree.get(e.sourceNode) ?? 0) + 1);
-      degree.set(e.targetNode, (degree.get(e.targetNode) ?? 0) + 1);
-    }
-    const ranked = [...nodes].sort((a, b) => (power.get(b.id) ?? 0) - (power.get(a.id) ?? 0));
-    const rank = new Map(ranked.map((n, i) => [n.id, i]));
-    const groups = connectedComponents(nodes.map((n) => n.id), edges).filter((g) => g.length >= 3);
-    const cluster = new Map<string, number>();
-    groups.forEach((g, i) => g.forEach((id) => cluster.set(id, i)));
-    const n = nodes.length;
-    const density = n > 1 ? (2 * edges.length) / (n * (n - 1)) : 0;
-    return { power, degree, ranked, rank, groups, cluster, density };
-  }, [nodes, edges]);
+  // Filter sumber input (sidebar) → node/edge yang tampil; analitik power map (lib/graph.ts, sama dengan Dashboard).
+  const { nodes, edges } = useMemo(() => filterGraphBySources(data, sources), [data, sources]);
+  const analysis = useMemo(() => analyzeGraph(nodes, edges), [nodes, edges]);
 
   const nodeById = useMemo(() => new Map((data?.nodes ?? []).map((n) => [n.id, n])), [data]);
   const selected = selectedId ? nodeById.get(selectedId) : undefined;
@@ -540,14 +522,14 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-gutter-lg">
-      <div role="toolbar" aria-label="Toolbar power map" className="surface flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm">
+      <Toolbar label="Toolbar power map" scrollOnMobile>
         {canWrite && (
           <>
             <button type="button" className={cn(btnPrimary, "h-9 py-0")} onClick={() => setModal({ kind: "node" })}>
-              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">add_circle</span>Node
+              <Icon name="add_circle" className="text-[19px]" />Node
             </button>
             <button type="button" className={btnTool} disabled={nodes.length < 2} onClick={() => setModal({ kind: "edge" })}>
-              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">share</span>Relasi
+              <Icon name="share" className="text-[19px]" />Relasi
             </button>
             <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
           </>
@@ -560,27 +542,27 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
           ))}
         </div>
         <button type="button" className={btnTool} aria-pressed={clustered} onClick={() => setClustered((v) => !v)}>
-          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">bubble_chart</span>Klaster
+          <Icon name="bubble_chart" className="text-[19px]" />Klaster
         </button>
         <button type="button" className={btnTool} aria-pressed={autoRotate} disabled={dims === 2} onClick={() => setAutoRotate((v) => !v)}>
-          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">360</span>Orbit
+          <Icon name="360" className="text-[19px]" />Orbit
         </button>
         <button type="button" className={btnTool} aria-pressed={bloomOn} onClick={() => setBloomOn((v) => !v)}>
-          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">flare</span>Glow
+          <Icon name="flare" className="text-[19px]" />Glow
         </button>
         <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
-        <button type="button" className={btnTool} aria-label="Perbesar" onClick={() => zoom(0.7)}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">zoom_in</span></button>
-        <button type="button" className={btnTool} aria-label="Perkecil" onClick={() => zoom(1.4)}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">zoom_out</span></button>
-        <button type="button" className={btnTool} onClick={() => graphRef.current?.zoomToFit(800, 50)}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">fit_screen</span>Fit</button>
-        <button type="button" className={btnTool} onClick={unpinAll} title="Lepas semua node yang dipaku lalu susun ulang"><span className="material-symbols-outlined text-[19px]" aria-hidden="true">restart_alt</span>Susun</button>
+        <button type="button" className={btnTool} aria-label="Perbesar" onClick={() => zoom(0.7)}><Icon name="zoom_in" className="text-[19px]" /></button>
+        <button type="button" className={btnTool} aria-label="Perkecil" onClick={() => zoom(1.4)}><Icon name="zoom_out" className="text-[19px]" /></button>
+        <button type="button" className={btnTool} onClick={() => graphRef.current?.zoomToFit(800, 50)}><Icon name="fit_screen" className="text-[19px]" />Fit</button>
+        <button type="button" className={btnTool} onClick={unpinAll} title="Lepas semua node yang dipaku lalu susun ulang"><Icon name="restart_alt" className="text-[19px]" />Susun</button>
         <div className="ml-auto flex items-center gap-gutter-sm">
-          <button type="button" className={btnTool} onClick={exportPng}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">image</span>PNG</button>
-          <button type="button" className={btnTool} onClick={exportSvg}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">polyline</span>SVG</button>
-          <button type="button" className={btnTool} aria-label="Layar penuh" onClick={fullscreen}><span className="material-symbols-outlined text-[19px]" aria-hidden="true">fullscreen</span></button>
+          <button type="button" className={btnTool} onClick={exportPng}><Icon name="image" className="text-[19px]" />PNG</button>
+          <button type="button" className={btnTool} onClick={exportSvg}><Icon name="polyline" className="text-[19px]" />SVG</button>
+          <button type="button" className={btnTool} aria-label="Layar penuh" onClick={fullscreen}><Icon name="fullscreen" className="text-[19px]" /></button>
         </div>
-      </div>
+      </Toolbar>
 
-      <div ref={wrapRef} className="surface hud relative min-h-[620px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b]">
+      <div ref={wrapRef} className="surface hud relative min-h-[480px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b] sm:min-h-[620px]">
         <div ref={hostRef} className="absolute inset-0 cursor-grab" role="img" aria-label={`Power map ${FRONT_META[front].label}: ${nodes.length} node, ${edges.length} relasi. Gunakan daftar entitas di bawah untuk navigasi keyboard.`} />
         {/* Vignette & scanline dekoratif (tidak menangkap klik). */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(2,4,10,0.75))]" aria-hidden="true" />
@@ -599,7 +581,7 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
         )}
 
         {/* HUD statistik */}
-        <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-2">
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-2 sm:left-4 sm:top-4">
           <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.2em] text-dark-primary">
             <span className="pulse-dot !bg-cyan-300 after:!border-cyan-300" aria-hidden="true" /> POWER MAP · {FRONT_META[front].label.toUpperCase()}
           </div>
@@ -620,15 +602,16 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
 
         {/* Peringkat pengaruh */}
         {top.length > 0 && (
-          <section aria-label="Peringkat pengaruh" className="absolute right-4 top-4 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#060a14]/80 backdrop-blur-md">
+          <section aria-label="Peringkat pengaruh" className="absolute right-4 top-4 z-10 hidden w-64 rounded-xl md:block border border-white/10 bg-[#060a14]/80 backdrop-blur-md">
             <header className="flex items-center justify-between border-b border-white/[0.07] px-3 py-2">
               <span className="font-mono text-[10px] tracking-[0.18em] text-dark-primary">PERINGKAT PENGARUH</span>
-              <span className="material-symbols-outlined text-[16px] text-dark-on-surface-variant" aria-hidden="true">military_tech</span>
+              <Icon name="military_tech" className="text-[16px] text-dark-on-surface-variant" />
             </header>
+            <ChartFrame tt={rankTt}>
             <ol className="flex flex-col p-1.5">
               {top.map((n, i) => (
                 <li key={n.id}>
-                  <button type="button" onClick={() => select(n.id)} className="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white/[0.06]">
+                  <button type="button" onClick={() => select(n.id)} {...rankTt.bind({ title: n.label, rows: [{ label: "Skor pengaruh", value: `${pct(n.id)} / 100`, hex: NODE_STYLE[n.nodeType].color, strong: true }, { label: "Koneksi langsung", value: String(analysis.degree.get(n.id) ?? 0) }, { label: "Tipe", value: NODE_STYLE[n.nodeType].label }], note: "Klik untuk fokus ke node" }, n.id)} className="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white/[0.06]">
                     <span className={cn("w-4 font-mono text-[11px] tabular-nums", i < 3 ? "text-dark-primary" : "text-dark-outline")}>{i + 1}</span>
                     <ShapeGlyph type={n.nodeType} color={NODE_STYLE[n.nodeType].color} />
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -642,11 +625,12 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
                 </li>
               ))}
             </ol>
+            </ChartFrame>
           </section>
         )}
 
         {/* Legenda */}
-        <div className="pointer-events-none absolute bottom-4 left-4 flex gap-4 rounded-xl border border-white/10 bg-[#060a14]/80 px-3 py-2.5 backdrop-blur-md" aria-label="Legenda">
+        <div className="pointer-events-none absolute bottom-3 left-3 flex gap-4 rounded-xl border border-white/10 bg-[#060a14]/80 px-3 py-2.5 backdrop-blur-md sm:bottom-4 sm:left-4" aria-label="Legenda">
           <ul className="flex flex-col gap-1">
             {Object.entries(NODE_STYLE).map(([k, v]) => (
               <li key={k} className="flex items-center gap-2 font-mono text-[10.5px] text-dark-on-surface-variant">
@@ -654,7 +638,7 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
               </li>
             ))}
           </ul>
-          <ul className="flex flex-col gap-1 border-l border-white/10 pl-4">
+          <ul className="hidden flex-col gap-1 border-l border-white/10 pl-4 sm:flex">
             {Object.entries(EDGE_FX).map(([k, v]) => (
               <li key={k} className="flex items-center gap-2 font-mono text-[10.5px] text-dark-on-surface-variant">
                 <span className="relative inline-block w-6" style={{ height: Math.max(1.5, v.width * 2) }} aria-hidden="true">
@@ -670,8 +654,8 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
         </div>
 
         <div className="pointer-events-none absolute bottom-4 right-4 flex flex-col items-end gap-1 font-mono text-[10px] tracking-[0.12em] text-dark-outline">
-          <span>{dims === 3 ? "SERET: PUTAR · KANAN-SERET: GESER · SCROLL: ZOOM" : "SERET: GESER · SCROLL: ZOOM"}</span>
-          <span>KLIK NODE: FOKUS · KLIK-KANAN: MENU · SERET NODE: PAKU</span>
+          <span className="hidden md:inline">{dims === 3 ? "SERET: PUTAR · KANAN-SERET: GESER · SCROLL: ZOOM" : "SERET: GESER · SCROLL: ZOOM"}</span>
+          <span className="hidden md:inline">KLIK NODE: FOKUS · KLIK-KANAN: MENU · SERET NODE: PAKU</span>
           <span aria-live="polite" className="text-dark-on-surface-variant">{status}</span>
         </div>
 
@@ -694,7 +678,7 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
             {MENU_ITEMS.filter((i) => !i.write || canWrite).map((i) => (
               <li key={i.t} role="none">
                 <button role="menuitem" type="button" onClick={() => runMenu(i.a, menu.id)} className={cn("flex w-full items-center gap-gutter-sm rounded-lg px-gutter-md py-2 text-left transition-colors", i.danger ? "text-red-200 hover:bg-red-500/15" : "text-dark-on-surface hover:bg-white/[0.07]")}>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{i.icon}</span>{i.t}
+                  <Icon name={i.icon} className="text-[18px]" />{i.t}
                 </button>
               </li>
             ))}
@@ -705,8 +689,8 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
       {/* Alternatif aksesibel untuk kanvas WebGL: daftar entitas yang dapat difokus keyboard. */}
       <details className="surface group p-gutter-lg">
         <summary className="flex cursor-pointer list-none items-center justify-between font-display text-[15px] font-semibold text-dark-on-surface">
-          <span className="flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">format_list_bulleted</span>Daftar Entitas ({nodes.length})</span>
-          <span className="material-symbols-outlined text-dark-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+          <span className="flex items-center gap-gutter-sm"><Icon name="format_list_bulleted" className="text-[20px] text-dark-primary" />Daftar Entitas ({nodes.length})</span>
+          <Icon name="expand_more" className="text-dark-on-surface-variant transition-transform group-open:rotate-180" />
         </summary>
         <ul className="mt-gutter-md grid max-h-56 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
           {analysis.ranked.map((n) => (
@@ -767,7 +751,7 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
                       </button>
                       {canWrite && (
                         <button type="button" aria-label="Hapus relasi" onClick={() => window.confirm("Hapus relasi ini?") && delEdge.mutate(e.id)} className="rounded-md p-1 text-dark-on-surface-variant transition-colors hover:bg-red-500/10 hover:text-red-200">
-                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                          <Icon name="delete" className="text-[18px]" />
                         </button>
                       )}
                     </li>
@@ -780,13 +764,13 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
             {canWrite && (
               <div className="flex flex-wrap gap-gutter-sm">
                 <button type="button" className={btnSecondary} onClick={() => setModal({ kind: "node-edit", node: selected })}>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>Edit
+                  <Icon name="edit" className="text-[18px]" />Edit
                 </button>
                 <button type="button" className={btnSecondary} onClick={() => setModal({ kind: "edge", from: selected.id })}>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>Relasi
+                  <Icon name="share" className="text-[18px]" />Relasi
                 </button>
                 <button type="button" className={btnDanger} onClick={() => window.confirm(`Hapus node “${selected.label}” beserta relasinya?`) && delNode.mutate(selected.id)}>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>Hapus
+                  <Icon name="delete" className="text-[18px]" />Hapus
                 </button>
               </div>
             )}

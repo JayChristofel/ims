@@ -62,6 +62,7 @@ export function POST(request: NextRequest) {
           timeline: v.timeline,
           tags: v.tags,
           nodeId: v.nodeId,
+          photoUrl: v.photoUrl ?? null,
           createdBy: user.id,
         })
         .returning({ id: entityProfiles.id }),

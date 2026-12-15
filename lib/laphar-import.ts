@@ -1,5 +1,5 @@
 /**
- * Pemetaan rekap laphar manual (Excel/CSV) ke butir laphar (rev 1.2).
+ * Pemetaan rekap laporan harian manual (Excel/CSV) ke butir laporan harian (rev 1.2).
  * Kolom contoh: No | Tanggal | Petugas | Sumber | Tokoh YDM/Sas Antara | Klaster | Inti Laporan | Ket.
  */
 import type { LapharSubstance } from "@/lib/domain";

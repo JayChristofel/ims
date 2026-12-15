@@ -11,6 +11,7 @@ import { SecurityIncidents } from "@/components/panels/security-incidents";
 import { PhasePlaceholder } from "@/components/panels/phase-placeholder";
 import { FRONTS, PANELS, PANEL_META, isFront, isPanel } from "@/lib/domain";
 import { getCurrentUser } from "@/lib/auth/user";
+import { Icon } from "@/components/ui/icon";
 
 const PANEL_EYEBROW: Record<(typeof PANELS)[number], string> = {
   "network-map": "Analisis Relasi",
@@ -23,7 +24,7 @@ const PANEL_DESC: Record<(typeof PANELS)[number], string> = {
   "network-map": "Power map 3D: ukuran node mencerminkan skor pengaruh (derajat berbobot per tipe relasi), partikel menunjukkan arah aliran komando, dana, dan komunikasi.",
   movement: "Plot waypoint dan rute pergerakan entitas di atas peta MapLibre (taktis gelap, satelit, jalan), lengkap dengan heatmap dan geofence.",
   profiling: "Kartu profil entitas lengkap dengan tingkat ancaman, alias, afiliasi, dan lampiran dokumen terenkripsi.",
-  reporting: "Laporan harian per front dengan alur persetujuan Draft → Review → Approved → Distributed, butir laphar berklaster substansi, dan KPI pelaporan.",
+  reporting: "Laporan harian per front dengan alur persetujuan Draft → Review → Approved → Distributed, butir laporan harian berklaster substansi, dan KPI pelaporan.",
   "security-incidents": "Daftar aksi gangguan keamanan — tanggal, tempat, pelaku, metode, dan korban (pendatang, OAP, aparat) — dalam peta sebaran dan grafik waktu & korban.",
 };
 
@@ -61,7 +62,7 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
             actions={
               !canWrite && !(panel === "reporting" && canApprove) ? (
                 <span className="inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[10.5px] tracking-[0.12em] text-dark-on-surface-variant">
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">visibility</span>MODE BACA
+                  <Icon name="visibility" className="text-[15px]" />MODE BACA
                 </span>
               ) : undefined
             }

@@ -18,6 +18,8 @@ import { useNetwork, useProfiles, useWaypoints } from "@/lib/queries";
 import { PERSON_COLORS, PickFromProfiling, QuickPersonForm, TrackedPersonsPanel, type PersonEntry } from "@/components/panels/tracked-persons";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
+import { Icon } from "@/components/ui/icon";
+import { Toolbar } from "@/components/ui/toolbar";
 
 type Mode = "view" | "add" | "route" | "geofence";
 type Base = Basemap;
@@ -343,7 +345,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     );
 
   return (
-    <div className="grid min-h-0 flex-1 gap-gutter-lg xl:grid-cols-[290px_minmax(0,1fr)]">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-gutter-lg xl:grid-cols-[290px_minmax(0,1fr)]">
       <TrackedPersonsPanel
         front={front}
         persons={tracked}
@@ -359,15 +361,15 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         onCreate={() => setDialog("new")}
       />
     <div className="flex min-h-0 min-w-0 flex-col gap-gutter-lg">
-      <div role="toolbar" aria-label="Toolbar peta" className="surface flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm">
+      <Toolbar label="Toolbar peta" scrollOnMobile>
         {modes.filter((x) => !x.write || canWrite).map((x) => (
           <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={toolBtn}
             disabled={x.m === "add" && !focusPerson} title={x.m === "add" && !focusPerson ? "Pilih orang di panel kiri terlebih dahulu" : undefined}>
-            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{x.icon}</span>{x.label}
+            <Icon name={x.icon} className="text-[19px]" />{x.label}
           </button>
         ))}
         <button type="button" aria-pressed={heat} onClick={() => setHeat((v) => !v)} className={toolBtn}>
-          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">blur_on</span>Heatmap
+          <Icon name="blur_on" className="text-[19px]" />Heatmap
         </button>
         <label className="flex items-center gap-gutter-sm">
           <span className="sr-only">Layer peta</span>
@@ -390,19 +392,19 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         {(routes.length > 0 || fences.length > 0) && (
           <button type="button" className={toolBtn} onClick={() => { setRoutes([]); setFences([]); setDraft([]); }}>Bersihkan rute &amp; zona</button>
         )}
-        <span aria-live="polite" className="ml-auto inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
-          <span className="material-symbols-outlined text-[15px] text-dark-primary" aria-hidden="true">my_location</span>
+        <span aria-live="polite" className="inline-flex sm:ml-auto items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
+          <Icon name="my_location" className="text-[15px] text-dark-primary" />
           {visible.length} waypoint · {tracked.length - [...hidden].filter((h) => trackedIds.has(h)).length} orang
         </span>
-      </div>
+      </Toolbar>
 
       {mode === "add" && focusPerson && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="h-2.5 w-2.5 rounded-full" style={{ background: focusPerson.color }} aria-hidden="true" />Klik peta untuk menambah waypoint <strong className="text-dark-on-surface">{focusPerson.label}</strong>.</p>}
 
-      {mode === "route" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik untuk menambah titik; klik dua kali atau “Selesai” untuk mengakhiri. Rute prediksi hanya tersimpan selama sesi ini.</p>}
-      {mode === "geofence" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik peta untuk menempatkan zona. Zona hanya berlaku selama sesi ini; peringatan muncul bila waypoint masuk zona.</p>}
+      {mode === "route" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><Icon name="info" className="text-[16px] text-dark-primary" />Klik untuk menambah titik; klik dua kali atau “Selesai” untuk mengakhiri. Rute prediksi hanya tersimpan selama sesi ini.</p>}
+      {mode === "geofence" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><Icon name="info" className="text-[16px] text-dark-primary" />Klik peta untuk menempatkan zona. Zona hanya berlaku selama sesi ini; peringatan muncul bila waypoint masuk zona.</p>}
       {error && <p role="alert" className="text-body-sm text-red-300">{error}</p>}
 
-      <div className="surface hud relative min-h-[560px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b]">
+      <div className="surface hud relative min-h-[420px] flex-1 overflow-hidden !rounded-2xl bg-[#03050b] sm:min-h-[560px]">
         {/* maplibre-gl.css memberi .maplibregl-map { position: relative } (tanpa cascade layer, jadi menang atas utility
             Tailwind); karena itu container diberi h-full di dalam wrapper absolut, bukan "absolute inset-0" langsung. */}
         <div className="absolute inset-0">
@@ -419,7 +421,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         <section aria-live="polite" aria-label="Peringatan geofence" className="surface flex flex-col gap-gutter-xs p-gutter-md">
           {fenceHits.map(({ f, hits }, i) => (
             <div key={f.id} className={cn("flex items-center gap-gutter-sm text-body-sm", hits.length ? "text-red-300" : "text-emerald-300/80")}>
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{hits.length ? "warning" : "radar"}</span>
+              <Icon name={hits.length ? "warning" : "radar"} className="text-[18px]" />
               Zona {i + 1} ({f.radiusKm} km @ {fmtCoord(f.center.lat)}, {fmtCoord(f.center.lng)}): {hits.length ? `${hits.length} waypoint di dalam zona` : "aman"}
             </div>
           ))}
@@ -428,22 +430,22 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
 
       <details className="surface group p-gutter-lg" open>
         <summary className="flex cursor-pointer list-none items-center justify-between font-display text-[15px] font-semibold text-dark-on-surface">
-          <span className="flex items-center gap-gutter-sm"><span className="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">pin_drop</span>Daftar Waypoint ({visible.length})</span>
-          <span className="material-symbols-outlined text-dark-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+          <span className="flex items-center gap-gutter-sm"><Icon name="pin_drop" className="text-[20px] text-dark-primary" />Daftar Waypoint ({visible.length})</span>
+          <Icon name="expand_more" className="text-dark-on-surface-variant transition-transform group-open:rotate-180" />
         </summary>
         <div className="-mx-gutter-lg mt-gutter-md max-h-72 overflow-auto">
-          <table className="data-table">
+          <table className="data-table" style={{ minWidth: 720 }}>
             <thead><tr>{["Waktu (WIB)", "Koordinat", "Orang", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {visible.map((w) => (
                 <tr key={w.id}>
-                  <td className="font-mono !text-[11.5px] tabular-nums">{dtf.format(new Date(w.timestamp))}</td>
-                  <td className="font-mono !text-[11.5px] tabular-nums">{fmtCoord(w.latitude)}, {fmtCoord(w.longitude)}</td>
+                  <td className="whitespace-nowrap font-mono !text-[11.5px] tabular-nums">{dtf.format(new Date(w.timestamp))}</td>
+                  <td className="whitespace-nowrap font-mono !text-[11.5px] tabular-nums">{fmtCoord(w.latitude)}, {fmtCoord(w.longitude)}</td>
                   <td><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: (w.entityId && colorOf.get(w.entityId)) || FRONT_COLOR[front] }} aria-hidden="true" />{w.entityLabel ?? "—"}</span></td>
                   <td className="!text-dark-on-surface-variant">{SOURCE_META[w.source].label}</td>
                   <td >{w.description ?? ""}</td>
                   <td className="text-right">
-                    {canWrite && <button type="button" aria-label="Hapus waypoint" onClick={() => window.confirm("Hapus waypoint ini?") && del.mutate(w.id)} className="rounded-md p-1 text-dark-on-surface-variant transition-colors hover:bg-red-500/10 hover:text-red-200"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span></button>}
+                    {canWrite && <button type="button" aria-label="Hapus waypoint" onClick={() => window.confirm("Hapus waypoint ini?") && del.mutate(w.id)} className="rounded-md p-1 text-dark-on-surface-variant transition-colors hover:bg-red-500/10 hover:text-red-200"><Icon name="delete" className="text-[18px]" /></button>}
                   </td>
                 </tr>
               ))}

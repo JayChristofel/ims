@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/ui/icon";
+import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { PANELS, PANEL_META, SOURCES, SOURCE_COLOR, SOURCE_META, type CurrentUser } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
@@ -36,24 +38,27 @@ function Clock() {
         ))}
       </div>
       <div className="flex items-center gap-gutter-sm font-mono text-[10.5px] tracking-[0.12em] text-emerald-300">
-        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">encrypted</span> KANAL TERENKRIPSI
+        <Icon name="encrypted" className="text-[15px]" /> KANAL TERENKRIPSI
       </div>
     </div>
   );
 }
 
 function NavItem({ href, icon, label, active, collapsed, index }: { href: string; icon: string; label: string; active: boolean; collapsed: boolean; index?: string }) {
+  const close = useUiStore((s) => s.setMobileNav);
   return (
     <Link
       href={href}
       title={label}
+      onClick={() => close(false)}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-gutter-md rounded-xl px-gutter-sm py-[7px] font-label text-label-lg transition-all duration-150",
         active
           ? "bg-gradient-to-r from-cyan-400/[0.16] to-transparent text-dark-on-surface shadow-[inset_0_0_0_1px_rgba(103,232,249,0.18)]"
           : "text-dark-on-surface-variant hover:bg-white/[0.04] hover:text-dark-on-surface",
-        collapsed && "justify-center",
+        // Ciut ke ikon hanya berlaku di desktop; di laci ponsel label selalu tampil.
+        collapsed && "lg:justify-center",
       )}
     >
       {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-dark-primary shadow-[0_0_12px_#22d3ee]" aria-hidden="true" />}
@@ -64,14 +69,10 @@ function NavItem({ href, icon, label, active, collapsed, index }: { href: string
         )}
         aria-hidden="true"
       >
-        <span className="material-symbols-outlined text-[19px]">{icon}</span>
+        <Icon name={icon} className="text-[19px]" />
       </span>
-      {!collapsed && (
-        <>
-          <span className="truncate">{label}</span>
-          {index && <span className="ml-auto font-mono text-[10px] text-dark-outline">{index}</span>}
-        </>
-      )}
+      <span className={cn("truncate", collapsed && "lg:hidden")}>{label}</span>
+      {index && <span className={cn("ml-auto font-mono text-[10px] text-dark-outline", collapsed && "lg:hidden")}>{index}</span>}
     </Link>
   );
 }
@@ -81,73 +82,105 @@ export function Sidebar({ user }: { user: CurrentUser }) {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const activeFront = useUiStore((s) => s.activeFront);
   const sources = useUiStore((s) => s.sources);
+  // Hitung hanya sumber yang valid, sehingga penyebut & pembilang selalu sesuai daftar di bawahnya.
+  const activeSources = sources.filter((s) => (SOURCES as readonly string[]).includes(s)).length;
   const toggleSource = useUiStore((s) => s.toggleSource);
   const resetSources = useUiStore((s) => s.resetSources);
+  const open = useUiStore((s) => s.mobileNavOpen);
+  const setOpen = useUiStore((s) => s.setMobileNav);
+  const isDesktop = useIsDesktop();
+  const drawerOpen = open && !isDesktop;
+  const hide = (cls = "") => cn(cls, collapsed && "lg:hidden");
+
+  // Laci ponsel: Esc menutup, halaman di belakang tidak ikut tergulir.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [drawerOpen, setOpen]);
 
   return (
-    <aside
-      aria-label="Navigasi utama"
-      className={cn(
-        "sticky top-16 flex h-[calc(100vh-4rem)] shrink-0 print:hidden flex-col gap-gutter-lg overflow-y-auto border-r border-white/[0.06] bg-[#05080f]/60 px-gutter-md py-gutter-lg backdrop-blur-xl transition-[width] duration-200",
-        collapsed ? "w-[76px]" : "w-[264px]",
-      )}
-    >
-      <div className="flex flex-col gap-gutter-xs">
-        {!collapsed && <span className="eyebrow px-gutter-sm pb-gutter-xs">Komando</span>}
-        <nav aria-label="Panel Utama" className="flex flex-col gap-1">
-          <NavItem href="/" icon="space_dashboard" label="Overview Ringkasan" active={pathname === "/"} collapsed={collapsed} />
-          {PANELS.map((p, i) => (
-            <NavItem
-              key={p}
-              href={`/dashboard/${p}/${activeFront}`}
-              icon={PANEL_META[p].icon}
-              label={PANEL_META[p].short}
-              index={`0${i + 1}`}
-              active={pathname.startsWith(`/dashboard/${p}/`)}
-              collapsed={collapsed}
-            />
-          ))}
-          {user.role !== "field_operator" && (
-            <NavItem href="/dashboard/bangsit" icon="dashboard_customize" label="Bangsit" active={pathname === "/dashboard/bangsit"} collapsed={collapsed} />
-          )}
-        </nav>
-      </div>
-
-      {!collapsed && (
-        <fieldset className="flex flex-col gap-gutter-sm">
-          <legend className="sr-only">Filter sumber input</legend>
-          <div className="flex items-center justify-between px-gutter-sm">
-            <span className="eyebrow">Sumber Input · {sources.length}/6</span>
-            <button type="button" onClick={resetSources} className="font-label text-label-sm text-dark-primary hover:underline">Semua</button>
-          </div>
-          <div className="flex flex-col gap-1">
-            {SOURCES.map((s) => {
-              const on = sources.includes(s);
-              return (
-                <label key={s} className={cn("flex cursor-pointer items-center gap-gutter-sm rounded-lg px-gutter-sm py-1.5 transition-colors hover:bg-white/[0.04]", !on && "opacity-50")}>
-                  <input type="checkbox" checked={on} onChange={() => toggleSource(s)} className="peer sr-only" />
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SOURCE_COLOR[s], boxShadow: on ? `0 0 10px ${SOURCE_COLOR[s]}` : undefined }} aria-hidden="true" />
-                  <span className="flex-1 text-body-sm text-dark-on-surface">{SOURCE_META[s].label}</span>
-                  {/* Saklar visual; checkbox asli tetap fokus-able (sr-only) dan ring fokus tampil lewat peer. */}
-                  <span className="relative h-4 w-7 rounded-full bg-white/10 transition-colors peer-checked:bg-cyan-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-dark-primary" aria-hidden="true">
-                    <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", on ? "left-3.5" : "left-0.5 bg-white/60")} />
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {user.role === "super_admin" && (
-        <div className="flex flex-col gap-1">
-          {!collapsed && <span className="eyebrow px-gutter-sm pb-gutter-xs">Administrasi</span>}
-          <NavItem href="/dashboard/admin/users" icon="manage_accounts" label="Manajemen User" active={pathname === "/dashboard/admin/users"} collapsed={collapsed} />
-          <NavItem href="/dashboard/admin/audit" icon="receipt_long" label="Audit Log Viewer" active={pathname === "/dashboard/admin/audit"} collapsed={collapsed} />
+    <>
+      {drawerOpen && <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-x-0 bottom-0 top-16 z-30 bg-[#02040a]/70 backdrop-blur-sm print:hidden lg:hidden" />}
+      <aside
+        id="main-nav"
+        aria-label="Navigasi utama"
+        // Di bawah lg laci tertutup tidak boleh bisa difokus.
+        inert={!isDesktop && !open}
+        className={cn(
+          "fixed bottom-0 left-0 top-16 z-40 flex w-[280px] max-w-[85vw] shrink-0 flex-col border-r border-white/[0.06] bg-[#05080f]/95 backdrop-blur-xl transition-transform duration-200 print:hidden",
+          open ? "translate-x-0" : "-translate-x-full",
+          "lg:sticky lg:bottom-auto lg:z-auto lg:h-[calc(100vh-4rem)] lg:max-w-none lg:translate-x-0 lg:bg-[#05080f]/60 lg:transition-[width]",
+          collapsed ? "lg:w-[76px]" : "lg:w-[264px]",
+        )}
+      >
+        {/* Isi sidebar dapat digulir; kartu Waktu Operasi tetap menempel sebagai footer. */}
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-gutter-lg overflow-y-auto px-gutter-md py-gutter-lg">
+        <div className="flex flex-col gap-gutter-xs">
+          <span className={hide("eyebrow px-gutter-sm pb-gutter-xs")}>Komando</span>
+          <nav aria-label="Panel Utama" className="flex flex-col gap-1">
+            <NavItem href="/" icon="space_dashboard" label="Dashboard" active={pathname === "/"} collapsed={collapsed} />
+            {PANELS.map((p, i) => (
+              <NavItem
+                key={p}
+                href={`/dashboard/${p}/${activeFront}`}
+                icon={PANEL_META[p].icon}
+                label={PANEL_META[p].short}
+                index={`0${i + 1}`}
+                active={pathname.startsWith(`/dashboard/${p}/`)}
+                collapsed={collapsed}
+              />
+            ))}
+            {user.role !== "field_operator" && (
+              <NavItem href="/dashboard/bangsit" icon="dashboard_customize" label="Bangsit" active={pathname === "/dashboard/bangsit"} collapsed={collapsed} />
+            )}
+          </nav>
         </div>
-      )}
 
-      {!collapsed && <div className="mt-auto"><Clock /></div>}
-    </aside>
+          <fieldset className={hide("flex flex-col gap-gutter-sm")}>
+            <legend className="sr-only">Filter sumber input</legend>
+            <div className="flex items-center justify-between px-gutter-sm">
+              <span className="eyebrow">Sumber Input · {activeSources}/{SOURCES.length}</span>
+              <button type="button" onClick={resetSources} className="font-label text-label-sm text-dark-primary hover:underline">Semua</button>
+            </div>
+            <div className="flex flex-col gap-1">
+              {SOURCES.map((s) => {
+                const on = sources.includes(s);
+                return (
+                  <label key={s} className={cn("flex cursor-pointer items-center gap-gutter-sm rounded-lg px-gutter-sm py-1.5 transition-colors hover:bg-white/[0.04]", !on && "opacity-50")}>
+                    <input type="checkbox" checked={on} onChange={() => toggleSource(s)} className="peer sr-only" />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SOURCE_COLOR[s], boxShadow: on ? `0 0 10px ${SOURCE_COLOR[s]}` : undefined }} aria-hidden="true" />
+                    <span className="flex-1 text-body-sm text-dark-on-surface">{SOURCE_META[s].label}</span>
+                    {/* Saklar visual; checkbox asli tetap fokus-able (sr-only) dan ring fokus tampil lewat peer. */}
+                    <span className="relative h-4 w-7 rounded-full bg-white/10 transition-colors peer-checked:bg-cyan-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-dark-primary" aria-hidden="true">
+                      <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", on ? "left-3.5" : "left-0.5 bg-white/60")} />
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+        {user.role === "super_admin" && (
+          <div className="flex flex-col gap-1">
+            <span className={hide("eyebrow px-gutter-sm pb-gutter-xs")}>Administrasi</span>
+            <NavItem href="/dashboard/admin/users" icon="manage_accounts" label="Manajemen User" active={pathname === "/dashboard/admin/users"} collapsed={collapsed} />
+            <NavItem href="/dashboard/admin/audit" icon="receipt_long" label="Audit Log Viewer" active={pathname === "/dashboard/admin/audit"} collapsed={collapsed} />
+          </div>
+        )}
+
+        </div>
+
+        <footer className={hide("shrink-0 border-t border-white/[0.06] px-gutter-md py-gutter-md")}>
+          <Clock />
+        </footer>
+      </aside>
+    </>
   );
 }

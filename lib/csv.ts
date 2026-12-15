@@ -9,7 +9,7 @@ export const toCsv = (header: string[], rows: unknown[][]) =>
   [header.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
 
 /**
- * Parser CSV sederhana (RFC 4180: kutip ganda, koma/titik-koma, CRLF) untuk impor rekap laphar.
+ * Parser CSV sederhana (RFC 4180: kutip ganda, koma/titik-koma, CRLF) untuk impor rekap laporan harian.
  * Pemisah dideteksi dari baris pertama (Excel berlokal Indonesia sering memakai ";").
  */
 export function parseCsv(text: string): string[][] {

@@ -2,7 +2,7 @@
 
 /**
  * Bangsit — Bangun Situasi (rev 1.2, dokumen §2.3 & §5.4).
- * Disusun otomatis dari data panel (KPI, Aksi Gangguan Keamanan, klaster substansi laphar, aktor, pergerakan)
+ * Disusun otomatis dari data panel (KPI, Aksi Gangguan Keamanan, klaster substansi laporan harian, aktor, pergerakan)
  * dalam format slide bernomor, ditambah narasi analis (Alarm Intelijen, Kesimpulan, Insight), alur persetujuan,
  * dan cetak/PDF bertanda air.
  */
@@ -31,6 +31,8 @@ import {
 import { addDays, opsDate, pctDelta, totalRow } from "@/lib/metrics";
 import { useBangsitList, useBangsitSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const dLong = (ymd: string) => new Date(`${ymd}T12:00:00+09:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jayapura" });
 const dShort = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jayapura" });
@@ -63,13 +65,13 @@ function autoDraft(s: BangsitSnapshotDto): Narrative {
 
 function Slide({ n, total, title, icon, children, className }: { n: number; total: number; title: string; icon: string; children: ReactNode; className?: string }) {
   return (
-    <section aria-label={`${n}. ${title}`} className={cn("print-slide surface hud relative flex flex-col gap-gutter-lg overflow-hidden p-gutter-xl", className)}>
+    <section aria-label={`${n}. ${title}`} className={cn("print-slide surface hud relative flex min-w-0 flex-col gap-gutter-lg overflow-hidden p-gutter-lg sm:p-gutter-xl", className)}>
       <header className="flex items-center justify-between gap-gutter-md border-b border-white/[0.06] pb-gutter-md">
-        <h2 className="flex items-center gap-gutter-sm font-display text-[20px] font-semibold text-dark-on-surface">
-          <span className="icon-tile h-9 w-9" aria-hidden="true"><span className="material-symbols-outlined text-[20px]">{icon}</span></span>
+        <h2 className="flex items-center gap-gutter-sm font-display text-[17px] font-semibold leading-tight text-dark-on-surface sm:text-[20px]">
+          <span className="icon-tile h-9 w-9 shrink-0" aria-hidden="true"><Icon name={icon} className="text-[20px]" /></span>
           {title}
         </h2>
-        <span className="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{n} / {total}</span>
+        <span className="shrink-0 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{n} / {total}</span>
       </header>
       {children}
     </section>
@@ -119,7 +121,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
   const readOnly = !canEdit;
 
   return (
-    <div className="grid gap-gutter-lg 2xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-gutter-lg 2xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-gutter-lg">
         {/* Kontrol */}
         <div role="toolbar" aria-label="Periode dan cakupan" className="surface flex flex-wrap items-end gap-gutter-md p-gutter-md print:hidden">
@@ -140,18 +142,18 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="eyebrow mb-1">Front</legend>
-            <div className="flex gap-gutter-xs">
+            <div className="flex flex-wrap gap-gutter-xs">
               {FRONTS.map((f) => <button key={f} type="button" aria-pressed={fronts.includes(f)} onClick={() => toggle(fronts, f, setFronts)} className={btnTool}>{FRONT_META[f].label.replace("Front ", "")}</button>)}
             </div>
           </fieldset>
           <fieldset className="flex flex-col gap-1">
             <legend className="eyebrow mb-1">Klaster Tim</legend>
-            <div className="flex gap-gutter-xs">
+            <div className="flex flex-wrap gap-gutter-xs">
               {TEAM_CLUSTERS.map((c) => <button key={c} type="button" aria-pressed={clusters.includes(c)} onClick={() => toggle(clusters, c, setClusters)} className={btnTool}>{TEAM_CLUSTER_META[c].short}</button>)}
             </div>
           </fieldset>
-          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID", { timeZone: "Asia/Jayapura" })); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "ml-auto")} disabled={!s}>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">print</span> Cetak / PDF
+          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID", { timeZone: "Asia/Jayapura" })); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")} disabled={!s}>
+            <Icon name="print" className="text-[18px]" /> Cetak / PDF
           </button>
         </div>
 
@@ -160,27 +162,27 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
         ) : (
           <div className={cn("flex flex-col gap-gutter-lg transition-opacity", snap.isFetching && "opacity-70")} aria-busy={snap.isFetching}>
             {/* 1. Sampul */}
-            <section aria-label="Sampul" className="print-slide surface hud relative flex min-h-[300px] flex-col justify-between gap-gutter-xl overflow-hidden p-gutter-xl" style={{ background: "radial-gradient(900px 340px at 0% 0%, rgba(239,68,68,0.14), transparent 65%), radial-gradient(700px 300px at 100% 100%, rgba(34,211,238,0.12), transparent 60%)" }}>
+            <section aria-label="Sampul" className="print-slide surface hud relative flex min-h-[260px] flex-col justify-between gap-gutter-lg overflow-hidden p-gutter-lg sm:min-h-[300px] sm:gap-gutter-xl sm:p-gutter-xl" style={{ background: "radial-gradient(900px 340px at 0% 0%, rgba(239,68,68,0.14), transparent 65%), radial-gradient(700px 300px at 100% 100%, rgba(34,211,238,0.12), transparent 60%)" }}>
               <div className="flex items-start justify-between gap-gutter-md">
                 <span className="rounded border border-red-400/50 bg-red-500/15 px-2.5 py-1 font-mono text-[11px] tracking-[0.25em] text-red-200">RAHASIA</span>
                 <span className="font-mono text-mono-sm text-dark-on-surface-variant">1 / {TOTAL}</span>
               </div>
               <div className="flex flex-col gap-gutter-sm">
                 <span className="eyebrow !text-dark-primary">LENSA · Bangun Situasi</span>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} readOnly={readOnly} aria-label="Judul Bangsit" className="bg-transparent font-display text-[40px] font-semibold leading-tight text-dark-on-surface outline-none focus:underline focus:decoration-cyan-400/50" />
-                <p className="text-body-lg text-dark-on-surface-variant">Periode {dLong(s.from)} – {dLong(s.to)} · pembanding {dLong(s.prevFrom)} – {dLong(s.prevTo)}</p>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} readOnly={readOnly} aria-label="Judul Bangsit" className="w-full min-w-0 bg-transparent font-display text-[28px] font-semibold leading-tight sm:text-[40px] text-dark-on-surface outline-none focus:underline focus:decoration-cyan-400/50" />
+                <p className="text-body-md text-dark-on-surface-variant sm:text-body-lg">Periode {dLong(s.from)} – {dLong(s.to)} · pembanding {dLong(s.prevFrom)} – {dLong(s.prevTo)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 {s.fronts.map((f) => <FrontBadge key={f} front={f} />)}
                 <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
                 {s.clusters.map((c) => <TeamClusterBadge key={c} cluster={c} compact />)}
-                <span className="ml-auto font-mono text-[11px] text-dark-on-surface-variant">Data dibekukan {dShort(s.generatedAt)} WIT</span>
+                <span className="w-full font-mono text-[11px] text-dark-on-surface-variant sm:ml-auto sm:w-auto">Data dibekukan {dShort(s.generatedAt)} WIT</span>
               </div>
             </section>
 
             {/* 2. Alarm Intelijen */}
             <Slide n={2} total={TOTAL} title="Alarm Intelijen" icon="notifications_active">
-              <div className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-gutter-md xl:grid-cols-4">
                 <KpiCard title="Aksi Gangguan" icon="crisis_alert" hex="#ef4444" value={s.incidents.total} delta={pctDelta(s.incidents.total, s.incidents.prevTotal)} goodWhenUp={false} />
                 <KpiCard title="Korban Sipil" icon="diversity_3" hex="#f59e0b" value={s.incidents.victims.migrant + s.incidents.victims.oap} delta={pctDelta(s.incidents.victims.migrant + s.incidents.victims.oap, s.incidents.prevVictims.migrant + s.incidents.prevVictims.oap)} goodWhenUp={false} note="pendatang + OAP" />
                 <KpiCard title="Laporan Masuk" icon="summarize" hex="#22d3ee" value={totalRow(s.kpi.rows).total} delta={pctDelta(totalRow(s.kpi.rows).total, totalRow(s.kpi.prev).total)} />
@@ -194,7 +196,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
 
             {/* 3. Aksi Gangguan — waktu & wilayah */}
             <Slide n={3} total={TOTAL} title="Aksi Gangguan Keamanan" icon="crisis_alert">
-              <div className="grid gap-gutter-lg xl:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="flex flex-col gap-gutter-sm">
                   <div className="flex items-baseline justify-between"><h3 className="eyebrow">Tren 12 bulan</h3><Legend items={[{ label: "Jumlah aksi", hex: "#ef4444" }]} /></div>
                   <TrendChart ariaLabel={`Tren aksi: ${s.incidents.monthly.map((m) => `${monthLabel(m.month)} ${m.count}`).join(", ")}`} labels={s.incidents.monthly.map((m) => monthLabel(m.month))} series={[{ key: "c", label: "Jumlah aksi", hex: "#ef4444", values: s.incidents.monthly.map((m) => m.count) }]} />
@@ -209,12 +211,12 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
 
             {/* 4. Korban */}
             <Slide n={4} total={TOTAL} title="Korban & Pergeseran Sasaran" icon="personal_injury">
-              <div className="grid gap-gutter-lg xl:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-[minmax(0,1fr)_300px]">
                 <div className="flex flex-col gap-gutter-sm">
                   <div className="flex items-baseline justify-between"><h3 className="eyebrow">Korban per bulan</h3><Legend items={(["migrant", "oap", "security"] as const).map((k) => ({ label: VICTIM_META[k].short, hex: VICTIM_META[k].hex }))} /></div>
                   <StackedBars ariaLabel="Korban per bulan" labels={s.incidents.monthly.map((m) => monthLabel(m.month))} stacks={(["migrant", "oap", "security"] as const).map((k) => ({ key: k, label: VICTIM_META[k].short, hex: VICTIM_META[k].hex, values: s.incidents.monthly.map((m) => m.victims[k]) }))} />
                 </div>
-                <table className="data-table self-start">
+                <TableScroll className="self-start">
                   <caption className="eyebrow mb-gutter-sm text-left">Periode vs pembanding</caption>
                   <thead><tr><th>Kategori</th><th className="text-right">Kini</th><th className="text-right">Lalu</th><th className="text-right">Δ</th></tr></thead>
                   <tbody>
@@ -227,28 +229,28 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TableScroll>
               </div>
             </Slide>
 
-            {/* 5. Laphar per klaster substansi + KPI */}
+            {/* 5. Laporan harian per klaster substansi + KPI */}
             <Slide n={5} total={TOTAL} title="Laporan Harian: Substansi & KPI" icon="table_rows">
-              <div className="grid gap-gutter-lg xl:grid-cols-2">
-                <table className="data-table">
+              <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-2">
+                <TableScroll>
                   <caption className="eyebrow mb-gutter-sm text-left">Klaster substansi (substansi utama)</caption>
                   <thead><tr><th>Substansi</th><th className="text-right">Kini</th><th className="text-right">Lalu</th><th className="text-right">Δ</th></tr></thead>
                   <tbody>
                     {[...s.substances].sort((a, b) => b.count - a.count).map((r) => (
                       <tr key={r.substance}>
-                        <td><span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px]" style={{ color: SUBSTANCE_META[r.substance].hex }} aria-hidden="true">{SUBSTANCE_META[r.substance].icon}</span>{SUBSTANCE_META[r.substance].label}</span></td>
+                        <td><span className="inline-flex items-center gap-1.5"><Icon name={SUBSTANCE_META[r.substance].icon} className="text-[16px]" style={{ color: SUBSTANCE_META[r.substance].hex }} />{SUBSTANCE_META[r.substance].label}</span></td>
                         <td className="text-right font-mono tabular-nums">{r.count}</td>
                         <td className="text-right font-mono tabular-nums text-dark-on-surface-variant">{r.prevCount}</td>
                         <td className="text-right"><DeltaPill delta={pctDelta(r.count, r.prevCount)} goodWhenUp={r.substance === "lainnya"} label="" /></td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
-                <table className="data-table self-start">
+                </TableScroll>
+                <TableScroll className="self-start">
                   <caption className="eyebrow mb-gutter-sm text-left">KPI pelaporan per klaster tim</caption>
                   <thead><tr><th>Klaster</th><th className="text-right">Laporan</th><th className="text-right">Diteruskan</th><th className="text-right">Rasio</th><th className="text-right">Δ laporan</th></tr></thead>
                   <tbody>
@@ -265,20 +267,20 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
                       );
                     })}
                   </tbody>
-                </table>
+                </TableScroll>
               </div>
             </Slide>
 
             {/* 6. Aktor & pergerakan */}
             <Slide n={6} total={TOTAL} title="Aktor Berpengaruh & Pergerakan" icon="hub">
-              <div className="grid gap-gutter-lg xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-2">
                 <div className="flex flex-col gap-gutter-sm">
                   <h3 className="eyebrow">Skor pengaruh tertinggi (Peta Jaringan)</h3>
                   <ol className="flex flex-col gap-1">
                     {s.topEntities.map((e, i) => (
                       <li key={`${e.front}-${e.label}`} className="flex items-center gap-gutter-sm rounded-lg bg-white/[0.02] px-gutter-sm py-1.5">
                         <span className="w-5 font-mono text-mono-sm text-dark-on-surface-variant">{i + 1}</span>
-                        <span className="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">{NODE_ICON[e.nodeType]}</span>
+                        <Icon name={NODE_ICON[e.nodeType]} className="text-[18px] text-dark-primary" />
                         <span className="min-w-0 flex-1 truncate text-body-md text-dark-on-surface">{e.label}</span>
                         <FrontBadge front={e.front} />
                         <span className="w-12 text-right font-mono text-mono-sm tabular-nums text-dark-on-surface">{e.score.toFixed(2)}</span>
@@ -322,7 +324,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
               return (
                 <li key={st} aria-current={active ? "step" : undefined} className={cn("flex items-center gap-gutter-sm rounded-lg px-gutter-sm py-1.5", active && "bg-cyan-400/10")}>
                   <span className={cn("flex h-7 w-7 items-center justify-center rounded-full border", active ? "border-cyan-300 text-cyan-200 shadow-[0_0_12px_-2px_#22d3ee]" : done ? "border-cyan-400 bg-cyan-400 text-[#04060c]" : "border-white/15 text-dark-outline")}>
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{done ? "check" : REPORT_STATUS_META[st].icon}</span>
+                    <Icon name={done ? "check" : REPORT_STATUS_META[st].icon} className="text-[15px]" />
                   </span>
                   <span className={cn("font-label text-label-lg", active ? "text-dark-on-surface" : done ? "text-dark-primary" : "text-dark-outline")}>{REPORT_STATUS_META[st].label}</span>
                 </li>
@@ -333,7 +335,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
           {canEdit && (
             <div className="flex flex-col gap-gutter-sm">
               <button type="button" disabled={save.isPending || !s} onClick={() => { setErr(null); save.mutate(false); }} className={btnSecondary}>Simpan Draft</button>
-              <button type="button" disabled={save.isPending || !s} onClick={() => { setErr(null); save.mutate(true); }} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">send</span> Ajukan Review</button>
+              <button type="button" disabled={save.isPending || !s} onClick={() => { setErr(null); save.mutate(true); }} className={btnPrimary}><Icon name="send" className="text-[18px]" /> Ajukan Review</button>
             </div>
           )}
           {canApprove && !canEdit && <p className="text-body-sm text-dark-on-surface-variant">Persetujuan tersedia setelah analis mengajukan review.</p>}

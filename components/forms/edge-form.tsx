@@ -5,7 +5,7 @@ import { useState } from "react";
 import { apiPost } from "@/lib/client-api";
 import type { Classification, Front, NetworkNodeDto } from "@/lib/domain";
 import { EDGE_TYPES } from "@/lib/validation";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls, numOrUndef, SourceTagFields, str } from "./fields";
+import { btnPrimary, btnSecondary, Field, FormActions, FormError, inputCls, numOrUndef, SourceTagFields, str } from "./fields";
 
 const EDGE_LABEL: Record<(typeof EDGE_TYPES)[number], string> = {
   affiliation: "Affiliation (Afiliasi)",
@@ -81,10 +81,10 @@ export function EdgeForm({
       <Field label="Bukti / Catatan"><textarea name="evidence" rows={2} maxLength={2000} className={inputCls} /></Field>
       <SourceTagFields clearance={clearance} />
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Menyimpan…" : "Tambah Relasi"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }

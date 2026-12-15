@@ -2,35 +2,23 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls } from "@/components/forms/fields";
+import { btnPrimary, btnSecondary, Field, FormError, inputCls, FormActions } from "@/components/forms/fields";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Attachments } from "@/components/forms/attachments";
 import { ClassificationBadge } from "@/components/shared/badges";
 import { Modal } from "@/components/shared/modal";
 import { DownloadLink } from "@/components/shared/download-link";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
+import { useRevealOnMobile } from "@/lib/hooks/use-reveal-on-mobile";
 import { Skeleton } from "@/components/shared/skeleton";
 import { apiPatch, apiPost } from "@/lib/client-api";
 import { CLASSIFICATIONS, CLASSIFICATION_META, REPORT_STATUSES, REPORT_STATUS_META, clearanceNum, type Classification, type Front, type ReportDetailDto, type ReportStatus, type TeamCluster } from "@/lib/domain";
 import { LapharBoard } from "@/components/panels/laphar";
 import { useReport, useReports } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
+import { REPORT_STATUS_HEX, ReportStatusChip } from "@/components/shared/badges";
 
-const STATUS_STYLE: Record<ReportStatus, string> = {
-  draft: "border-slate-400/25 bg-slate-500/10 text-slate-300",
-  review: "border-amber-400/30 bg-amber-500/10 text-amber-200",
-  approved: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
-  distributed: "border-cyan-300/40 bg-cyan-400/15 text-cyan-100 shadow-[0_0_14px_-4px_#22d3ee]",
-};
-const STATUS_HEX: Record<ReportStatus, string> = { draft: "#94a3b8", review: "#fbbf24", approved: "#34d399", distributed: "#22d3ee" };
-
-function StatusChip({ status }: { status: ReportStatus }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm", STATUS_STYLE[status])}>
-      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{REPORT_STATUS_META[status].icon}</span>
-      {REPORT_STATUS_META[status].label}
-    </span>
-  );
-}
 
 /** Alur persetujuan Draft → Review → Approved → Distributed. */
 function StatusStepper({ status }: { status: ReportStatus }) {
@@ -44,11 +32,11 @@ function StatusStepper({ status }: { status: ReportStatus }) {
             {i > 0 && <span className={cn("absolute right-1/2 top-[18px] h-0.5 w-full -translate-y-1/2", i <= cur ? "bg-gradient-to-r from-cyan-400/70 to-cyan-300" : "bg-white/[0.08]")} aria-hidden="true" />}
             <span
               className={cn("relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all", active ? "scale-110 bg-[#0a0f19]" : done ? "border-cyan-400 bg-cyan-400 text-[#04060c]" : "border-white/15 bg-[#0a0f19] text-dark-outline")}
-              style={active ? { borderColor: STATUS_HEX[st], color: STATUS_HEX[st], boxShadow: `0 0 18px -2px ${STATUS_HEX[st]}` } : undefined}
+              style={active ? { borderColor: REPORT_STATUS_HEX[st], color: REPORT_STATUS_HEX[st], boxShadow: `0 0 18px -2px ${REPORT_STATUS_HEX[st]}` } : undefined}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{done ? "check" : REPORT_STATUS_META[st].icon}</span>
+              <Icon name={done ? "check" : REPORT_STATUS_META[st].icon} className="text-[18px]" />
             </span>
-            <span className={cn("font-label text-label-sm", active ? "text-dark-on-surface" : done ? "text-dark-primary" : "text-dark-outline")}>{REPORT_STATUS_META[st].label}</span>
+            <span className={cn("max-w-full break-words font-label text-[10.5px] leading-tight sm:text-label-sm", active ? "text-dark-on-surface" : done ? "text-dark-primary" : "text-dark-outline")}>{REPORT_STATUS_META[st].label}</span>
           </li>
         );
       })}
@@ -72,7 +60,7 @@ function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: 
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); setError(null); m.mutate(new FormData(e.currentTarget)); }} className="flex flex-col gap-gutter-md">
-      <p className="flex gap-gutter-sm rounded-lg border border-cyan-300/15 bg-cyan-400/[0.06] p-gutter-sm text-body-sm text-cyan-100/80"><span className="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">auto_awesome</span>Draft diisi otomatis dengan highlight intel 24 jam terakhir pada front ini (sesuai akses Anda).</p>
+      <p className="flex gap-gutter-sm rounded-lg border border-cyan-300/15 bg-cyan-400/[0.06] p-gutter-sm text-body-sm text-cyan-100/80"><Icon name="auto_awesome" className="text-[18px] text-dark-primary" />Draft diisi otomatis dengan highlight intel 24 jam terakhir pada front ini (sesuai akses Anda).</p>
       <Field label="Tanggal Laporan"><input type="date" name="reportDate" required defaultValue={today()} className={inputCls} /></Field>
       <Field label="Klasifikasi">
         <select name="classification" defaultValue={allowed.includes("terbatas") ? "terbatas" : allowed[0]} className={inputCls}>
@@ -80,10 +68,10 @@ function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: 
         </select>
       </Field>
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={() => onDone()} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Membuat…" : "Buat Draft"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -122,17 +110,17 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
         <div className="flex flex-col gap-gutter-sm">
           <span className="eyebrow">Laporan Harian · {report.front.toUpperCase()} · v{Math.max(1, ...report.versions.map((v) => v.version))}</span>
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <h2 className="font-display text-[26px] font-semibold text-dark-on-surface">{new Date(`${report.reportDate}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
-            <StatusChip status={report.status} />
+            <h2 className="font-display text-[21px] font-semibold text-dark-on-surface sm:text-[26px]">{new Date(`${report.reportDate}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
+            <ReportStatusChip status={report.status} />
             <ClassificationBadge level={report.classification} />
           </div>
         </div>
         <DownloadLink href={`/api/reports/${report.id}/pdf`} className={btnSecondary}>
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span> Ekspor PDF
+          <Icon name="picture_as_pdf" className="text-[18px]" /> Ekspor PDF
         </DownloadLink>
       </header>
 
-      <div className="rounded-xl border border-white/[0.07] bg-black/20 px-gutter-lg py-gutter-md">
+      <div className="rounded-xl border border-white/[0.07] bg-black/20 px-gutter-sm py-gutter-md sm:px-gutter-lg">
         <StatusStepper status={report.status} />
       </div>
 
@@ -144,8 +132,8 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
       </Field>
       <FormError message={error} />
 
-      <div className="sticky bottom-0 -mx-gutter-xl flex flex-wrap items-center gap-gutter-sm border-t border-white/[0.06] bg-[#0a0f19]/90 px-gutter-xl py-gutter-md backdrop-blur">
-        <span className="mr-auto font-mono text-[11px] text-dark-on-surface-variant">{editable ? (dirty ? "● Perubahan belum disimpan" : "Tersimpan") : "Hanya baca"}</span>
+      <div className="sticky bottom-0 -mx-gutter-lg flex flex-wrap items-center gap-gutter-sm border-t border-white/[0.06] bg-[#0a0f19]/90 px-gutter-lg py-gutter-md backdrop-blur sm:-mx-gutter-xl sm:px-gutter-xl [&>button]:flex-1 sm:[&>button]:flex-none">
+        <span className="mr-auto w-full font-mono text-[11px] text-dark-on-surface-variant sm:w-auto">{editable ? (dirty ? "● Perubahan belum disimpan" : "Tersimpan") : "Hanya baca"}</span>
         {editable && <button type="button" disabled={busy || !dirty} onClick={() => { setError(null); save.mutate(); }} className={btnSecondary}>{save.isPending ? "Menyimpan…" : "Simpan Draft"}</button>}
         {canWrite && report.status === "draft" && <button type="button" disabled={busy} onClick={() => { setError(null); go.mutate("review"); }} className={btnPrimary}>Ajukan Review</button>}
         {canApprove && report.status === "review" && (
@@ -163,9 +151,9 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
         <h3 className="eyebrow">Riwayat Versi</h3>
         <ol className="flex flex-col gap-1.5">
           {report.versions.map((v) => (
-            <li key={v.version} className="grid grid-cols-[60px_1fr_auto] items-center gap-gutter-md rounded-xl border border-white/[0.07] bg-white/[0.02] px-gutter-md py-gutter-sm">
+            <li key={v.version} className="grid grid-cols-[40px_1fr_auto] items-center gap-gutter-sm rounded-xl sm:grid-cols-[60px_1fr_auto] sm:gap-gutter-md border border-white/[0.07] bg-white/[0.02] px-gutter-md py-gutter-sm">
               <span className="font-mono text-mono-sm tabular-nums text-dark-on-surface">v{v.version}</span>
-              <StatusChip status={v.status} />
+              <ReportStatusChip status={v.status} />
               <time className="font-mono text-mono-sm text-dark-on-surface-variant">{new Date(v.createdAt).toLocaleString("id-ID")}</time>
             </li>
           ))}
@@ -176,23 +164,16 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
 }
 
 type ReportTab = "daily" | "laphar";
-const TABS: { id: ReportTab; label: string; icon: string }[] = [
+const TABS: TabItem<ReportTab>[] = [
   { id: "daily", label: "Laporan Harian", icon: "description" },
-  { id: "laphar", label: "Butir Laphar & KPI", icon: "table_rows" },
+  { id: "laphar", label: "Butir Laporan Harian & KPI", icon: "table_rows" },
 ];
 
 export function Reporting({ front, clearance, canWrite, canApprove, teamCluster }: { front: Front; clearance: Classification; canWrite: boolean; canApprove: boolean; teamCluster: TeamCluster | null }) {
   const [tab, setTab] = useState<ReportTab>("daily");
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <div role="tablist" aria-label="Jenis pelaporan" className="flex w-fit gap-1 rounded-xl border border-white/10 bg-black/25 p-1">
-        {TABS.map((t) => (
-          <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`tabpanel-${t.id}`} onClick={() => setTab(t.id)}
-            className={cn("inline-flex items-center gap-gutter-xs rounded-lg px-gutter-lg py-2 font-label text-label-lg transition-colors", tab === t.id ? "bg-gradient-to-b from-cyan-400/20 to-cyan-400/5 text-cyan-100 shadow-[inset_0_0_0_1px_rgba(103,232,249,0.3)]" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{t.icon}</span>{t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Jenis pelaporan" tabs={TABS} value={tab} onChange={setTab} />
       <div id={`tabpanel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "daily" ? <DailyReports front={front} clearance={clearance} canWrite={canWrite} canApprove={canApprove} />
           : <LapharBoard front={front} clearance={clearance} canWrite={canWrite} canApprove={canApprove} defaultCluster={teamCluster} />}
@@ -207,13 +188,18 @@ function DailyReports({ front, clearance, canWrite, canApprove }: { front: Front
   const list = useReports(front);
   const activeId = selected ?? list.data?.[0]?.id ?? null;
   const detail = useReport(activeId);
+  const { ref: detailRef, reveal } = useRevealOnMobile();
+  const pick = (id: string) => {
+    setSelected(id);
+    reveal();
+  };
 
   return (
-    <div className="grid gap-gutter-lg lg:grid-cols-[300px_1fr]">
+    <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-[300px_1fr]">
       <section aria-label="Daftar laporan" className="surface flex flex-col gap-gutter-md self-start p-gutter-md">
         {canWrite && (
           <button type="button" onClick={() => setCreating(true)} className={btnPrimary}>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">note_add</span> Laporan Baru
+            <Icon name="note_add" className="text-[18px]" /> Laporan Baru
           </button>
         )}
         {list.isPending ? <div className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div> : list.isError ? <p role="alert" className="text-body-sm text-red-300">{list.error.message}</p> : list.data.length === 0 ? (
@@ -222,7 +208,7 @@ function DailyReports({ front, clearance, canWrite, canApprove }: { front: Front
           <ul className="flex flex-col gap-1">
             {list.data.map((r) => (
               <li key={r.id}>
-                <button type="button" onClick={() => setSelected(r.id)} aria-current={r.id === activeId ? "true" : undefined}
+                <button type="button" onClick={() => pick(r.id)} aria-current={r.id === activeId ? "true" : undefined}
                   className={cn("relative flex w-full items-center gap-gutter-md rounded-xl border px-gutter-sm py-gutter-sm text-left transition-all", r.id === activeId ? "border-cyan-300/30 bg-gradient-to-r from-cyan-400/[0.12] to-transparent" : "border-transparent hover:bg-white/[0.04]")}>
                   <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-white/10 bg-black/30 leading-none" aria-hidden="true">
                     <span className="font-display text-[17px] font-semibold text-dark-on-surface">{r.reportDate.slice(8, 10)}</span>
@@ -230,9 +216,9 @@ function DailyReports({ front, clearance, canWrite, canApprove }: { front: Front
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="font-mono text-mono-sm tabular-nums text-dark-on-surface">{r.reportDate}</span>
-                    <span className="h-1 overflow-hidden rounded-full bg-white/[0.06]"><span className="block h-full rounded-full" style={{ width: `${((REPORT_STATUSES.indexOf(r.status) + 1) / 4) * 100}%`, background: STATUS_HEX[r.status] }} /></span>
+                    <span className="h-1 overflow-hidden rounded-full bg-white/[0.06]"><span className="block h-full rounded-full" style={{ width: `${((REPORT_STATUSES.indexOf(r.status) + 1) / 4) * 100}%`, background: REPORT_STATUS_HEX[r.status] }} /></span>
                   </span>
-                  <StatusChip status={r.status} />
+                  <ReportStatusChip status={r.status} />
                 </button>
               </li>
             ))}
@@ -240,7 +226,7 @@ function DailyReports({ front, clearance, canWrite, canApprove }: { front: Front
         )}
       </section>
 
-      <section aria-label="Detail laporan" aria-live="polite" className="surface hud px-gutter-xl pt-gutter-xl">
+      <section ref={detailRef} aria-label="Detail laporan" aria-live="polite" className="surface hud min-w-0 scroll-mt-20 px-gutter-lg pt-gutter-lg sm:px-gutter-xl sm:pt-gutter-xl">
         {!activeId ? <EmptyState icon="description" title="Pilih atau buat laporan" />
           : detail.isPending ? <Skeleton className="mb-gutter-xl h-96" />
           : detail.isError || !detail.data ? <EmptyState icon="error" title="Laporan tidak dapat dimuat" />

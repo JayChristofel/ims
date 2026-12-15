@@ -10,7 +10,8 @@ Dec 15, 2026 @JC
 | --- | --- | --- |
 | 1.0 | 2026-12-15 | Dokumen awal (4 panel, 6 sumber, 3 front) |
 | 1.1 | 2026-12-15 | Peta Jaringan memakai Three.js (3d-force-graph); playback Mapping Pergerakan dihapus; basemap MapLibre (OpenFreeMap + Esri) |
-| 1.2 | 2026-12-15 | **Tambahan:** (1) Klaster Tim untuk akun & pelaporan — Timsus, Penggalangan, Bantuan Teknologi; (2) KPI jumlah laporan & jumlah laporan diteruskan; (3) Bangsit (Bangun Situasi); (4) Panel 5 — Aksi Gangguan Keamanan (peta geografis + grafik waktu & korban); (5) Klaster substansi Laporan Harian (laphar). Lihat §2.3, §2.7–§2.10, §3.2, §4, §5.4 |
+| 1.2 | 2026-12-15 | **Tambahan:** (1) Klaster Tim untuk akun & pelaporan — Timsus, Penggalangan, Bantuan Teknologi; (2) KPI jumlah laporan & jumlah laporan diteruskan; (3) Bangsit (Bangun Situasi); (4) Panel 5 — Aksi Gangguan Keamanan (peta geografis + grafik waktu & korban); (5) Klaster substansi Laporan Harian. Lihat §2.3, §2.7–§2.10, §3.2, §4, §5.4 |
+| 1.4 | 2026-12-16 | **Penyederhanaan & Dashboard:** (1) sumber input disederhanakan dari 6 menjadi 3, yaitu Tim Khusus, Galangan, Bantuan Teknologi, selaras dengan klaster tim (migrasi `20261217000000_lensa_sources_3.sql`); (2) setiap profil di Anteseden/Profiling punya input foto; (3) semua grafik punya tooltip (hover, ketuk, atau fokus keyboard); (4) halaman "/" menjadi **Dashboard** yang merangkum data Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling, Pelaporan Harian, Aksi Gangguan Keamanan, dan Bangsit; (5) seluruh halaman mobile-first & responsif. Lihat §2.4, §2.11 |
 | 1.3 | 2026-12-15 | **Mapping Pergerakan per orang:** setiap waypoint wajib milik satu orang. Orang dipilih dari profil di Profiling, atau ditambahkan baru langsung dari Mapping Pergerakan, yang otomatis membuat profil ringkas di Profiling. Lihat §2.3, §2.6, §2.10, §4.2–§4.5, §5.4 |
 
 ---
@@ -21,12 +22,12 @@ Dec 15, 2026 @JC
 
 **Codename:** LENSA — Layanan Eksploitasi, Navigasi, Surveilans, dan Analisis
 
-**Deskripsi:** Dashboard Information Management System untuk pengelolaan intelijen terpadu. Sistem ini mengintegrasikan 5 panel utama (Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling, Pelaporan Harian, Aksi Gangguan Keamanan) dengan 6 sumber input (Tim Khusus, Men on the Street, OSINT, Surveilans Udara, Koordinasi, SIGINT). Setiap panel terbagi dalam 3 front: Politik, Bersenjata, dan Clandestine.
+**Deskripsi:** Dashboard Information Management System untuk pengelolaan intelijen terpadu. Sistem ini mengintegrasikan 5 panel utama (Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling, Pelaporan Harian, Aksi Gangguan Keamanan) dengan 3 sumber input (Tim Khusus, Galangan, Bantuan Teknologi — rev 1.4; sebelumnya 6 sumber). Setiap panel terbagi dalam 3 front: Politik, Bersenjata, dan Clandestine.
 
 Sejak revisi 1.2:
 
 - Setiap akun dan setiap laporan dikelompokkan ke salah satu dari 3 **Klaster Tim**: Timsus, Penggalangan, dan Bantuan Teknologi.
-- Setiap butir laporan harian (laphar) diklasterkan berdasarkan **inti substansinya**.
+- Setiap butir laporan harian diklasterkan berdasarkan **inti substansinya**.
 - Kinerja pelaporan diukur dengan **KPI**: jumlah laporan dan jumlah laporan diteruskan.
 - Halaman **Bangsit (Bangun Situasi)** menyusun gambaran situasi terpadu untuk pimpinan dari seluruh panel.
 
@@ -100,7 +101,7 @@ Arsitektur three-tier:
   - kolom klaster pada akun dan laporan;
   - filter klaster di seluruh panel;
   - aturan visibilitas lintas klaster (§2.7, §3.2).
-- Laphar per butir:
+- Laporan harian per butir:
   - tabel `laphar_items` dengan klaster substansi multi-label (§2.8);
   - tampilan tabel bergaya spreadsheet;
   - impor dari rekap Excel yang sudah ada.
@@ -133,7 +134,7 @@ Arsitektur three-tier:
 | Integration | 2 minggu | Source feeds, audit, export |
 | Testing | 1 minggu | Security audit, UAT, deploy |
 | **Total MVP** | **10 minggu** | **Full system** |
-| Revisi 1.2 | 3 minggu | Klaster Tim, laphar bersubstansi, KPI, Panel Aksi Gangguan Keamanan, Bangsit |
+| Revisi 1.2 | 3 minggu | Klaster Tim, laporan harian bersubstansi, KPI, Panel Aksi Gangguan Keamanan, Bangsit |
 
 ### 1.6 Risk Register
 
@@ -142,9 +143,9 @@ Arsitektur three-tier:
 | Data breach intelijen | Critical | E2E encryption, RLS, audit log, MFA wajib |
 | Satellite tile latency | High | Tile caching, progressive loading, CDN |
 | Performa graf 3D (>500 nodes) | Medium | Mode 2D, clustering, batasi label/glow, lazy load |
-| Salah klasifikasi substansi laphar / klaster tim | Medium | Pilihan wajib + kategori "Lainnya" dengan keterangan, review supervisor, laporan distribusi substansi per periode |
+| Salah klasifikasi substansi laporan harian / klaster tim | Medium | Pilihan wajib + kategori "Lainnya" dengan keterangan, review supervisor, laporan distribusi substansi per periode |
 | Data korban (pendatang/OAP/aparat) bocor atau disalahgunakan | High | Klasifikasi minimal Rahasia untuk detail kejadian, RLS, audit READ, agregat saja di Bangsit untuk peran viewer |
-| Hitung ganda aksi gangguan (laphar + panel Aksi) | Medium | Kejadian dibuat dari butir laphar (tautan `laphar_item_id`), deteksi duplikat tanggal + lokasi + metode |
+| Hitung ganda aksi gangguan (laporan harian + panel Aksi) | Medium | Kejadian dibuat dari butir laporan harian (tautan `laphar_item_id`), deteksi duplikat tanggal + lokasi + metode |
 | Supabase Realtime connection drops | Medium | Reconnect logic, optimistic updates, offline queue |
 | Scope creep panel features | Medium | Strict MVP scope per phase, feature freeze |
 | Single point of failure (sole developer) | High | Comprehensive docs, clean code, CI/CD |
@@ -210,7 +211,7 @@ Setiap persona di atas juga tergabung dalam satu **Klaster Tim**: Timsus, Pengga
     - posisi terakhir tiap orang diberi penanda khusus.
   - **Riwayat per orang.** Klik orang di daftar akan memfokuskan peta ke rutenya dan menampilkan daftar waypoint-nya secara kronologis. Ini daftar statis, bukan playback.
   - **Terhubung ke Profiling.** Profil di Panel 3 mendapat tab **Pergerakan** berisi peta mini dan daftar waypoint orang tersebut, serta tombol "Buka di Mapping Pergerakan".
-  - **Dari laphar (opsional).** Butir laphar bersubstansi *pergerakan* yang sudah ditautkan ke seseorang bisa dijadikan waypoint orang itu ("Jadikan waypoint").
+  - **Dari laporan harian (opsional).** Butir laporan harian bersubstansi *pergerakan* yang sudah ditautkan ke seseorang bisa dijadikan waypoint orang itu ("Jadikan waypoint").
 
 **Panel 3 — Anteseden/Profiling**
 
@@ -233,7 +234,7 @@ Setiap persona di atas juga tergabung dalam satu **Klaster Tim**: Timsus, Pengga
 - Versioning: revision history per laporan
 - Export: PDF report generation
 - Distribution list: notify recipients on approval
-- **Butir laphar (rev 1.2):** laporan harian terdiri dari butir-butir laporan yang strukturnya mengikuti rekap Excel yang saat ini dikerjakan manual ([contoh](contoh%20poin%204%20yang%20manual%20dilakukan.jpeg)). Kolomnya:
+- **Butir laporan harian (rev 1.2):** laporan harian terdiri dari butir-butir laporan yang strukturnya mengikuti rekap Excel yang saat ini dikerjakan manual ([contoh](contoh%20poin%204%20yang%20manual%20dilakukan.jpeg)). Kolomnya:
 
   | Kolom | Isi |
   | --- | --- |
@@ -246,7 +247,7 @@ Setiap persona di atas juga tergabung dalam satu **Klaster Tim**: Timsus, Pengga
   | Inti Laporan | Ringkasan isi |
   | Keterangan | Catatan tambahan |
 
-- **Klaster substansi (rev 1.2):** setiap butir wajib diberi ≥1 klaster inti substansi (§2.8). Tampilan laphar bisa difilter, dikelompokkan, dan dihitung per substansi.
+- **Klaster substansi (rev 1.2):** setiap butir wajib diberi ≥1 klaster inti substansi (§2.8). Tampilan laporan harian bisa difilter, dikelompokkan, dan dihitung per substansi.
 - **Klaster tim (rev 1.2):** setiap butir dan setiap laporan harian bertanda klaster tim penyusunnya (Timsus / Penggalangan / Bantuan Teknologi). Rekap tersedia per klaster.
 - **Diteruskan (rev 1.2):** butir yang sudah diteruskan ke pimpinan/satuan atas dicatat waktunya (`forwarded_at`) dan tujuannya (`forwarded_to`). Data ini menjadi dasar KPI "jumlah laporan diteruskan" (§2.9).
 - **Promosi ke Aksi Gangguan (rev 1.2):** butir bersubstansi *Aksi Gangguan Keamanan* bisa langsung dijadikan record kejadian di Panel 5. Tautannya disimpan agar kejadian tidak terhitung ganda.
@@ -294,7 +295,7 @@ Halaman ringkasan situasi terpadu untuk pimpinan (commander) dan bahan paparan. 
   - tren aksi gangguan dan perbandingan dengan periode sebelumnya (%);
   - lonjakan pada tanggal penting.
 - Peta kerawanan: sebaran aksi per wilayah dan pergeseran sasaran (aparat → sipil).
-- Distribusi substansi laphar: mis. "pergerakan naik 40% minggu ini".
+- Distribusi substansi laporan harian: mis. "pergerakan naik 40% minggu ini".
 - Entitas paling berpengaruh dari Peta Jaringan (top power score) dan pergerakan terbaru.
 - Kotak narasi analis, wajib direview supervisor sebelum diteruskan:
   - "Alarm Intelijen";
@@ -302,20 +303,21 @@ Halaman ringkasan situasi terpadu untuk pimpinan (commander) dan bahan paparan. 
   - "Insight".
 - Ekspor PDF ber-watermark dan bernomor halaman (mis. 3/7). Bangsit yang diterbitkan mendapat versi dan tercatat di audit log.
 
-### 2.4 Input Sources (6 Feeds)
+### 2.4 Input Sources (3 Feeds — rev 1.4)
 
-| # | Source | Type | Input Method |
-| --- | --- | --- | --- |
-| 1 | Tim Khusus | HUMINT | Manual form, structured debrief template |
-| 2 | Men on the Street | HUMINT | Simplified form, quick-entry mode |
-| 3 | OSINT | OSINT | Manual input + paste URL/text |
-| 4 | Surveilans Udara | Aerial | Image upload, coordinate tagging, annotation |
-| 5 | Koordinasi | Multi-source | Meeting notes form, action items |
-| 6 | SIGINT | SIGINT | Structured intercept form, metadata fields |
+Sejak rev 1.4 sumber input disederhanakan menjadi 3, selaras dengan klaster tim (§2.7). Nilai enum `source_type`: `tim_khusus`, `galangan`, `bantuan_teknologi`.
+
+| # | Source | Klaster tim | Cakupan | Input Method |
+| --- | --- | --- | --- | --- |
+| 1 | Tim Khusus | Timsus | HUMINT, debrief | Manual form, structured debrief template |
+| 2 | Galangan | Penggalangan | Jaring lapangan, tokoh, koordinasi | Simplified quick-entry form, meeting notes |
+| 3 | Bantuan Teknologi | Bantek | SIGINT, OSINT, surveilans udara | Intercept form, paste URL/teks, upload citra + coordinate tagging |
+
+Pemetaan data lama (migrasi `20261217000000_lensa_sources_3.sql`): `tim_khusus` → Tim Khusus; `men_on_street`, `koordinasi` → Galangan; `osint`, `sigint`, `surveilans_udara` → Bantuan Teknologi.
 
 Setiap input wajib di-tag dengan:
 
-- Source type (1–6)
+- Source type (1–3)
 - Front assignment (Politik/Bersenjata/Clandestine)
 - Classification level (Biasa/Terbatas/Rahasia/Sangat Rahasia)
 - Reliability rating (A–F) dan Information rating (1–6)
@@ -335,7 +337,7 @@ Data di satu front bisa di-cross-reference ke front lain melalui entity linking,
 
 - User dapat login dengan MFA dan diarahkan ke dashboard sesuai role
 - Setiap panel bisa diakses dengan tab front yang berfungsi (3 tab per panel)
-- Input dari 6 sumber bisa di-submit dan langsung muncul di panel terkait
+- Input dari 3 sumber bisa di-submit dan langsung muncul di panel terkait
 - Network map menampilkan graph interaktif dengan minimal 500 nodes tanpa lag
 - Movement map menampilkan satellite imagery dengan waypoint, rute, heatmap, dan geofence
 - Profiling panel menampilkan entity card dengan relationship mini-graph
@@ -348,10 +350,10 @@ Tambahan revisi 1.2:
 
 - **Klaster tim:**
   - Setiap akun memiliki tepat satu klaster tim.
-  - Setiap butir laphar dan laporan harian otomatis bertanda klaster penyusunnya.
+  - Setiap butir laporan harian dan dokumen laporan harian otomatis bertanda klaster penyusunnya.
   - Filter klaster tersedia di Pelaporan, Aksi Gangguan, Overview, dan Bangsit.
-- **Klaster substansi laphar:**
-  - Butir laphar tidak bisa disimpan tanpa minimal satu klaster substansi.
+- **Klaster substansi laporan harian:**
+  - Butir laporan harian tidak bisa disimpan tanpa minimal satu klaster substansi.
   - Pilihan "Lainnya" wajib disertai keterangan.
 - **KPI:** "Jumlah Laporan" dan "Jumlah Laporan Diteruskan" tampil di Overview dan Bangsit. Angkanya sama dengan hasil query langsung ke database untuk periode, front, dan klaster yang sama.
 - **Aksi Gangguan Keamanan:**
@@ -388,7 +390,7 @@ Aturan:
   - Hanya `super_admin` yang bisa mengubahnya, dan perubahannya tercatat di audit log.
   - Akun pimpinan (`commander`, `super_admin`) boleh tanpa klaster (`NULL`), karena mereka melihat lintas klaster.
 - **Laporan mewarisi klaster pembuat.**
-  - Berlaku untuk butir laphar, laporan harian, kejadian Aksi Gangguan, dan Bangsit.
+  - Berlaku untuk butir laporan harian, laporan harian, kejadian Aksi Gangguan, dan Bangsit.
   - Klaster diisi di server dari profil pembuat, bukan dari input klien, agar tidak bisa dipalsukan.
 - **Visibilitas default:**
 
@@ -403,7 +405,7 @@ Aturan:
 
 ### 2.8 Klaster Substansi Laporan Harian — rev 1.2
 
-Setiap butir laphar diklasterkan berdasarkan inti substansinya. Ini menggantikan kolom "Klaster" yang selama ini diisi manual di rekap Excel.
+Setiap butir laporan harian diklasterkan berdasarkan inti substansinya. Ini menggantikan kolom "Klaster" yang selama ini diisi manual di rekap Excel.
 
 | Kode | Klaster substansi | Cakupan |
 | --- | --- | --- |
@@ -428,8 +430,8 @@ Aturan:
 
 | KPI | Definisi | Rumus |
 | --- | --- | --- |
-| **Jumlah Laporan** | Butir laphar yang sudah dikirim (status ≠ `draft`), dengan tanggal laporan dalam periode | `COUNT(*) WHERE status <> 'draft' AND report_date BETWEEN :from AND :to` |
-| **Jumlah Laporan Diteruskan** | Butir laphar yang sudah diteruskan ke pimpinan/satuan atas dalam periode | `COUNT(*) WHERE forwarded_at IS NOT NULL AND report_date BETWEEN :from AND :to` |
+| **Jumlah Laporan** | Butir laporan harian yang sudah dikirim (status ≠ `draft`), dengan tanggal laporan dalam periode | `COUNT(*) WHERE status <> 'draft' AND report_date BETWEEN :from AND :to` |
+| **Jumlah Laporan Diteruskan** | Butir laporan harian yang sudah diteruskan ke pimpinan/satuan atas dalam periode | `COUNT(*) WHERE forwarded_at IS NOT NULL AND report_date BETWEEN :from AND :to` |
 | Rasio diteruskan (turunan) | Persentase laporan yang diteruskan | `diteruskan / jumlah × 100%` |
 
 - **Kapan sebuah butir "diteruskan":**
@@ -458,7 +460,7 @@ Asumsi yang dipakai di dokumen ini, dan pertanyaan yang perlu dijawab pengguna s
    - Apakah aturan visibilitas lintas klaster di §2.7 sudah sesuai?
 2. **"Laporan diteruskan".**
    - Diteruskan ke siapa (pimpinan Satgas, komando atas, instansi lain)?
-   - KPI di sini menghitung **butir laphar**. Apakah yang dimaksud justru jumlah dokumen laporan harian?
+   - KPI di sini menghitung **butir laporan harian**. Apakah yang dimaksud justru jumlah dokumen laporan harian?
 3. **Bangsit.**
    - Bentuk keluaran yang diharapkan: dashboard di aplikasi, PDF, atau slide paparan (PPTX)?
    - Berapa frekuensi penyusunannya, dan siapa yang menyetujui?
@@ -471,8 +473,19 @@ Asumsi yang dipakai di dokumen ini, dan pertanyaan yang perlu dijawab pengguna s
 8. **Referensi wilayah.**
    - Referensi kode wilayah kabupaten/distrik yang dipakai.
    - Sumber batas wilayah (GeoJSON) untuk peta sebaran. Datanya disimpan lokal, tidak diambil dari layanan pihak ketiga.
-9. **Pelacakan kelompok (rev 1.3).** Saat ini Mapping Pergerakan hanya melacak orang. Rekap laphar juga sering mencatat pergerakan **kelompok** (mis. "Pok …"). Perlukah kelompok/organisasi bisa dilacak juga, atau cukup dicatat lewat anggota-anggotanya?
+9. **Pelacakan kelompok (rev 1.3).** Saat ini Mapping Pergerakan hanya melacak orang. Rekap laporan harian juga sering mencatat pergerakan **kelompok** (mis. "Pok …"). Perlukah kelompok/organisasi bisa dilacak juga, atau cukup dicatat lewat anggota-anggotanya?
 10. **Data minimal orang baru (rev 1.3).** Form ringkas saat ini mewajibkan nama dan front. Alias, foto, tingkat ancaman, dan afiliasi bersifat opsional. Apakah ada field lain yang wajib diisi sejak awal?
+
+### 2.11 Dashboard, Foto Profil & Tooltip Grafik (rev 1.4)
+
+- **Dashboard ("/")**: ringkasan front aktif yang diambil dari query yang sama dengan halaman modulnya, sehingga angka selalu cocok:
+  - kartu per modul: node & relasi Peta Jaringan, waypoint & orang dilacak, profil & ancaman tinggi/kritis, laporan & antrean review, aksi gangguan 30 hari & korban, serta dokumen Bangsit;
+  - tren aksi 12 bulan vs tahun sebelumnya, postur ancaman (donat + profil teratas), aktor paling berpengaruh (skor pengaruh power map), aktivitas pergerakan 7 hari per orang, alur status laporan harian, KPI pelaporan (butir laporan harian), Bangsit terbaru, distribusi 3 sumber input, dan aktivitas terbaru lintas modul.
+  - Filter sumber input di sidebar berlaku seperti di Peta Jaringan & Mapping Pergerakan.
+- **Foto profil**: form profil dan "Orang Baru" (Mapping Pergerakan) punya input foto (unggah/seret-lepas, pratinjau, ganti, hapus).
+  - Berkas JPG/PNG/WebP ≤ 8 MB dipotong persegi dan diperkecil ke 480 px di browser, lalu disimpan ulang sebagai JPEG. Metadata EXIF/GPS ikut terbuang.
+  - Hasilnya disimpan di kolom `entity_profiles.photo_url` yang sudah ada, sebagai data URL tervalidasi (≤ 500 ribu karakter) di bawah RLS yang sama dengan profil.
+- **Tooltip grafik**: semua grafik (tren, batang bertumpuk, batang peringkat, sparkline, donat, proporsi, mini-graf relasi & jalur) menampilkan tooltip saat hover, ketuk di perangkat sentuh, atau fokus keyboard. Ringkasan aria-label tetap ada untuk pembaca layar.
 
 ---
 
@@ -555,7 +568,7 @@ Catatan rev 1.2:
 
 - **Detail kejadian Aksi Gangguan Keamanan** (pelaku, lokasi presisi, korban per kategori) default berklasifikasi `rahasia`.
 - **Agregat tanpa identitas** di Bangsit (jumlah per kabupaten/bulan) boleh diturunkan ke `terbatas`. Penurunan ini harus dilakukan oleh `commander` dan tercatat di audit log.
-- **Butir laphar** mengikuti klasifikasi yang dipilih petugas, minimal `terbatas`. Field "Sumber" dan "Tokoh YDM / Sasaran Antara" menyangkut identitas narasumber, jadi kolomnya dienkripsi dengan `pgcrypto` seperti kolom sensitif lainnya (§3.5).
+- **Butir laporan harian** mengikuti klasifikasi yang dipilih petugas, minimal `terbatas`. Field "Sumber" dan "Tokoh YDM / Sasaran Antara" menyangkut identitas narasumber, jadi kolomnya dienkripsi dengan `pgcrypto` seperti kolom sensitif lainnya (§3.5).
 
 ### 3.5 Encryption
 
@@ -1100,7 +1113,7 @@ RETURNS TRIGGER AS $$
 BEGIN
   NEW.team_cluster := get_user_team_cluster(auth.uid());
   IF NEW.team_cluster IS NULL AND TG_TABLE_NAME = 'laphar_items' THEN
-    RAISE EXCEPTION 'Akun tanpa klaster tim tidak dapat membuat butir laphar';
+    RAISE EXCEPTION 'Akun tanpa klaster tim tidak dapat membuat butir laporan harian';
   END IF;
   RETURN NEW;
 END;
@@ -1418,7 +1431,7 @@ CREATE INDEX idx_situation_briefs_period ON situation_briefs(period_end DESC, st
 - Editor: rich text sections per front, attachment dropzone
 - Status bar: Draft → Review → Approved → Distributed (stepper)
 - Action buttons: Save Draft, Submit for Review, Approve, Export PDF
-- **Tab "Butir Laphar" (rev 1.2).** Tabel bergaya spreadsheet yang mengikuti kolom rekap manual:
+- **Tab "Butir Laporan Harian" (rev 1.2).** Tabel bergaya spreadsheet yang mengikuti kolom rekap manual:
 
   | Kolom |
   | --- |
@@ -1512,7 +1525,7 @@ app/
 │   ├── profiling/
 │   │   └── [front]/page.tsx  # Anteseden/Profiling per front
 │   ├── reporting/
-│   │   └── [front]/page.tsx  # Pelaporan Harian per front (+ tab Butir Laphar, rev 1.2)
+│   │   └── [front]/page.tsx  # Pelaporan Harian per front (+ tab Butir Laporan Harian, rev 1.2)
 │   ├── security-incidents/
 │   │   └── [front]/page.tsx  # Panel 5 — Aksi Gangguan Keamanan (rev 1.2)
 │   ├── bangsit/
@@ -1524,7 +1537,7 @@ app/
 └── api/
     ├── intel/route.ts       # Intel CRUD
     ├── reports/route.ts     # Report operations
-    ├── laphar/route.ts      # Butir laphar CRUD, teruskan, impor (rev 1.2)
+    ├── laphar/route.ts      # Butir laporan harian CRUD, teruskan, impor (rev 1.2)
     ├── incidents/route.ts   # Aksi Gangguan Keamanan CRUD + agregat grafik (rev 1.2)
     ├── kpi/route.ts         # KPI pelaporan → kpi_laporan() (rev 1.2)
     ├── bangsit/route.ts     # Susun snapshot, narasi, alur status (rev 1.2)
@@ -1715,10 +1728,10 @@ Mulai dari Phase 1: setup project, buat Supabase schema lengkap (semua tabel, en
 
 1. **Klaster Tim.**
    - Tambah enum `team_cluster` (`timsus`, `penggalangan`, `bantek`) dan kolom `user_profiles.team_cluster`. Kolom ini wajib kecuali untuk `commander`/`super_admin`.
-   - Setiap laporan (laphar, daily_reports, security_incidents) mewarisi klaster pembuat lewat trigger, bukan dari input klien.
+   - Setiap laporan (laphar_items, daily_reports, security_incidents) mewarisi klaster pembuat lewat trigger, bukan dari input klien.
    - RLS: `field_operator`/`viewer` hanya membaca klasternya sendiri; `analyst` membaca lintas klaster; pimpinan membaca semua.
    - Filter klaster ada di semua panel.
-2. **Butir Laphar.**
+2. **Butir Laporan Harian.**
    - Tabel `laphar_items` dengan kolom: tanggal, petugas, sumber (pgcrypto), tokoh YDM / sasaran antara (pgcrypto), inti laporan, keterangan.
    - Klaster substansi multi-label (`laphar_substance`) dengan satu substansi utama. Nilainya: pergerakan, konsolidasi, pengadaan senamu, bahan makanan, pendanaan, aksi gangguan, provokasi media, lainnya (wajib keterangan).
    - Tabel UI bergaya spreadsheet, dengan aksi Teruskan (khusus pimpinan) dan impor Excel/CSV.
@@ -1871,7 +1884,7 @@ Mulai dari halaman login, layout dashboard dengan sidebar dan front tabs, kemudi
 **TAMBAHAN REVISI 1.2 (layar baru untuk Stitch):**
 
 - **Akun & laporan diklasterkan** menjadi Timsus, Penggalangan, dan Bantuan Teknologi. Tampilkan chip klaster pada profil user, filter klaster di setiap panel, dan kolom klaster di tabel laporan.
-- **Pelaporan Harian — tab "Butir Laphar".**
+- **Pelaporan Harian — tab "Butir Laporan Harian".**
   - Tabel bergaya spreadsheet dengan kolom: No, Tanggal, Petugas, Sumber, Tokoh YDM / Sasaran Antara, Klaster Substansi, Inti Laporan, Ket, Status/Diteruskan. Baris dikelompokkan per bulan.
   - Chip filter substansi: Pergerakan, Konsolidasi/Pertemuan, Pengadaan Senamu, Bahan Makanan, Pendanaan, Aksi Gangguan Keamanan, Provokasi di Media, Lainnya.
   - Kartu KPI "Jumlah Laporan" dan "Jumlah Laporan Diteruskan".

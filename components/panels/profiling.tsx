@@ -12,41 +12,25 @@ import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { EDGE_FX } from "@/lib/graph";
+import { EDGE_FX, NODE_STYLE } from "@/lib/graph";
 import { cn } from "@/lib/utils";
 import { apiDelete } from "@/lib/client-api";
 import { NEEDS_COMPLETION_TAG, THREAT_LEVELS, THREAT_META, type Classification, type Front, type ProfileDetailDto, type ThreatLevel, type WaypointDto } from "@/lib/domain";
 import { useProfile, useProfiles, useWaypoints } from "@/lib/queries";
+import { ChartFrame, useChartTooltip } from "@/components/charts/chart-tooltip";
+import { Icon } from "@/components/ui/icon";
+import { ProfileAvatar, THREAT_HEX } from "@/components/shared/profile-avatar";
+import { useRevealOnMobile } from "@/lib/hooks/use-reveal-on-mobile";
 
 const EDGE_LABEL = { affiliation: "Afiliasi", communication: "Komunikasi", financial: "Finansial", kinship: "Kekerabatan", command: "Komando" } as const;
 
-export const THREAT_HEX: Record<ThreatLevel, string> = { low: "#34d399", medium: "#fbbf24", high: "#fb923c", critical: "#f43f5e" };
-
-const initialsOf = (name: string) =>
-  name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
-
-/** Avatar inisial dengan cincin progres sesuai tingkat ancaman (warna + panjang busur). */
-function ThreatAvatar({ name, level, size = 44 }: { name: string; level: ThreatLevel; size?: number }) {
-  const hex = THREAT_HEX[level];
-  const r = size / 2 - 2.5, c = 2 * Math.PI * r;
-  return (
-    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hex} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${(THREAT_META[level].rank / 4) * c} ${c}`} style={{ filter: `drop-shadow(0 0 4px ${hex})` }} />
-      </svg>
-      <span className="flex items-center justify-center rounded-full bg-gradient-to-br from-slate-700 to-slate-900 font-display font-bold text-white" style={{ width: size - 9, height: size - 9, fontSize: size * 0.32 }}>
-        {initialsOf(name)}
-      </span>
-    </span>
-  );
-}
-
 /** Mini relationship graph: node pusat + koneksi langsung (SVG, tanpa dependensi). */
 function MiniGraph({ name, connections }: { name: string; connections: ProfileDetailDto["connections"] }) {
+  const tt = useChartTooltip();
   const list = connections.slice(0, 10);
   const cx = 150, cy = 110, r = 78;
   return (
+    <ChartFrame tt={tt}>
     <svg viewBox="0 0 300 220" role="img" aria-label={`Relasi langsung ${name}: ${connections.length} koneksi`} className="h-60 w-full rounded-xl border border-white/[0.07] bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.08),transparent_65%)]">
       <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(103,232,249,0.12)" strokeDasharray="2 4" />
       <circle cx={cx} cy={cy} r={r * 0.5} fill="none" stroke="rgba(103,232,249,0.08)" />
@@ -55,7 +39,8 @@ function MiniGraph({ name, connections }: { name: string; connections: ProfileDe
         const x = cx + Math.cos(a) * r * 1.4, y = cy + Math.sin(a) * r;
         const col = EDGE_FX[c.edgeType].color;
         return (
-          <g key={`${c.nodeId}-${i}`}>
+          <g key={`${c.nodeId}-${i}`} className="cursor-default" opacity={tt.activeKey !== null && tt.activeKey !== i ? 0.45 : 1} {...tt.bind({ title: c.label, rows: [{ label: "Relasi", value: EDGE_LABEL[c.edgeType], hex: col, dashed: c.edgeType === "communication" }, { label: "Arah", value: c.direction === "out" ? `${name.split(" ")[0]} → entitas` : `entitas → ${name.split(" ")[0]}` }, { label: "Tipe node", value: NODE_STYLE[c.nodeType].label }] }, i)}>
+            <circle cx={x} cy={y} r="16" fill="transparent" />
             <line x1={cx} y1={cy} x2={x} y2={y} stroke={col} strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray={c.edgeType === "communication" ? "4 3" : undefined} />
             <circle cx={x} cy={y} r="9" fill={col} fillOpacity="0.15" />
             <circle cx={x} cy={y} r="4.5" fill={col} />
@@ -67,6 +52,7 @@ function MiniGraph({ name, connections }: { name: string; connections: ProfileDe
       <circle cx={cx} cy={cy} r="9" fill="#67e8f9" />
       <text x={cx} y={cy + 32} textAnchor="middle" fontSize="10" fontWeight="600" fill="#e2e8f0">{name.length > 24 ? `${name.slice(0, 23)}…` : name}</text>
     </svg>
+    </ChartFrame>
   );
 }
 
@@ -75,6 +61,7 @@ const wpf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", h
 /** Rev 1.3 — riwayat pergerakan orang ini: plot jalur mini + titik terakhir + tautan ke Mapping Pergerakan. */
 function MovementHistory({ front, nodeId }: { front: Front; nodeId: string | null }) {
   const wp = useWaypoints(front);
+  const tt = useChartTooltip();
   const own: WaypointDto[] = (wp.data ?? []).filter((w) => nodeId && w.entityId === nodeId).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const W = 320, H = 150, pad = 14;
   const lngs = own.map((w) => w.longitude), lats = own.map((w) => w.latitude);
@@ -83,8 +70,8 @@ function MovementHistory({ front, nodeId }: { front: Front; nodeId: string | nul
   const px = (lng: number) => pad + ((lng - x0) / span) * (W - pad * 2) + ((span - (x1 - x0)) / span) * (W - pad * 2) / 2;
   const py = (lat: number) => H - pad - ((lat - y0) / span) * (H - pad * 2) - ((span - (y1 - y0)) / span) * (H - pad * 2) / 2;
   const action = nodeId ? (
-    <Link href={`/dashboard/movement/${front}?person=${nodeId}`} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-gutter-md py-1 font-label text-label-sm text-cyan-100 transition-colors hover:bg-cyan-400/20">
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">map</span> Buka di Mapping Pergerakan
+    <Link href={`/dashboard/movement/${front}?person=${nodeId}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-gutter-md py-1 font-label text-label-sm text-cyan-100 transition-colors hover:bg-cyan-400/20">
+      <Icon name="map" className="text-[16px]" /> Buka di Mapping Pergerakan
     </Link>
   ) : undefined;
 
@@ -95,20 +82,23 @@ function MovementHistory({ front, nodeId }: { front: Front; nodeId: string | nul
       ) : wp.isPending ? <Skeleton className="h-36" /> : own.length === 0 ? (
         <p className="text-body-sm text-dark-on-surface-variant">Belum ada titik pergerakan. Tambahkan dari Mapping Pergerakan.</p>
       ) : (
-        <div className="grid gap-gutter-lg md:grid-cols-[320px_1fr]">
+        <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-[320px_1fr]">
+          <ChartFrame tt={tt}>
           <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl border border-white/[0.06] bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.08),transparent_70%)]" role="img" aria-label={`Plot jalur ${own.length} titik dari ${wpf.format(new Date(own[0].timestamp))} sampai ${wpf.format(new Date(own[own.length - 1].timestamp))}`}>
             {[0.25, 0.5, 0.75].map((t) => <line key={t} x1={0} x2={W} y1={H * t} y2={H * t} stroke="rgba(255,255,255,0.04)" />)}
             <polyline points={own.map((w) => `${px(w.longitude)},${py(w.latitude)}`).join(" ")} fill="none" stroke="#22d3ee" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }} />
             {own.map((w, i) => {
               const last = i === own.length - 1;
               return (
-                <g key={w.id}>
-                  {last && <circle cx={px(w.longitude)} cy={py(w.latitude)} r={9} fill="none" stroke="#22d3ee" strokeWidth="2" />}
-                  <circle cx={px(w.longitude)} cy={py(w.latitude)} r={last ? 4.5 : 3} fill={i === 0 ? "#0a0f19" : "#67e8f9"} stroke="#22d3ee" strokeWidth="1.5"><title>{`${wpf.format(new Date(w.timestamp))}${w.description ? ` — ${w.description}` : ""}`}</title></circle>
+                <g key={w.id} {...tt.bind({ title: wpf.format(new Date(w.timestamp)), rows: [{ label: "Titik", value: `${i + 1} dari ${own.length}${last ? " · terakhir" : i === 0 ? " · awal" : ""}`, hex: "#22d3ee" }, { label: "Koordinat", value: `${w.latitude.toFixed(3)}, ${w.longitude.toFixed(3)}` }], note: w.description ?? undefined }, w.id)}>
+                  <circle cx={px(w.longitude)} cy={py(w.latitude)} r={10} fill="transparent" />
+                  {(last || tt.activeKey === w.id) && <circle cx={px(w.longitude)} cy={py(w.latitude)} r={9} fill="none" stroke="#22d3ee" strokeWidth="2" />}
+                  <circle cx={px(w.longitude)} cy={py(w.latitude)} r={last ? 4.5 : 3} fill={i === 0 ? "#0a0f19" : "#67e8f9"} stroke="#22d3ee" strokeWidth="1.5" />
                 </g>
               );
             })}
           </svg>
+          </ChartFrame>
           <ol className="flex flex-col gap-1">
             {[...own].reverse().slice(0, 5).map((w, i) => (
               <li key={w.id} className="flex items-start gap-gutter-sm rounded-lg px-gutter-sm py-1 text-body-sm hover:bg-white/[0.03]">
@@ -137,6 +127,11 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
   const list = useProfiles(front, q, threat);
   const activeId = selected ?? list.data?.[0]?.id ?? null;
   const detail = useProfile(activeId);
+  const { ref: detailRef, reveal, isDesktop } = useRevealOnMobile();
+  const pick = (id: string) => {
+    setSelected(id);
+    reveal();
+  };
 
   const del = useMutation({
     mutationFn: (id: string) => apiDelete(`/api/profiling/${id}`),
@@ -150,11 +145,11 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
   const counts = THREAT_LEVELS.map((t) => ({ t, n: list.data?.filter((x) => x.threatLevel === t).length ?? 0 }));
 
   return (
-    <div className="grid gap-gutter-lg lg:grid-cols-[340px_1fr]">
+    <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-[340px_1fr]">
       <section aria-label="Daftar profil" className="surface flex flex-col gap-gutter-md self-start p-gutter-md">
         <div className="flex flex-col gap-gutter-sm">
           <label className="relative flex items-center">
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 text-[18px] text-dark-on-surface-variant" aria-hidden="true">search</span>
+            <Icon name="search" className="pointer-events-none absolute left-3 text-[18px] text-dark-on-surface-variant" />
             <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Cari nama, alias, tag…" aria-label="Cari profil" className={cn(inputCls, "pl-9")} />
           </label>
           {/* Filter ancaman sebagai chip (sekaligus ringkasan jumlah). */}
@@ -172,7 +167,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
           </div>
           {canWrite && (
             <button type="button" onClick={() => setForm("new")} className={btnPrimary}>
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span> Profil Baru
+              <Icon name="person_add" className="text-[18px]" /> Profil Baru
             </button>
           )}
         </div>
@@ -189,10 +184,10 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
               const on = x.id === activeId;
               return (
                 <li key={x.id}>
-                  <button type="button" onClick={() => setSelected(x.id)} aria-current={on ? "true" : undefined}
+                  <button type="button" onClick={() => pick(x.id)} aria-current={on ? "true" : undefined}
                     className={cn("relative flex w-full items-center gap-gutter-md rounded-xl border px-gutter-sm py-gutter-sm text-left transition-all", on ? "border-cyan-300/30 bg-gradient-to-r from-cyan-400/[0.12] to-transparent" : "border-transparent hover:bg-white/[0.04]")}>
                     {on && <span className="absolute -left-1 top-1/2 h-8 w-1 -translate-y-1/2 rounded-full bg-dark-primary shadow-[0_0_10px_#22d3ee]" aria-hidden="true" />}
-                    <ThreatAvatar name={x.fullName} level={x.threatLevel} />
+                    <ProfileAvatar name={x.fullName} photo={x.photoUrl} level={x.threatLevel} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate font-label text-label-lg text-dark-on-surface">{x.fullName}</span>
                       <span className="truncate text-body-sm text-dark-on-surface-variant">{x.aliases.length > 0 ? `a.k.a. ${x.aliases.join(", ")}` : "Tanpa alias"}</span>
@@ -206,39 +201,39 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
         )}
       </section>
 
-      <section aria-label="Detail profil" aria-live="polite" className="surface hud overflow-hidden">
+      <section ref={detailRef} aria-label="Detail profil" aria-live="polite" className="surface hud min-w-0 scroll-mt-20 overflow-hidden">
         {!activeId ? (
           <EmptyState icon="badge" title="Pilih profil" description="Pilih entitas di kiri untuk membuka dossier." />
         ) : detail.isPending ? (
-          <div className="flex flex-col gap-gutter-md p-gutter-xl"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>
+          <div className="flex flex-col gap-gutter-md p-gutter-lg sm:p-gutter-xl"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>
         ) : detail.isError || !p ? (
           <EmptyState icon="error" title="Profil tidak dapat dimuat" />
         ) : (
           <div className="flex flex-col">
             {/* Hero dossier */}
-            <header className="relative flex flex-wrap items-start justify-between gap-gutter-lg border-b border-white/[0.06] p-gutter-xl" style={{ background: `radial-gradient(600px 200px at 0% 0%, ${THREAT_HEX[p.threatLevel]}1f, transparent 70%)` }}>
-              <div className="flex items-center gap-gutter-lg">
-                <ThreatAvatar name={p.fullName} level={p.threatLevel} size={76} />
+            <header className="relative flex flex-wrap items-start justify-between gap-gutter-lg border-b border-white/[0.06] p-gutter-lg sm:p-gutter-xl" style={{ background: `radial-gradient(600px 200px at 0% 0%, ${THREAT_HEX[p.threatLevel]}1f, transparent 70%)` }}>
+              <div className="flex min-w-0 items-start gap-gutter-md sm:items-center sm:gap-gutter-lg">
+                <ProfileAvatar name={p.fullName} photo={p.photoUrl} level={p.threatLevel} size={isDesktop ? 76 : 56} />
                 <div className="flex min-w-0 flex-col gap-gutter-sm">
                   <span className="eyebrow">Dossier Entitas · {p.id.slice(0, 8).toUpperCase()}</span>
-                  <h2 className="font-display text-[28px] font-semibold leading-8 text-dark-on-surface">{p.fullName}</h2>
+                  <h2 className="font-display text-[22px] font-semibold leading-7 text-dark-on-surface sm:text-[28px] sm:leading-8">{p.fullName}</h2>
                   {p.aliases.length > 0 && <p className="text-body-sm text-dark-on-surface-variant">a.k.a. <span className="text-dark-on-surface">{p.aliases.join(" · ")}</span></p>}
                   <div className="flex flex-wrap items-center gap-gutter-sm">
                     <ThreatLevelBadge level={p.threatLevel} />
                     <ClassificationBadge level={p.classification} />
                     {p.tags.includes(NEEDS_COMPLETION_TAG) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/10 px-2.5 py-0.5 font-label text-label-sm text-amber-200">
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">edit_note</span>Profil perlu dilengkapi
+                        <Icon name="edit_note" className="text-[14px]" />Profil perlu dilengkapi
                       </span>
                     )}
-                    {p.tags.filter((t) => t !== NEEDS_COMPLETION_TAG).map((t) => <span key={t} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-dark-on-surface-variant">#{t}</span>)}
+                    {p.tags.filter((t) => t !== NEEDS_COMPLETION_TAG).map((t) => <span key={t} className="inline-flex h-[18px] items-center rounded-full border border-white/10 bg-white/[0.03] px-1.5 font-mono text-[10px] leading-none text-dark-on-surface-variant">#{t}</span>)}
                   </div>
                 </div>
               </div>
               {canWrite && (
-                <div className="flex gap-gutter-sm">
-                  <button type="button" onClick={() => setForm("edit")} className={btnSecondary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>Ubah</button>
-                  <button type="button" disabled={del.isPending} onClick={() => { if (confirm(`Hapus profil ${p.fullName}?`)) del.mutate(p.id); }} className={btnDanger}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>Hapus</button>
+                <div className="flex w-full gap-gutter-sm sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+                  <button type="button" onClick={() => setForm("edit")} className={btnSecondary}><Icon name="edit" className="text-[18px]" />Ubah</button>
+                  <button type="button" disabled={del.isPending} onClick={() => { if (confirm(`Hapus profil ${p.fullName}?`)) del.mutate(p.id); }} className={btnDanger}><Icon name="delete" className="text-[18px]" />Hapus</button>
                 </div>
               )}
             </header>
@@ -249,8 +244,8 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                 { l: "Titik Pergerakan", v: p.waypointCount, icon: "my_location" },
                 { l: "Afiliasi", v: p.affiliations.length, icon: "groups" },
               ].map((s) => (
-                <div key={s.l} className="flex items-center gap-gutter-md px-gutter-xl py-gutter-md">
-                  <span className="material-symbols-outlined text-[22px] text-dark-primary" aria-hidden="true">{s.icon}</span>
+                <div key={s.l} className="flex flex-col items-start gap-gutter-xs px-gutter-md py-gutter-md sm:flex-row sm:items-center sm:gap-gutter-md sm:px-gutter-xl">
+                  <Icon name={s.icon} className="text-[20px] text-dark-primary sm:text-[22px]" />
                   <span className="flex flex-col">
                     <span className="font-display text-[22px] font-semibold tabular-nums text-dark-on-surface">{s.v}</span>
                     <span className="eyebrow !text-[9.5px]">{s.l}</span>
@@ -259,7 +254,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
               ))}
             </div>
 
-            <div className="flex flex-col gap-gutter-xl p-gutter-xl">
+            <div className="flex flex-col gap-gutter-lg p-gutter-lg sm:gap-gutter-xl sm:p-gutter-xl">
               {del.isError && <p role="alert" className="text-body-sm text-red-300">{del.error.message}</p>}
               <div className="flex flex-col gap-gutter-sm">
                 <h3 className="eyebrow">Ringkasan</h3>
@@ -267,7 +262,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
               </div>
               {p.tags.includes(NEEDS_COMPLETION_TAG) && (
                 <p className="flex flex-wrap items-center gap-gutter-sm rounded-xl border border-amber-300/20 bg-amber-400/[0.06] p-gutter-md text-body-sm text-amber-100/90">
-                  <span className="material-symbols-outlined text-[18px] text-amber-300" aria-hidden="true">info</span>
+                  <Icon name="info" className="text-[18px] text-amber-300" />
                   Profil ringkas ini dibuat dari Mapping Pergerakan. Lengkapi biodata, afiliasi, dan timeline lalu hapus tag “{NEEDS_COMPLETION_TAG}”.
                   {canWrite && <button type="button" onClick={() => setForm("edit")} className="ml-auto font-label text-label-sm text-amber-200 underline underline-offset-2">Lengkapi sekarang</button>}
                 </p>

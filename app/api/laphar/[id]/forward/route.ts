@@ -4,7 +4,7 @@ import { badRequest, previewWriteBlock } from "@/lib/auth/api";
 import { notMigrated, readJson, secured } from "@/lib/api";
 import { lapharForward } from "@/lib/validation";
 
-/** Teruskan butir laphar ke pimpinan/satuan atas (dasar KPI "diteruskan", dokumen §2.9). */
+/** Teruskan butir laporan harian ke pimpinan/satuan atas (dasar KPI "diteruskan", dokumen §2.9). */
 export function POST(request: NextRequest, ctx: RouteContext<"/api/laphar/[id]/forward">) {
   return secured({}, async () => {
     const { id } = await ctx.params;

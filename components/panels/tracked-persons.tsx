@@ -7,13 +7,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { btnPrimary, btnSecondary, btnTool, Field, FormError, inputCls, SourceTagFields, str } from "@/components/forms/fields";
+import { btnPrimary, btnSecondary, btnTool, Field, FormError, inputCls, SourceTagFields, str, FormActions } from "@/components/forms/fields";
+import { PhotoField } from "@/components/forms/photo-field";
 import { ThreatLevelBadge } from "@/components/shared/badges";
+import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiPost } from "@/lib/client-api";
 import { NEEDS_COMPLETION_TAG, THREAT_LEVELS, type Classification, type Front, type ProfileDto, type ThreatLevel, type WaypointDto } from "@/lib/domain";
 import { similarNames } from "@/lib/fuzzy";
-import { cn } from "@/lib/utils";
+import { cn, relTime } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
 
 const THREAT_LABEL: Record<ThreatLevel, string> = { low: "Rendah", medium: "Sedang", high: "Tinggi", critical: "Kritis" };
 
@@ -25,13 +28,6 @@ export interface PersonEntry {
   label: string;
   profile: ProfileDto | null;
   color: string;
-}
-
-/** Waktu relatif ringkas untuk kolom sempit: "baru saja", "9 jam lalu", "3 hari lalu". */
-function relTime(iso: string, now: number) {
-  const h = Math.max(0, Math.round((now - Date.parse(iso)) / 3_600_000));
-  if (h < 1) return "baru saja";
-  return h < 24 ? `${h} jam lalu` : `${Math.round(h / 24)} hari lalu`;
 }
 
 export function TrackedPersonsPanel({
@@ -62,22 +58,22 @@ export function TrackedPersonsPanel({
   onCreate: () => void;
 }) {
   return (
-    <aside aria-label="Orang dilacak" className="surface flex max-h-[calc(100vh-220px)] min-h-[320px] flex-col self-start">
+    <aside aria-label="Orang dilacak" className="surface flex min-w-0 flex-col self-start xl:max-h-[calc(100vh-220px)] xl:min-h-[320px]">
       <header className="flex flex-col gap-gutter-sm border-b border-white/[0.06] p-gutter-md">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-gutter-xs font-display text-[15px] font-semibold text-dark-on-surface">
-            <span className="material-symbols-outlined text-[19px] text-dark-primary" aria-hidden="true">person_pin_circle</span>
+            <Icon name="person_pin_circle" className="text-[19px] text-dark-primary" />
             Orang Dilacak
           </h2>
           <span className="font-mono text-mono-sm text-dark-on-surface-variant">{persons.length}</span>
         </div>
         <div className="grid grid-cols-2 gap-gutter-xs">
           <button type="button" onClick={onPick} className={cn(btnTool, "justify-center px-gutter-sm text-[12px]")}>
-            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">badge</span> Dari Profiling
+            <Icon name="badge" className="text-[17px]" /> Dari Profiling
           </button>
           {canWrite && (
             <button type="button" onClick={onCreate} className={cn(btnTool, "justify-center px-gutter-sm text-[12px]")}>
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">person_add</span> Orang Baru
+              <Icon name="person_add" className="text-[17px]" /> Orang Baru
             </button>
           )}
         </div>
@@ -100,7 +96,11 @@ export function TrackedPersonsPanel({
                   style={isFocus ? { borderColor: `${p.color}66` } : undefined}
                 >
                   <button type="button" onClick={() => onFocus(isFocus ? null : p.nodeId)} aria-pressed={isFocus} className="flex min-w-0 flex-1 items-start gap-gutter-sm text-left">
-                    <span className="mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full" style={{ background: p.color, boxShadow: `0 0 10px ${p.color}aa` }} aria-hidden="true" />
+                    {p.profile?.photoUrl ? (
+                      <ProfileAvatar name={p.label} photo={p.profile.photoUrl} ring={p.color} size={30} className="-my-0.5" />
+                    ) : (
+                      <span className="mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full" style={{ background: p.color, boxShadow: `0 0 10px ${p.color}aa` }} aria-hidden="true" />
+                    )}
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-body-md font-medium text-dark-on-surface">{p.label}</span>
                       <span className="flex flex-wrap items-center gap-1 font-mono text-[10.5px] text-dark-on-surface-variant">
@@ -110,22 +110,22 @@ export function TrackedPersonsPanel({
                       </span>
                       {stub && (
                         <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/10 px-1.5 py-px text-[10.5px] text-amber-200">
-                          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">edit_note</span> Profil perlu dilengkapi
+                          <Icon name="edit_note" className="text-[12px]" /> Profil perlu dilengkapi
                         </span>
                       )}
                     </span>
                   </button>
                   <span className="flex shrink-0 items-center gap-0.5">
                     <button type="button" onClick={() => onToggleHidden(p.nodeId)} aria-pressed={!isHidden} aria-label={`${isHidden ? "Tampilkan" : "Sembunyikan"} jalur ${p.label}`} title={isHidden ? "Tampilkan" : "Sembunyikan"} className="rounded-md p-1 text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface">
-                      <span className="material-symbols-outlined text-[17px]" aria-hidden="true">{isHidden ? "visibility_off" : "visibility"}</span>
+                      <Icon name={isHidden ? "visibility_off" : "visibility"} className="text-[17px]" />
                     </button>
                     {p.profile && (
                       <Link href={`/dashboard/profiling/${front}?id=${p.profile.id}`} aria-label={`Buka profil ${p.label}`} title="Buka profil" className="rounded-md p-1 text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface">
-                        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">badge</span>
+                        <Icon name="badge" className="text-[17px]" />
                       </Link>
                     )}
                     <button type="button" onClick={() => onUntrack(p.nodeId)} aria-label={`Berhenti melacak ${p.label}`} title="Berhenti melacak" className="rounded-md p-1 text-dark-on-surface-variant hover:bg-red-500/10 hover:text-red-200">
-                      <span className="material-symbols-outlined text-[17px]" aria-hidden="true">close</span>
+                      <Icon name="close" className="text-[17px]" />
                     </button>
                   </span>
                 </div>
@@ -171,10 +171,10 @@ export function PickFromProfiling({ candidates, onDone }: { candidates: PersonEn
           })}
         </ul>
       )}
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={() => onDone([])} className={btnSecondary}>Batal</button>
         <button type="button" disabled={!sel.length} onClick={() => onDone(sel)} className={btnPrimary}>Lacak {sel.length ? `${sel.length} orang` : ""}</button>
-      </div>
+      </FormActions>
     </div>
   );
 }
@@ -185,6 +185,7 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [ack, setAck] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
   const similar = similarNames(name, existing.map((e) => ({ ...e, fullName: e.label, aliases: e.profile?.aliases ?? [] })), 0.55);
   const m = useMutation({
     mutationFn: (body: unknown) => apiPost<{ nodeId: string; profileId: string }>("/api/movement/persons", body),
@@ -212,6 +213,7 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
           classification: str(f, "classification"),
           reliability: str(f, "reliability"),
           infoQuality: str(f, "infoQuality"),
+          ...(photo ? { photoUrl: photo } : {}),
         });
       }}
     >
@@ -223,7 +225,7 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
       </Field>
       {similar.length > 0 && (
         <section aria-live="polite" className="flex flex-col gap-gutter-xs rounded-xl border border-white/10 bg-black/25 p-gutter-md">
-          <h3 className="flex items-center gap-1 text-body-sm font-medium text-amber-200"><span className="material-symbols-outlined text-[17px]" aria-hidden="true">warning</span>Mungkin orang yang sama:</h3>
+          <h3 className="flex items-center gap-1 text-body-sm font-medium text-amber-200"><Icon name="warning" className="text-[17px]" />Mungkin orang yang sama:</h3>
           <ul className="flex flex-col gap-1">
             {similar.map(({ item, score }) => (
               <li key={item.nodeId} className="flex items-center justify-between gap-gutter-sm rounded-lg bg-white/[0.03] px-gutter-sm py-1.5">
@@ -248,12 +250,13 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
           </select>
         </Field>
       </div>
+      <PhotoField value={photo} onChange={setPhoto} label="Foto (opsional)" />
       <SourceTagFields clearance={clearance} />
       <FormError message={err} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onCancel} className={btnSecondary}>Batal</button>
-        <button type="submit" disabled={m.isPending} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span> Buat & Lacak</button>
-      </div>
+        <button type="submit" disabled={m.isPending} className={btnPrimary}><Icon name="person_add" className="text-[18px]" /> Buat & Lacak</button>
+      </FormActions>
     </form>
   );
 }

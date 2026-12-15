@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiPost } from "@/lib/client-api";
 import type { Classification, Front } from "@/lib/domain";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls, numOrUndef, SourceTagFields, str } from "./fields";
+import { btnPrimary, btnSecondary, Field, FormActions, FormError, inputCls, numOrUndef, SourceTagFields, str } from "./fields";
 
 /** Nilai default untuk <input type="datetime-local"> (zona waktu lokal browser). */
 function nowLocal(): string {
@@ -78,12 +78,12 @@ export function WaypointForm({
       <Field label="Waktu Kejadian"><input name="timestamp" type="datetime-local" required defaultValue={nowLocal()} className={`${inputCls} font-mono`} /></Field>
       <Field label="Deskripsi"><textarea name="description" rows={2} maxLength={2000} className={inputCls} /></Field>
       <Field label="Tautan Bukti (http/https)"><input name="evidenceUrl" type="url" maxLength={2000} className={inputCls} placeholder="https://…" /></Field>
-      <SourceTagFields clearance={clearance} defaultSource="surveilans_udara" />
+      <SourceTagFields clearance={clearance} defaultSource="bantuan_teknologi" />
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Menyimpan…" : "Tambah Waypoint"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }

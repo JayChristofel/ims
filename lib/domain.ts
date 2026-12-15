@@ -6,14 +6,8 @@ export type Front = (typeof FRONTS)[number];
 export const PANELS = ["network-map", "movement", "profiling", "reporting", "security-incidents"] as const;
 export type Panel = (typeof PANELS)[number];
 
-export const SOURCES = [
-  "tim_khusus",
-  "men_on_street",
-  "osint",
-  "surveilans_udara",
-  "koordinasi",
-  "sigint",
-] as const;
+/** 3 sumber input (selaras dengan 3 klaster tim: Timsus, Penggalangan, Bantuan Teknologi). */
+export const SOURCES = ["tim_khusus", "galangan", "bantuan_teknologi"] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const CLASSIFICATIONS = ["biasa", "terbatas", "rahasia", "sangat_rahasia"] as const;
@@ -64,22 +58,16 @@ export const PANEL_META: Record<Panel, { label: string; short: string; icon: str
 };
 
 export const SOURCE_META: Record<Source, { label: string; kind: string }> = {
-  tim_khusus: { label: "Tim Khusus (HUMINT)", kind: "Debrief" },
-  men_on_street: { label: "Men on the Street", kind: "Lapangan" },
-  osint: { label: "OSINT", kind: "Media/Web" },
-  surveilans_udara: { label: "Surveilans Udara", kind: "Aerial" },
-  koordinasi: { label: "Koordinasi", kind: "Rapat Unit" },
-  sigint: { label: "SIGINT", kind: "Intercept" },
+  tim_khusus: { label: "Tim Khusus", kind: "HUMINT · Debrief" },
+  galangan: { label: "Galangan", kind: "Penggalangan · Jaring Lapangan" },
+  bantuan_teknologi: { label: "Bantuan Teknologi", kind: "SIGINT · OSINT · Udara" },
 };
 
-/** Warna identitas 6 sumber input. */
+/** Warna identitas 3 sumber input. */
 export const SOURCE_COLOR: Record<Source, string> = {
   tim_khusus: "#22d3ee",
-  men_on_street: "#a78bfa",
-  osint: "#34d399",
-  surveilans_udara: "#60a5fa",
-  koordinasi: "#fbbf24",
-  sigint: "#f472b6",
+  galangan: "#a78bfa",
+  bantuan_teknologi: "#34d399",
 };
 
 export const CLASSIFICATION_META: Record<Classification, { label: string; level: number }> = {
@@ -218,6 +206,8 @@ export interface ProfileDto {
   fullName: string;
   aliases: string[];
   bio: string | null;
+  /** Foto profil (data URL hasil unggah) atau null. */
+  photoUrl: string | null;
   threatLevel: ThreatLevel;
   affiliations: ProfileAffiliation[];
   timeline: ProfileTimelineItem[];
@@ -314,7 +304,7 @@ export interface AttachmentDto {
   createdAt: string;
 }
 
-/* ───────── Revisi 1.2: klaster tim, laphar, KPI, Aksi Gangguan Keamanan, Bangsit ───────── */
+/* ───────── Revisi 1.2: klaster tim, laporan harian, KPI, Aksi Gangguan Keamanan, Bangsit ───────── */
 export const TEAM_CLUSTERS = ["timsus", "penggalangan", "bantek"] as const;
 export type TeamCluster = (typeof TEAM_CLUSTERS)[number];
 export const isTeamCluster = (v: string): v is TeamCluster => (TEAM_CLUSTERS as readonly string[]).includes(v);
@@ -324,6 +314,9 @@ export const TEAM_CLUSTER_META: Record<TeamCluster, { label: string; short: stri
   penggalangan: { label: "Penggalangan", short: "GALANG", icon: "handshake", hex: "#a78bfa" },
   bantek: { label: "Bantuan Teknologi", short: "BANTEK", icon: "memory", hex: "#34d399" },
 };
+
+/** Sumber input bawaan untuk tiap klaster tim (Timsus → Tim Khusus, Penggalangan → Galangan, Bantek → Bantuan Teknologi). */
+export const CLUSTER_SOURCE: Record<TeamCluster, Source> = { timsus: "tim_khusus", penggalangan: "galangan", bantek: "bantuan_teknologi" };
 
 export const LAPHAR_SUBSTANCES = [
   "pergerakan",
@@ -356,7 +349,7 @@ export const LAPHAR_STATUS_META: Record<LapharStatus, { label: string; icon: str
   forwarded: { label: "Diteruskan", icon: "forward_to_inbox" },
 };
 
-/** Butir laporan harian (satu baris rekap laphar). */
+/** Butir laporan harian (satu baris rekap laporan harian). */
 export interface LapharItemDto {
   id: string;
   reportDate: string;

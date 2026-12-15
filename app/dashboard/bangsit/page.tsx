@@ -20,7 +20,7 @@ export default async function BangsitPage() {
         icon="dashboard_customize"
         eyebrow="Produk Intelijen · Bangun Situasi"
         title="Bangsit"
-        description="Paparan situasi berkala yang disusun otomatis dari KPI pelaporan, Aksi Gangguan Keamanan, klaster substansi laphar, aktor jaringan, dan pergerakan — dilengkapi narasi analis dan siap dicetak ke PDF."
+        description="Paparan situasi berkala yang disusun otomatis dari KPI pelaporan, Aksi Gangguan Keamanan, klaster substansi laporan harian, aktor jaringan, dan pergerakan — dilengkapi narasi analis dan siap dicetak ke PDF."
       />
       <BangsitBoard userName={user.fullName} canEdit={canEdit} canApprove={canApprove} />
     </>

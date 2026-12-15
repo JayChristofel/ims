@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiPatch, apiPost } from "@/lib/client-api";
 import { CLASSIFICATIONS, CLASSIFICATION_META, THREAT_LEVELS, THREAT_META, clearanceNum, type Classification, type Front, type ProfileDto } from "@/lib/domain";
-import { btnPrimary, btnSecondary, Field, FormError, inputCls, str } from "./fields";
+import { btnPrimary, btnSecondary, Field, FormActions, FormError, inputCls, str } from "./fields";
+import { PhotoField } from "./photo-field";
 
 const lines = (s: string | undefined) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 const csv = (s: string | undefined) => (s ?? "").split(",").map((l) => l.trim()).filter(Boolean);
@@ -12,6 +13,8 @@ const csv = (s: string | undefined) => (s ?? "").split(",").map((l) => l.trim())
 export function ProfileForm({ front, clearance, profile, onDone }: { front: Front; clearance: Classification; profile?: ProfileDto; onDone: (id?: string) => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(profile?.photoUrl ?? null);
+  const photoChanged = photo !== (profile?.photoUrl ?? null);
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
 
   const m = useMutation({
@@ -33,6 +36,8 @@ export function ProfileForm({ front, clearance, profile, onDone }: { front: Fron
           const [date, ...rest] = l.split("|");
           return { date: date.trim(), text: rest.join("|").trim() };
         }),
+        // Foto hanya dikirim bila berubah (null = hapus).
+        ...(photoChanged ? { photoUrl: photo } : {}),
       };
       if (profile) {
         await apiPatch(`/api/profiling/${profile.id}`, body);
@@ -50,13 +55,14 @@ export function ProfileForm({ front, clearance, profile, onDone }: { front: Fron
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); setError(null); m.mutate(new FormData(e.currentTarget)); }} className="flex flex-col gap-gutter-md">
+      <PhotoField value={photo} onChange={setPhoto} />
       <Field label="Nama Lengkap">
         <input name="fullName" required maxLength={160} defaultValue={profile?.fullName} autoFocus className={inputCls} />
       </Field>
       <Field label="Alias" hint="Pisahkan dengan koma.">
         <input name="aliases" defaultValue={profile?.aliases.join(", ")} className={inputCls} />
       </Field>
-      <div className="grid grid-cols-2 gap-gutter-md">
+      <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
         <Field label="Tingkat Ancaman">
           <select name="threatLevel" defaultValue={profile?.threatLevel ?? "low"} className={inputCls}>
             {THREAT_LEVELS.map((t) => <option key={t} value={t}>{THREAT_META[t].label}</option>)}
@@ -81,10 +87,10 @@ export function ProfileForm({ front, clearance, profile, onDone }: { front: Fron
         <input name="tags" defaultValue={profile?.tags.join(", ")} className={inputCls} />
       </Field>
       <FormError message={error} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={() => onDone()} className={btnSecondary}>Batal</button>
         <button type="submit" disabled={m.isPending} className={btnPrimary}>{m.isPending ? "Menyimpan…" : profile ? "Simpan Perubahan" : "Buat Profil"}</button>
-      </div>
+      </FormActions>
     </form>
   );
 }

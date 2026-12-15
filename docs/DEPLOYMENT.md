@@ -36,7 +36,7 @@ Taruh di belakang reverse proxy ber-TLS (HSTS sudah dikirim aplikasi). Rate limi
 - **Header/CSP**: periksa `next.config.ts` (CSP, HSTS, frame, nosniff, Referrer-Policy).
 - **Mode UI-only**: pastikan `LENSA_BACKEND=1` terset di produksi; tanpa itu aplikasi terbuka tanpa login (data fiktif).
 - **Klaster tim (rev 1.2)**:
-  - `field_operator`/`viewer` klaster Timsus tidak boleh membaca butir laphar milik Penggalangan/Bantek, baik lewat API maupun PostgREST.
+  - `field_operator`/`viewer` klaster Timsus tidak boleh membaca butir laporan harian milik Penggalangan/Bantek, baik lewat API maupun PostgREST.
   - Kirim `team_cluster` palsu saat INSERT; trigger harus menimpanya dengan klaster pembuat.
   - Coba `UPDATE ... SET team_cluster` atau `forwarded_at` sebagai non-pimpinan; harus ditolak.
 - **KPI (rev 1.2)**: `kpi_laporan()` yang dipanggil user berklaster terbatas hanya boleh menghitung baris yang boleh ia baca, karena fungsinya SECURITY INVOKER.
@@ -54,7 +54,7 @@ Skenario per peran: viewer (hanya baca), field_operator (input + sumber), analys
 
 Tambahan rev 1.2. Ulangi skenario di atas untuk tiap klaster tim (Timsus, Penggalangan, Bantuan Teknologi). Kriteria penerimaan:
 
-- **Butir laphar:**
+- **Butir laporan harian:**
   - Tidak bisa disimpan tanpa klaster substansi.
   - Pilihan "Lainnya" wajib disertai keterangan.
   - Impor rekap Excel lama menghasilkan jumlah baris yang sama dengan file sumber.
@@ -62,7 +62,7 @@ Tambahan rev 1.2. Ulangi skenario di atas untuk tiap klaster tim (Timsus, Pengga
 - **Aksi Gangguan Keamanan:**
   - Kejadian contoh tampil di peta sesuai koordinat.
   - Total korban per kategori di grafik sama dengan jumlah di tabel.
-  - Butir laphar yang dipromosikan tidak terhitung dua kali.
+  - Butir laporan harian yang dipromosikan tidak terhitung dua kali.
 - **Bangsit:**
   - Bisa disusun, diberi narasi, di-review, di-approve, dan diekspor.
   - Angka di PDF tetap sama walau data berubah setelah Bangsit disusun (snapshot).

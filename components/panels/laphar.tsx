@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Butir Laphar (rev 1.2): rekap laporan harian berklaster substansi & klaster tim, KPI jumlah/diteruskan,
+ * Butir Laporan Harian (rev 1.2): rekap laporan harian berklaster substansi & klaster tim, KPI jumlah/diteruskan,
  * penerusan ke pimpinan, dan impor rekap manual (CSV). Menggantikan rekap Excel manual (dokumen §2.8).
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { KpiCard } from "@/components/charts/charts";
-import { btnPrimary, btnSecondary, btnTool, Field, FormError, inputCls, SourceTagFields, str } from "@/components/forms/fields";
+import { ChartFrame, KpiCard, useChartTooltip } from "@/components/charts/charts";
+import { btnPrimary, btnSecondary, Field, FormError, inputCls, SourceTagFields, str, FormActions } from "@/components/forms/fields";
 import { ClassificationBadge, LapharStatusChip, SourceBadge, SubstanceChip, TeamClusterBadge } from "@/components/shared/badges";
 import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiPost } from "@/lib/client-api";
 import { parseCsv } from "@/lib/csv";
 import {
+  CLUSTER_SOURCE,
   LAPHAR_STATUSES,
   LAPHAR_STATUS_META,
   LAPHAR_SUBSTANCES,
@@ -32,6 +33,8 @@ import { guessMapping, IMPORT_FIELDS, mapSubstance, parseDateId, type ImportFiel
 import { addDays, dailySeries, kpiRows, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
 import { useLaphar } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { Button, SegmentedControl, ToolbarActions } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 
 const nf = new Intl.NumberFormat("id-ID");
 const PERIODS = [7, 30, 90] as const;
@@ -53,6 +56,7 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
   const counts = substanceCounts(inPeriod);
   const sorted = [...LAPHAR_SUBSTANCES].sort((a, b) => counts[b] - counts[a]);
   const total = Math.max(1, inPeriod.length);
+  const tt = useChartTooltip();
 
   return (
     <section aria-label="KPI pelaporan" className="flex flex-col gap-gutter-md">
@@ -60,20 +64,14 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
         <p className="text-body-sm text-dark-on-surface-variant">
           Periode <span className="font-mono text-dark-on-surface">{p.from} – {p.to}</span> (WIT) · dibandingkan {p.prevFrom} – {p.prevTo}
         </p>
-        <div role="group" aria-label="Periode KPI" className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1">
-          {PERIODS.map((d) => (
-            <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("rounded-md px-gutter-md py-1 font-label text-label-sm transition-colors", days === d ? "bg-cyan-400/15 text-cyan-100" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>
-              {d} hari
-            </button>
-          ))}
-        </div>
+        <SegmentedControl label="Periode KPI" value={days} onChange={setDays} options={PERIODS.map((d) => ({ value: d, label: `${d} hari` }))} />
       </div>
 
-      <div className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard title="Jumlah Laporan" icon="summarize" hex="#22d3ee" value={cur.total} delta={pctDelta(cur.total, prev.total)} spark={series.map((s) => s.total)} />
-        <KpiCard title="Laporan Diteruskan" icon="forward_to_inbox" hex="#34d399" value={cur.forwarded} delta={pctDelta(cur.forwarded, prev.forwarded)} spark={series.map((s) => s.forwarded)} />
-        <KpiCard title="Rasio Diteruskan" icon="percent" hex="#a78bfa" value={cur.ratio === null ? null : nf.format(cur.ratio)} suffix="%" note={prev.ratio === null ? undefined : `periode lalu ${nf.format(prev.ratio)}%`} />
-        <article className="surface flex flex-col gap-gutter-sm p-gutter-lg">
+      <div className="grid grid-cols-2 gap-gutter-md xl:grid-cols-4">
+        <KpiCard title="Jumlah Laporan" icon="summarize" hex="#22d3ee" value={cur.total} delta={pctDelta(cur.total, prev.total)} spark={series.map((s) => s.total)} sparkLabels={series.map((s) => dayLabel(s.date))} />
+        <KpiCard title="Laporan Diteruskan" icon="forward_to_inbox" hex="#34d399" value={cur.forwarded} delta={pctDelta(cur.forwarded, prev.forwarded)} spark={series.map((s) => s.forwarded)} sparkLabels={series.map((s) => dayLabel(s.date))} />
+        <KpiCard className="col-span-2 sm:col-span-1" title="Rasio Diteruskan" icon="percent" hex="#a78bfa" value={cur.ratio === null ? null : nf.format(cur.ratio)} suffix="%" note={prev.ratio === null ? undefined : `periode lalu ${nf.format(prev.ratio)}%`} />
+        <article className="surface col-span-2 flex min-w-0 flex-col gap-gutter-sm p-gutter-lg sm:col-span-1">
           <h3 className="eyebrow">Per Klaster Tim</h3>
           <table className="w-full text-body-sm">
             <thead className="sr-only"><tr><th>Klaster</th><th>Laporan</th><th>Diteruskan</th></tr></thead>
@@ -97,9 +95,18 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
           <h3 className="eyebrow">Sebaran Klaster Substansi (substansi utama)</h3>
           <span className="font-mono text-mono-sm text-dark-on-surface-variant">{nf.format(inPeriod.length)} butir</span>
         </header>
-        <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]" role="img" aria-label={sorted.map((s) => `${SUBSTANCE_META[s].label} ${counts[s]}`).join(", ")}>
-          {sorted.map((s) => counts[s] > 0 && <span key={s} style={{ width: `${(counts[s] / total) * 100}%`, background: SUBSTANCE_META[s].hex }} title={`${SUBSTANCE_META[s].label}: ${counts[s]}`} />)}
-        </div>
+        <ChartFrame tt={tt}>
+          <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]" role="img" aria-label={sorted.map((s) => `${SUBSTANCE_META[s].label} ${counts[s]}`).join(", ")}>
+            {sorted.map((s) => counts[s] > 0 && (
+              <span
+                key={s}
+                className={cn("transition-opacity", tt.activeKey !== null && tt.activeKey !== s && "opacity-40")}
+                style={{ width: `${(counts[s] / total) * 100}%`, background: SUBSTANCE_META[s].hex }}
+                {...tt.bind({ title: SUBSTANCE_META[s].label, rows: [{ label: "Butir laphar", value: nf.format(counts[s]), hex: SUBSTANCE_META[s].hex, strong: true }, { label: "Porsi", value: `${Math.round((counts[s] / total) * 100)}%` }] }, s)}
+              />
+            ))}
+          </div>
+        </ChartFrame>
         <ul className="grid grid-cols-2 gap-x-gutter-lg gap-y-1 sm:grid-cols-4">
           {sorted.map((s) => (
             <li key={s} className="flex items-center justify-between gap-gutter-sm text-body-sm">
@@ -116,7 +123,7 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
   );
 }
 
-/* ───────── Form butir laphar ───────── */
+/* ───────── Form butir laporan harian ───────── */
 
 function SubstancePicker({ value, primary, onChange }: { value: LapharSubstance[]; primary: LapharSubstance | null; onChange: (v: LapharSubstance[], p: LapharSubstance | null) => void }) {
   const toggle = (s: LapharSubstance) => {
@@ -134,7 +141,7 @@ function SubstancePicker({ value, primary, onChange }: { value: LapharSubstance[
           return (
             <span key={s} className={cn("inline-flex items-center overflow-hidden rounded-full border transition-colors", on ? "" : "border-white/10 bg-white/[0.03]")} style={on ? { borderColor: `${m.hex}88`, background: `${m.hex}1c` } : undefined}>
               <button type="button" aria-pressed={on} onClick={() => toggle(s)} className="flex items-center gap-1 py-1 pl-2.5 pr-2 text-body-sm" style={{ color: on ? m.hex : undefined }}>
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{m.icon}</span>
+                <Icon name={m.icon} className="text-[15px]" />
                 {m.label}
               </button>
               {on && (
@@ -208,14 +215,14 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
       {subs.includes("lainnya") && <Field label="Keterangan substansi Lainnya"><input name="substanceNote" required maxLength={500} className={inputCls} /></Field>}
       <Field label="Inti Laporan"><textarea name="summary" required rows={4} maxLength={4000} className={inputCls} /></Field>
       <Field label="Keterangan"><input name="remarks" maxLength={1000} className={inputCls} /></Field>
-      <SourceTagFields clearance={clearance} defaultSource={defaultCluster === "bantek" ? "osint" : "tim_khusus"} minLevel={2} />
+      <SourceTagFields clearance={clearance} defaultSource={CLUSTER_SOURCE[defaultCluster]} minLevel={2} />
       <FormError message={err} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="submit" value="draft" disabled={m.isPending} className={btnSecondary}>Simpan Draft</button>
         <button type="submit" value="submit" disabled={m.isPending} className={btnPrimary}>
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">send</span> Kirim
+          <Icon name="send" className="text-[18px]" /> Kirim
         </button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -242,10 +249,10 @@ function ForwardForm({ item, onDone }: { item: LapharItemDto; onDone: () => void
         </select>
       </Field>
       <FormError message={err} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
-        <button type="submit" disabled={m.isPending} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">forward_to_inbox</span> Teruskan</button>
-      </div>
+        <button type="submit" disabled={m.isPending} className={btnPrimary}><Icon name="forward_to_inbox" className="text-[18px]" /> Teruskan</button>
+      </FormActions>
     </form>
   );
 }
@@ -289,10 +296,10 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
   return (
     <div className="flex flex-col gap-gutter-lg">
       <p className="text-body-md text-dark-on-surface-variant">
-        Unggah rekap laphar dalam format CSV (simpan dari Excel sebagai <span className="font-mono">CSV UTF-8</span>). Kolom dikenali otomatis: Tanggal, Petugas, Sumber, Tokoh YDM/Sasaran Antara, Klaster, Inti Laporan, Ket. Kode klaster yang tidak dikenal masuk ke <em>Lainnya</em> dengan catatan kode asal.
+        Unggah rekap laporan harian dalam format CSV (simpan dari Excel sebagai <span className="font-mono">CSV UTF-8</span>). Kolom dikenali otomatis: Tanggal, Petugas, Sumber, Tokoh YDM/Sasaran Antara, Klaster, Inti Laporan, Ket. Kode klaster yang tidak dikenal masuk ke <em>Lainnya</em> dengan catatan kode asal.
       </p>
       <label className={cn(btnSecondary, "cursor-pointer self-start")}>
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span> {fileName ?? "Pilih file CSV"}
+        <Icon name="upload_file" className="text-[18px]" /> {fileName ?? "Pilih file CSV"}
         <input
           type="file"
           accept=".csv,text/csv"
@@ -352,17 +359,17 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
         </>
       )}
       <FormError message={err} />
-      <div className="flex justify-end gap-gutter-sm">
+      <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
         <button
           type="button"
           disabled={!mapped.length || invalid > 0 || m.isPending}
           className={btnPrimary}
-          onClick={() => m.mutate({ front, rows: mapped.map((r) => ({ ...r, teamCluster: cluster, source: cluster === "bantek" ? "osint" : "tim_khusus", classification: clearance === "terbatas" ? "terbatas" : "rahasia", submit: true })) })}
+          onClick={() => m.mutate({ front, rows: mapped.map((r) => ({ ...r, teamCluster: cluster, source: CLUSTER_SOURCE[cluster], classification: clearance === "terbatas" ? "terbatas" : "rahasia", submit: true })) })}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">publish</span> Impor {mapped.length ? nf.format(mapped.length) : ""} butir
+          <Icon name="publish" className="text-[18px]" /> Impor {mapped.length ? nf.format(mapped.length) : ""} butir
         </button>
-      </div>
+      </FormActions>
     </div>
   );
 }
@@ -392,7 +399,7 @@ function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: n
         <td className="w-10 text-right">
           {canApprove && it.status === "submitted" && (
             <button type="button" onClick={() => onForward(it)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20" aria-label="Teruskan butir ini" title="Teruskan">
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">forward_to_inbox</span>
+              <Icon name="forward_to_inbox" className="text-[17px]" />
             </button>
           )}
         </td>
@@ -441,7 +448,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
   }, [visible]);
 
   if (q.isPending) return <div className="flex flex-col gap-gutter-md"><Skeleton className="h-36" /><Skeleton className="h-96" /></div>;
-  if (q.isError) return <EmptyState icon="cloud_off" title="Butir laphar tidak dapat dimuat" description={q.error.message} />;
+  if (q.isError) return <EmptyState icon="cloud_off" title="Butir laporan harian tidak dapat dimuat" description={q.error.message} />;
 
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const cluster = defaultCluster ?? "timsus";
@@ -451,31 +458,31 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
       <LapharSummary items={q.data} days={days} setDays={setDays} />
 
       <section aria-label="Daftar butir laphar" className="surface flex flex-col">
-        <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-white/[0.06] px-gutter-xl py-gutter-md">
-          <div className="flex flex-wrap items-end gap-gutter-sm">
+        <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-white/[0.06] px-gutter-lg py-gutter-md sm:px-gutter-xl">
+          <div className="grid w-full grid-cols-1 gap-gutter-sm sm:flex sm:w-auto sm:flex-wrap sm:items-end">
             <label className="relative">
-              <span className="sr-only">Cari butir laphar</span>
-              <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-dark-outline" aria-hidden="true">search</span>
-              <input value={filters.q} onChange={(e) => set("q", e.target.value)} placeholder="Cari inti laporan, sumber, tokoh…" className={cn(inputCls, "w-64 pl-9")} />
+              <span className="sr-only">Cari butir laporan harian</span>
+              <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-dark-outline" />
+              <input value={filters.q} onChange={(e) => set("q", e.target.value)} placeholder="Cari inti laporan, sumber, tokoh…" className={cn(inputCls, "w-full pl-9 sm:w-64")} />
             </label>
-            <select aria-label="Filter klaster tim" value={filters.cluster} onChange={(e) => set("cluster", e.target.value as Filters["cluster"])} className={cn(inputCls, "w-auto")}>
+            <select aria-label="Filter klaster tim" value={filters.cluster} onChange={(e) => set("cluster", e.target.value as Filters["cluster"])} className={cn(inputCls, "w-full sm:w-auto")}>
               <option value="all">Semua klaster tim</option>
               {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
             </select>
-            <select aria-label="Filter substansi" value={filters.substance} onChange={(e) => set("substance", e.target.value as Filters["substance"])} className={cn(inputCls, "w-auto")}>
+            <select aria-label="Filter substansi" value={filters.substance} onChange={(e) => set("substance", e.target.value as Filters["substance"])} className={cn(inputCls, "w-full sm:w-auto")}>
               <option value="all">Semua substansi</option>
               {LAPHAR_SUBSTANCES.map((s) => <option key={s} value={s}>{SUBSTANCE_META[s].label}</option>)}
             </select>
-            <select aria-label="Filter status" value={filters.status} onChange={(e) => set("status", e.target.value as Filters["status"])} className={cn(inputCls, "w-auto")}>
+            <select aria-label="Filter status" value={filters.status} onChange={(e) => set("status", e.target.value as Filters["status"])} className={cn(inputCls, "w-full sm:w-auto")}>
               <option value="all">Semua status</option>
               {LAPHAR_STATUSES.map((s) => <option key={s} value={s}>{LAPHAR_STATUS_META[s].label}</option>)}
             </select>
           </div>
           {canWrite && (
-            <div className="flex gap-gutter-sm">
-              <button type="button" onClick={() => setImporting(true)} className={btnTool}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span> Impor CSV</button>
-              <button type="button" onClick={() => setCreating(true)} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span> Butir Laphar</button>
-            </div>
+            <ToolbarActions>
+              <Button variant="tool" icon="upload_file" onClick={() => setImporting(true)} className="justify-center"> Impor CSV</Button>
+              <Button variant="primary" icon="add" onClick={() => setCreating(true)}> Butir Laporan Harian</Button>
+            </ToolbarActions>
           )}
         </header>
 
@@ -487,7 +494,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
               const counts = substanceCounts(list.filter((i) => i.status !== "draft"));
               return (
                 <section key={ym} aria-label={monthTitle(ym)}>
-                  <header className="sticky left-0 flex flex-wrap items-center gap-gutter-sm border-b border-white/[0.06] bg-white/[0.02] px-gutter-xl py-gutter-sm">
+                  <header className="sticky left-0 flex flex-wrap items-center gap-gutter-sm border-b border-white/[0.06] bg-white/[0.02] px-gutter-lg py-gutter-sm sm:px-gutter-xl">
                     <h3 className="font-display text-[15px] font-semibold capitalize text-dark-on-surface">{monthTitle(ym)}</h3>
                     <span className="font-mono text-mono-sm text-dark-on-surface-variant">{list.length} butir</span>
                     <span className="flex flex-wrap gap-1">
@@ -513,13 +520,13 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
         )}
       </section>
 
-      <Modal open={creating} title="Butir Laphar Baru" wide onClose={() => setCreating(false)}>
+      <Modal open={creating} title="Butir Laporan Harian Baru" wide onClose={() => setCreating(false)}>
         <LapharItemForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setCreating(false)} />
       </Modal>
-      <Modal open={importing} title="Impor Rekap Laphar (CSV)" wide onClose={() => setImporting(false)}>
+      <Modal open={importing} title="Impor Rekap Laporan Harian (CSV)" wide onClose={() => setImporting(false)}>
         <ImportForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setImporting(false)} />
       </Modal>
-      <Modal open={forwarding !== null} title="Teruskan Butir Laphar" onClose={() => setForwarding(null)}>
+      <Modal open={forwarding !== null} title="Teruskan Butir Laporan Harian" onClose={() => setForwarding(null)}>
         {forwarding && <ForwardForm item={forwarding} onDone={() => setForwarding(null)} />}
       </Modal>
     </div>
