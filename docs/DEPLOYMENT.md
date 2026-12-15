@@ -13,7 +13,7 @@
 | `SUPABASE_SERVICE_ROLE_KEY` | **rahasia**, hanya server (lockout, audit, Storage, notifikasi) |
 | `DATABASE_URL` | pooler transaksi; konek sebagai `postgres` → **melewati RLS**, hanya boleh dipakai lewat `withRls()` |
 | `FILE_ENCRYPTION_KEY` | 32 byte base64. **Backup terpisah dari database** — kehilangan kunci = semua lampiran tak terbaca. Rotasi butuh re-wrap `enc_key_wrapped` |
-| `UI_PREVIEW` | **jangan diset** di produksi (diabaikan bila `NODE_ENV=production`, tetapi tetap hapus) |
+| `LENSA_BACKEND` | **wajib `1` di produksi** — tanpa ini aplikasi berjalan UI-only dengan data fiktif tanpa login |
 
 ## 3. Build & jalankan
 ```bash
@@ -34,7 +34,7 @@ Taruh di belakang reverse proxy ber-TLS (HSTS sudah dikirim aplikasi). Rate limi
 - **Lampiran**: unggah file menyamar (ekstensi vs magic bytes), path traversal pada nama, unduh milik front lain, ukuran >10 MB, bucket `attachments` tidak boleh publik.
 - **Injeksi/XSS**: input pada semua form (label, deskripsi, bio, timeline), popup peta, nama file; CSV/PDF export (formula injection).
 - **Header/CSP**: periksa `next.config.ts` (CSP, HSTS, frame, nosniff, Referrer-Policy).
-- **Mode pratinjau**: pastikan `UI_PREVIEW` tidak berpengaruh di build produksi (sudah diuji lokal: 307→/login, API 401).
+- **Mode UI-only**: pastikan `LENSA_BACKEND=1` terset di produksi; tanpa itu aplikasi terbuka tanpa login (data fiktif).
 
 ## 6. UAT (oleh pengguna)
 Skenario per peran: viewer (hanya baca), field_operator (input + sumber), analyst (graf/profil/laporan), commander (approve/distribute), super_admin (user & audit). Terima bila: tag sumber wajib ada pada setiap input, laporan melewati alur penuh, PDF ber-watermark, audit mencatat LOGIN/CREATE/UPDATE/EXPORT/READ-lampiran.

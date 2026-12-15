@@ -24,7 +24,11 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === "/api/health") return NextResponse.next();
   // Pratinjau UI (dev saja): lewati gerbang auth; /login tetap bisa dilihat.
-  if (isUiPreview()) return NextResponse.next();
+  if (isUiPreview()) {
+    // Halaman login tidak relevan tanpa backend → ke dashboard (tambahkan ?lihat=1 untuk melihat tampilannya).
+    if (isLogin && request.method === "GET" && !request.nextUrl.searchParams.has("lihat")) return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.next();
+  }
 
   // Server Action login/MFA = POST ke /login → batasi per IP.
   if (isLogin && request.method === "POST") {

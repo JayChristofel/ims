@@ -1,12 +1,13 @@
 /**
  * Mode pratinjau UI — melihat seluruh antarmuka tanpa Supabase/login.
- * Aktif HANYA jika UI_PREVIEW=1 dan NODE_ENV !== "production" (tidak bisa menyala di build produksi).
+ * Aktif secara default; dimatikan dengan LENSA_BACKEND=1 (auth, Supabase, DB, Storage nyata).
  * Semua data di sini fiktif.
  */
 import type { CurrentUser, Front, IntelEntryRow, NetworkGraphDto, Source, WaypointDto } from "@/lib/domain";
 import { FRONTS, SOURCES } from "@/lib/domain";
 
-export const isUiPreview = (): boolean => process.env.UI_PREVIEW === "1" && process.env.NODE_ENV !== "production";
+/** UI-only adalah DEFAULT: tanpa env apa pun, tanpa login/Supabase. Backend nyata baru aktif bila LENSA_BACKEND=1. */
+export const isUiPreview = (): boolean => process.env.LENSA_BACKEND !== "1";
 
 export const PREVIEW_USER: CurrentUser = {
   id: "00000000-0000-4000-8000-000000000001",

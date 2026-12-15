@@ -56,20 +56,12 @@ describe("alur status laporan", () => {
   });
 });
 
-describe("mode pratinjau UI", () => {
+describe("mode UI-only", () => {
   afterEach(() => vi.unstubAllEnvs());
-  it("mati secara default", () => { vi.stubEnv("UI_PREVIEW", ""); expect(isUiPreview()).toBe(false); });
-  it("menyala hanya di non-production", () => {
-    vi.stubEnv("UI_PREVIEW", "1");
-    vi.stubEnv("NODE_ENV", "development");
-    expect(isUiPreview()).toBe(true);
-  });
-  it("TIDAK menyala di production walau flag diset", () => {
-    vi.stubEnv("UI_PREVIEW", "1");
-    vi.stubEnv("NODE_ENV", "production");
-    expect(isUiPreview()).toBe(false);
-  });
+  it("aktif secara default", () => { vi.stubEnv("LENSA_BACKEND", ""); expect(isUiPreview()).toBe(true); });
+  it("mati bila LENSA_BACKEND=1", () => { vi.stubEnv("LENSA_BACKEND", "1"); expect(isUiPreview()).toBe(false); });
 });
+
 describe("kebijakan password", () => {
   it("menolak password lemah", () => { expect(passwordPolicy.safeParse("abc").success).toBe(false); });
   it("menerima password kuat", () => { expect(passwordPolicy.safeParse("Kuat-Sekali#2026xyz").success).toBe(true); });
