@@ -16,7 +16,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
 
   // Pada halaman panel, tab pindah front dengan mempertahankan panel yang sedang dibuka.
   const panel = pathname.split("/")[2];
-  const hrefFor = (front: string) => (panel && isPanel(panel) ? `/dashboard/${panel}/${front}` : "/dashboard");
+  const hrefFor = (front: string) => (panel && isPanel(panel) ? `/dashboard/${panel}/${front}` : "/");
 
   const canSee = (front: (typeof FRONTS)[number]) =>
     user.role === "super_admin" || user.role === "commander" || user.frontAccess.includes(front);

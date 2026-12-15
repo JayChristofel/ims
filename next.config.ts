@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // Alias lama: dashboard sekarang di "/".
+    return [{ source: "/dashboard", destination: "/", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

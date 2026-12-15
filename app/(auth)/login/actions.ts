@@ -59,12 +59,12 @@ export async function getAuthStep(): Promise<LoginState> {
   if (!auth.user) return { step: "credentials" };
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.currentLevel === "aal2") redirect("/dashboard");
+  if (aal?.currentLevel === "aal2") redirect("/");
   return resolveStep();
 }
 
 export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  if (isUiPreview()) redirect("/dashboard");
+  if (isUiPreview()) redirect("/");
   const parsed = credentialsSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -122,7 +122,7 @@ export async function verifyMfa(_prev: MfaResult, formData: FormData): Promise<M
   const { data: auth } = await supabase.auth.getUser();
   if (auth.user) await logAuthEvent(auth.user.id, "LOGIN");
 
-  redirect("/dashboard");
+  redirect("/");
 }
 
 export async function signOut(): Promise<void> {

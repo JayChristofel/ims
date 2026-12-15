@@ -50,7 +50,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
         <div className="flex flex-col gap-gutter-xs">
           <span className={cn("px-gutter-sm font-mono text-mono-sm uppercase text-dark-on-surface-variant", label)}>Navigasi Panel</span>
           <nav aria-label="Panel Utama" className="flex flex-col gap-gutter-xs">
-            <Link href="/dashboard" title="Overview Ringkasan" aria-current={pathname === "/dashboard" ? "page" : undefined} className={cn(navBase, pathname === "/dashboard" ? navActive : navIdle)}>
+            <Link href="/" title="Overview Ringkasan" aria-current={pathname === "/" ? "page" : undefined} className={cn(navBase, pathname === "/" ? navActive : navIdle)}>
               <span className="material-symbols-outlined shrink-0 text-headline-md" aria-hidden="true">dashboard</span>
               <span className={label}>Overview Ringkasan</span>
             </Link>

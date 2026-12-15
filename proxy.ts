@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (isLogin) return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (isLogin) return NextResponse.redirect(new URL("/", request.url));
 
   if (isApi) {
     const r = rateLimit(`api:${userId}`, USER_API_LIMIT);
