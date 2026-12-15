@@ -45,5 +45,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     role: profile.role,
     clearance: profile.clearance,
     frontAccess: profile.front_access,
+    // Kolom user_profiles.team_cluster belum ada sampai migrasi rev 1.2 diterapkan (dokumen §4.2).
+    teamCluster: null,
   };
 });

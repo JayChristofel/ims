@@ -7,22 +7,28 @@ import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
 import { cn } from "@/lib/utils";
 import { apiPatch } from "@/lib/client-api";
-import { CLASSIFICATIONS, CLASSIFICATION_META, FRONTS, FRONT_META, ROLES, ROLE_LABEL, type AdminUserDto, type Front } from "@/lib/domain";
+import { CLASSIFICATIONS, CLASSIFICATION_META, FRONTS, FRONT_META, ROLES, ROLE_LABEL, TEAM_CLUSTERS, TEAM_CLUSTER_META, isTeamCluster, type AdminUserDto, type Front } from "@/lib/domain";
+import { TeamClusterBadge } from "@/components/shared/badges";
 import { useAdminUsers } from "@/lib/queries";
 
 function EditUser({ u, self, onDone }: { u: AdminUserDto; self: boolean; onDone: () => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const m = useMutation({
-    mutationFn: (fd: FormData) =>
-      apiPatch(`/api/admin/users/${u.id}`, {
+    mutationFn: (fd: FormData) => {
+      const raw = String(fd.get("teamCluster") ?? "");
+      const teamCluster = isTeamCluster(raw) ? raw : null;
+      return apiPatch(`/api/admin/users/${u.id}`, {
         fullName: fd.get("fullName"),
         role: fd.get("role"),
         clearance: fd.get("clearance"),
         frontAccess: FRONTS.filter((f) => fd.get(`front_${f}`) === "on"),
         unit: (fd.get("unit") as string)?.trim() || null,
         isActive: fd.get("isActive") === "on",
-      }),
+        // Hanya dikirim bila berubah: kolom team_cluster menunggu migrasi rev 1.2 (server menjawab 501).
+        ...(teamCluster !== u.teamCluster ? { teamCluster } : {}),
+      });
+    },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["admin-users"] }); onDone(); },
     onError: (e: Error) => setError(e.message),
   });
@@ -39,6 +45,12 @@ function EditUser({ u, self, onDone }: { u: AdminUserDto; self: boolean; onDone:
         </Field>
       </div>
       {self && <input type="hidden" name="role" value={u.role} />}
+      <Field label="Klaster Tim" hint="Timsus, Penggalangan, atau Bantuan Teknologi. Kosongkan untuk pimpinan/admin lintas klaster.">
+        <select name="teamCluster" defaultValue={u.teamCluster ?? ""} className={inputCls}>
+          <option value="">— Lintas klaster —</option>
+          {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
+        </select>
+      </Field>
       <fieldset className="flex flex-wrap gap-gutter-lg rounded-xl border border-white/10 bg-white/[0.02] p-gutter-md">
         <legend className="eyebrow px-gutter-xs">Akses Front</legend>
         {FRONTS.map((f: Front) => (
@@ -87,7 +99,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
             <caption className="sr-only">Daftar pengguna sistem</caption>
             <thead>
               <tr>
-                {["Pengguna", "Peran", "Clearance", "Front", "Status", ""].map((h, i) => <th key={i} scope="col">{h || <span className="sr-only">Aksi</span>}</th>)}
+                {["Pengguna", "Peran", "Klaster", "Clearance", "Front", "Status", ""].map((h, i) => <th key={i} scope="col">{h || <span className="sr-only">Aksi</span>}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -105,6 +117,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
                     </span>
                   </td>
                   <td><span className={cn("rounded-full border px-2.5 py-0.5 font-label text-label-sm", u.role === "super_admin" ? "border-cyan-300/30 bg-cyan-400/10 text-cyan-100" : "border-white/10 bg-white/[0.03] text-dark-on-surface")}>{ROLE_LABEL[u.role]}</span></td>
+                  <td><TeamClusterBadge cluster={u.teamCluster} compact /></td>
                   <td>
                     <span className="flex items-center gap-1" aria-label={`Clearance level ${CLASSIFICATION_META[u.clearance].level}`}>
                       {[1, 2, 3, 4].map((l) => <span key={l} className={cn("h-3 w-1.5 rounded-sm", l <= CLASSIFICATION_META[u.clearance].level ? "bg-dark-primary shadow-[0_0_6px_#22d3ee]" : "bg-white/10")} aria-hidden="true" />)}

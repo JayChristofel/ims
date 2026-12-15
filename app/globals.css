@@ -425,3 +425,16 @@ body {
     animation: none;
   }
 }
+
+/* ───────── Cetak / PDF (Bangsit, rev 1.2) ─────────
+   Shell disembunyikan lewat utilitas print:hidden; di sini: warna latar tetap tercetak,
+   satu slide per halaman lanskap, dan tanda air hanya muncul saat dicetak. */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  html, body { background: #05080f !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-slide { break-after: page; break-inside: avoid; box-shadow: none !important; }
+  .print-slide:last-of-type { break-after: auto; }
+  .print-watermark { display: flex !important; }
+  .animate-fade-up { animation: none !important; }
+}

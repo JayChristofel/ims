@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { signOut } from "@/app/(auth)/login/actions";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { TeamClusterBadge } from "@/components/shared/badges";
 import { LensaMark } from "@/components/ui/logo";
 import { CLASSIFICATION_META, ROLE_LABEL, type CurrentUser } from "@/lib/domain";
 import { useUiStore } from "@/stores/ui-store";
@@ -36,7 +37,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-gutter-lg border-b border-white/[0.06] bg-[#04060c]/75 px-gutter-lg backdrop-blur-xl">
+    <header className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between gap-gutter-lg border-b border-white/[0.06] bg-[#04060c]/75 px-gutter-lg backdrop-blur-xl">
       <div className="flex items-center gap-gutter-md">
         <button
           type="button"
@@ -83,8 +84,9 @@ export function TopBar({ user }: { user: CurrentUser }) {
           </span>
           <div className="hidden flex-col lg:flex">
             <span className="max-w-48 truncate font-label text-label-lg text-dark-on-surface">{user.fullName}</span>
-            <span className="font-mono text-[10.5px] tracking-wide text-dark-primary">
+            <span className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-wide text-dark-primary">
               {ROLE_LABEL[user.role].toUpperCase()} · LVL {CLASSIFICATION_META[user.clearance].level}
+              <TeamClusterBadge cluster={user.teamCluster} compact className="!px-1.5 !py-0 !text-[9.5px]" />
             </span>
           </div>
           <form action={signOut}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ProfileForm } from "@/components/forms/profile-form";
 import { btnDanger, btnPrimary, btnSecondary, inputCls } from "@/components/forms/fields";
@@ -13,8 +15,8 @@ import { Panel } from "@/components/ui/panel";
 import { EDGE_FX } from "@/lib/graph";
 import { cn } from "@/lib/utils";
 import { apiDelete } from "@/lib/client-api";
-import { THREAT_LEVELS, THREAT_META, type Classification, type Front, type ProfileDetailDto, type ThreatLevel } from "@/lib/domain";
-import { useProfile, useProfiles } from "@/lib/queries";
+import { NEEDS_COMPLETION_TAG, THREAT_LEVELS, THREAT_META, type Classification, type Front, type ProfileDetailDto, type ThreatLevel, type WaypointDto } from "@/lib/domain";
+import { useProfile, useProfiles, useWaypoints } from "@/lib/queries";
 
 const EDGE_LABEL = { affiliation: "Afiliasi", communication: "Komunikasi", financial: "Finansial", kinship: "Kekerabatan", command: "Komando" } as const;
 
@@ -68,11 +70,68 @@ function MiniGraph({ name, connections }: { name: string; connections: ProfileDe
   );
 }
 
+const wpf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Rev 1.3 — riwayat pergerakan orang ini: plot jalur mini + titik terakhir + tautan ke Mapping Pergerakan. */
+function MovementHistory({ front, nodeId }: { front: Front; nodeId: string | null }) {
+  const wp = useWaypoints(front);
+  const own: WaypointDto[] = (wp.data ?? []).filter((w) => nodeId && w.entityId === nodeId).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  const W = 320, H = 150, pad = 14;
+  const lngs = own.map((w) => w.longitude), lats = own.map((w) => w.latitude);
+  const [x0, x1, y0, y1] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
+  const span = Math.max(x1 - x0, y1 - y0, 0.01);
+  const px = (lng: number) => pad + ((lng - x0) / span) * (W - pad * 2) + ((span - (x1 - x0)) / span) * (W - pad * 2) / 2;
+  const py = (lat: number) => H - pad - ((lat - y0) / span) * (H - pad * 2) - ((span - (y1 - y0)) / span) * (H - pad * 2) / 2;
+  const action = nodeId ? (
+    <Link href={`/dashboard/movement/${front}?person=${nodeId}`} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-gutter-md py-1 font-label text-label-sm text-cyan-100 transition-colors hover:bg-cyan-400/20">
+      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">map</span> Buka di Mapping Pergerakan
+    </Link>
+  ) : undefined;
+
+  return (
+    <Panel title={`Riwayat Pergerakan (${own.length})`} icon="route" actions={action}>
+      {!nodeId ? (
+        <p className="text-body-sm text-dark-on-surface-variant">Profil belum terhubung ke node orang, sehingga belum dapat dilacak.</p>
+      ) : wp.isPending ? <Skeleton className="h-36" /> : own.length === 0 ? (
+        <p className="text-body-sm text-dark-on-surface-variant">Belum ada titik pergerakan. Tambahkan dari Mapping Pergerakan.</p>
+      ) : (
+        <div className="grid gap-gutter-lg md:grid-cols-[320px_1fr]">
+          <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl border border-white/[0.06] bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.08),transparent_70%)]" role="img" aria-label={`Plot jalur ${own.length} titik dari ${wpf.format(new Date(own[0].timestamp))} sampai ${wpf.format(new Date(own[own.length - 1].timestamp))}`}>
+            {[0.25, 0.5, 0.75].map((t) => <line key={t} x1={0} x2={W} y1={H * t} y2={H * t} stroke="rgba(255,255,255,0.04)" />)}
+            <polyline points={own.map((w) => `${px(w.longitude)},${py(w.latitude)}`).join(" ")} fill="none" stroke="#22d3ee" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }} />
+            {own.map((w, i) => {
+              const last = i === own.length - 1;
+              return (
+                <g key={w.id}>
+                  {last && <circle cx={px(w.longitude)} cy={py(w.latitude)} r={9} fill="none" stroke="#22d3ee" strokeWidth="2" />}
+                  <circle cx={px(w.longitude)} cy={py(w.latitude)} r={last ? 4.5 : 3} fill={i === 0 ? "#0a0f19" : "#67e8f9"} stroke="#22d3ee" strokeWidth="1.5"><title>{`${wpf.format(new Date(w.timestamp))}${w.description ? ` — ${w.description}` : ""}`}</title></circle>
+                </g>
+              );
+            })}
+          </svg>
+          <ol className="flex flex-col gap-1">
+            {[...own].reverse().slice(0, 5).map((w, i) => (
+              <li key={w.id} className="flex items-start gap-gutter-sm rounded-lg px-gutter-sm py-1 text-body-sm hover:bg-white/[0.03]">
+                <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", i === 0 ? "bg-cyan-300 shadow-[0_0_8px_#22d3ee]" : "bg-white/25")} aria-hidden="true" />
+                <span className="flex min-w-0 flex-col">
+                  <time className="font-mono text-mono-sm tabular-nums text-dark-primary">{wpf.format(new Date(w.timestamp))}{i === 0 && <span className="ml-1 text-dark-on-surface-variant">· terakhir</span>}</time>
+                  <span className="truncate text-dark-on-surface-variant">{w.description ?? `${w.latitude.toFixed(3)}, ${w.longitude.toFixed(3)}`}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 export function Profiling({ front, clearance, canWrite }: { front: Front; clearance: Classification; canWrite: boolean }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [threat, setThreat] = useState<ThreatLevel | "">("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const [selected, setSelected] = useState<string | null>(() => searchParams.get("id"));
   const [form, setForm] = useState<"new" | "edit" | null>(null);
 
   const list = useProfiles(front, q, threat);
@@ -167,7 +226,12 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                   <div className="flex flex-wrap items-center gap-gutter-sm">
                     <ThreatLevelBadge level={p.threatLevel} />
                     <ClassificationBadge level={p.classification} />
-                    {p.tags.map((t) => <span key={t} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-dark-on-surface-variant">#{t}</span>)}
+                    {p.tags.includes(NEEDS_COMPLETION_TAG) && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/10 px-2.5 py-0.5 font-label text-label-sm text-amber-200">
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">edit_note</span>Profil perlu dilengkapi
+                      </span>
+                    )}
+                    {p.tags.filter((t) => t !== NEEDS_COMPLETION_TAG).map((t) => <span key={t} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-dark-on-surface-variant">#{t}</span>)}
                   </div>
                 </div>
               </div>
@@ -201,6 +265,15 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                 <h3 className="eyebrow">Ringkasan</h3>
                 <p className="whitespace-pre-wrap text-body-md leading-relaxed text-dark-on-surface">{p.bio || "—"}</p>
               </div>
+              {p.tags.includes(NEEDS_COMPLETION_TAG) && (
+                <p className="flex flex-wrap items-center gap-gutter-sm rounded-xl border border-amber-300/20 bg-amber-400/[0.06] p-gutter-md text-body-sm text-amber-100/90">
+                  <span className="material-symbols-outlined text-[18px] text-amber-300" aria-hidden="true">info</span>
+                  Profil ringkas ini dibuat dari Mapping Pergerakan. Lengkapi biodata, afiliasi, dan timeline lalu hapus tag “{NEEDS_COMPLETION_TAG}”.
+                  {canWrite && <button type="button" onClick={() => setForm("edit")} className="ml-auto font-label text-label-sm text-amber-200 underline underline-offset-2">Lengkapi sekarang</button>}
+                </p>
+              )}
+
+              <MovementHistory front={front} nodeId={p.nodeId} />
 
               <div className="grid gap-gutter-lg xl:grid-cols-2">
                 <Panel title={`Relasi Langsung (${p.connections.length})`} icon="hub">

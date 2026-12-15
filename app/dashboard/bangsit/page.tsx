@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BangsitBoard } from "@/components/bangsit/bangsit-board";
+import { PageHeader } from "@/components/ui/page-header";
+import { getCurrentUser } from "@/lib/auth/user";
+
+export const metadata: Metadata = { title: "Bangsit" };
+
+/** Bangsit — Bangun Situasi lintas front & klaster (rev 1.2). Operator lapangan tidak menyusun/membaca Bangsit. */
+export default async function BangsitPage() {
+  const user = await getCurrentUser();
+  if (user.role === "field_operator") notFound();
+  const canEdit = user.role === "super_admin" || user.role === "analyst";
+  const canApprove = user.role === "super_admin" || user.role === "commander";
+
+  return (
+    <>
+      <PageHeader
+        className="print:hidden"
+        icon="dashboard_customize"
+        eyebrow="Produk Intelijen · Bangun Situasi"
+        title="Bangsit"
+        description="Paparan situasi berkala yang disusun otomatis dari KPI pelaporan, Aksi Gangguan Keamanan, klaster substansi laphar, aktor jaringan, dan pergerakan — dilengkapi narasi analis dan siap dicetak ke PDF."
+      />
+      <BangsitBoard userName={user.fullName} canEdit={canEdit} canApprove={canApprove} />
+    </>
+  );
+}

@@ -88,7 +88,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
     <aside
       aria-label="Navigasi utama"
       className={cn(
-        "sticky top-16 flex h-[calc(100vh-4rem)] shrink-0 flex-col gap-gutter-lg overflow-y-auto border-r border-white/[0.06] bg-[#05080f]/60 px-gutter-md py-gutter-lg backdrop-blur-xl transition-[width] duration-200",
+        "sticky top-16 flex h-[calc(100vh-4rem)] shrink-0 print:hidden flex-col gap-gutter-lg overflow-y-auto border-r border-white/[0.06] bg-[#05080f]/60 px-gutter-md py-gutter-lg backdrop-blur-xl transition-[width] duration-200",
         collapsed ? "w-[76px]" : "w-[264px]",
       )}
     >
@@ -107,6 +107,9 @@ export function Sidebar({ user }: { user: CurrentUser }) {
               collapsed={collapsed}
             />
           ))}
+          {user.role !== "field_operator" && (
+            <NavItem href="/dashboard/bangsit" icon="dashboard_customize" label="Bangsit" active={pathname === "/dashboard/bangsit"} collapsed={collapsed} />
+          )}
         </nav>
       </div>
 

@@ -1,0 +1,527 @@
+"use client";
+
+/**
+ * Butir Laphar (rev 1.2): rekap laporan harian berklaster substansi & klaster tim, KPI jumlah/diteruskan,
+ * penerusan ke pimpinan, dan impor rekap manual (CSV). Menggantikan rekap Excel manual (dokumen §2.8).
+ */
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { KpiCard } from "@/components/charts/charts";
+import { btnPrimary, btnSecondary, btnTool, Field, FormError, inputCls, SourceTagFields, str } from "@/components/forms/fields";
+import { ClassificationBadge, LapharStatusChip, SourceBadge, SubstanceChip, TeamClusterBadge } from "@/components/shared/badges";
+import { Modal } from "@/components/shared/modal";
+import { Skeleton } from "@/components/shared/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { apiPost } from "@/lib/client-api";
+import { parseCsv } from "@/lib/csv";
+import {
+  LAPHAR_STATUSES,
+  LAPHAR_STATUS_META,
+  LAPHAR_SUBSTANCES,
+  SUBSTANCE_META,
+  TEAM_CLUSTERS,
+  TEAM_CLUSTER_META,
+  type Classification,
+  type Front,
+  type LapharItemDto,
+  type LapharStatus,
+  type LapharSubstance,
+  type TeamCluster,
+} from "@/lib/domain";
+import { guessMapping, IMPORT_FIELDS, mapSubstance, parseDateId, type ImportField } from "@/lib/laphar-import";
+import { addDays, dailySeries, kpiRows, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
+import { useLaphar } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+
+const nf = new Intl.NumberFormat("id-ID");
+const PERIODS = [7, 30, 90] as const;
+const monthTitle = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+const dayLabel = (ymd: string) => new Date(`${ymd}T00:00:00`).toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+
+interface Filters { cluster: TeamCluster | "all"; substance: LapharSubstance | "all"; status: LapharStatus | "all"; q: string }
+
+/* ───────── Ringkasan KPI & sebaran substansi ───────── */
+
+function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days: number; setDays: (d: number) => void }) {
+  const [today] = useState(() => opsDate(new Date()));
+  const p = withPrevious(addDays(today, -(days - 1)), today);
+  const cur = totalRow(kpiRows(items, p.from, p.to));
+  const prev = totalRow(kpiRows(items, p.prevFrom, p.prevTo));
+  const series = dailySeries(items, p.from, p.to);
+  const rows = kpiRows(items, p.from, p.to).filter((r) => r.teamCluster);
+  const inPeriod = items.filter((i) => i.reportDate >= p.from && i.reportDate <= p.to && i.status !== "draft");
+  const counts = substanceCounts(inPeriod);
+  const sorted = [...LAPHAR_SUBSTANCES].sort((a, b) => counts[b] - counts[a]);
+  const total = Math.max(1, inPeriod.length);
+
+  return (
+    <section aria-label="KPI pelaporan" className="flex flex-col gap-gutter-md">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p className="text-body-sm text-dark-on-surface-variant">
+          Periode <span className="font-mono text-dark-on-surface">{p.from} – {p.to}</span> (WIT) · dibandingkan {p.prevFrom} – {p.prevTo}
+        </p>
+        <div role="group" aria-label="Periode KPI" className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1">
+          {PERIODS.map((d) => (
+            <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("rounded-md px-gutter-md py-1 font-label text-label-sm transition-colors", days === d ? "bg-cyan-400/15 text-cyan-100" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>
+              {d} hari
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard title="Jumlah Laporan" icon="summarize" hex="#22d3ee" value={cur.total} delta={pctDelta(cur.total, prev.total)} spark={series.map((s) => s.total)} />
+        <KpiCard title="Laporan Diteruskan" icon="forward_to_inbox" hex="#34d399" value={cur.forwarded} delta={pctDelta(cur.forwarded, prev.forwarded)} spark={series.map((s) => s.forwarded)} />
+        <KpiCard title="Rasio Diteruskan" icon="percent" hex="#a78bfa" value={cur.ratio === null ? null : nf.format(cur.ratio)} suffix="%" note={prev.ratio === null ? undefined : `periode lalu ${nf.format(prev.ratio)}%`} />
+        <article className="surface flex flex-col gap-gutter-sm p-gutter-lg">
+          <h3 className="eyebrow">Per Klaster Tim</h3>
+          <table className="w-full text-body-sm">
+            <thead className="sr-only"><tr><th>Klaster</th><th>Laporan</th><th>Diteruskan</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.teamCluster} className="border-b border-white/[0.05] last:border-0">
+                  <td className="py-1.5"><TeamClusterBadge cluster={r.teamCluster} compact /></td>
+                  <td className="py-1.5 text-right font-mono tabular-nums text-dark-on-surface">{r.total}</td>
+                  <td className="py-1.5 text-right font-mono tabular-nums text-emerald-300">{r.forwarded}</td>
+                  <td className="w-12 py-1.5 text-right font-mono text-[11px] tabular-nums text-dark-on-surface-variant">{r.ratio === null ? "—" : `${Math.round(r.ratio)}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-auto text-[11px] text-dark-on-surface-variant">Laporan · Diteruskan · Rasio</p>
+        </article>
+      </div>
+
+      <article className="surface flex flex-col gap-gutter-sm p-gutter-lg">
+        <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+          <h3 className="eyebrow">Sebaran Klaster Substansi (substansi utama)</h3>
+          <span className="font-mono text-mono-sm text-dark-on-surface-variant">{nf.format(inPeriod.length)} butir</span>
+        </header>
+        <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]" role="img" aria-label={sorted.map((s) => `${SUBSTANCE_META[s].label} ${counts[s]}`).join(", ")}>
+          {sorted.map((s) => counts[s] > 0 && <span key={s} style={{ width: `${(counts[s] / total) * 100}%`, background: SUBSTANCE_META[s].hex }} title={`${SUBSTANCE_META[s].label}: ${counts[s]}`} />)}
+        </div>
+        <ul className="grid grid-cols-2 gap-x-gutter-lg gap-y-1 sm:grid-cols-4">
+          {sorted.map((s) => (
+            <li key={s} className="flex items-center justify-between gap-gutter-sm text-body-sm">
+              <span className="flex min-w-0 items-center gap-1.5 text-dark-on-surface-variant">
+                <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: SUBSTANCE_META[s].hex }} aria-hidden="true" />
+                <span className="truncate">{SUBSTANCE_META[s].short}</span>
+              </span>
+              <span className="font-mono tabular-nums text-dark-on-surface">{counts[s]}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+    </section>
+  );
+}
+
+/* ───────── Form butir laphar ───────── */
+
+function SubstancePicker({ value, primary, onChange }: { value: LapharSubstance[]; primary: LapharSubstance | null; onChange: (v: LapharSubstance[], p: LapharSubstance | null) => void }) {
+  const toggle = (s: LapharSubstance) => {
+    const on = value.includes(s);
+    const next = on ? value.filter((x) => x !== s) : [...value, s];
+    onChange(next, on && primary === s ? (next[0] ?? null) : primary ?? s);
+  };
+  return (
+    <fieldset className="flex flex-col gap-gutter-sm">
+      <legend className="mb-gutter-xs font-label text-label-sm uppercase tracking-[0.08em] text-dark-on-surface-variant">Klaster Substansi · klik untuk memilih, ★ untuk substansi utama</legend>
+      <div className="flex flex-wrap gap-gutter-xs">
+        {LAPHAR_SUBSTANCES.map((s) => {
+          const on = value.includes(s), main = primary === s;
+          const m = SUBSTANCE_META[s];
+          return (
+            <span key={s} className={cn("inline-flex items-center overflow-hidden rounded-full border transition-colors", on ? "" : "border-white/10 bg-white/[0.03]")} style={on ? { borderColor: `${m.hex}88`, background: `${m.hex}1c` } : undefined}>
+              <button type="button" aria-pressed={on} onClick={() => toggle(s)} className="flex items-center gap-1 py-1 pl-2.5 pr-2 text-body-sm" style={{ color: on ? m.hex : undefined }}>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{m.icon}</span>
+                {m.label}
+              </button>
+              {on && (
+                <button type="button" aria-pressed={main} aria-label={`Jadikan ${m.label} substansi utama`} onClick={() => onChange(value, s)} className="border-l px-1.5 py-1" style={{ borderColor: `${m.hex}55`, color: main ? m.hex : "#64748b" }}>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true" style={main ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
+                </button>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: Front; clearance: Classification; defaultCluster: TeamCluster; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [subs, setSubs] = useState<LapharSubstance[]>([]);
+  const [primary, setPrimary] = useState<LapharSubstance | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [today] = useState(() => opsDate(new Date()));
+  const m = useMutation({
+    mutationFn: (body: unknown) => apiPost("/api/laphar", body),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["laphar", front] }); qc.invalidateQueries({ queryKey: ["kpi"] }); onDone(); },
+    onError: (e: Error) => setErr(e.message),
+  });
+
+  return (
+    <form
+      className="flex flex-col gap-gutter-lg"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        const f = new FormData(e.currentTarget);
+        if (!primary || subs.length === 0) return setErr("Pilih minimal satu klaster substansi.");
+        setErr(null);
+        m.mutate({
+          front,
+          teamCluster: str(f, "teamCluster"),
+          reportDate: str(f, "reportDate"),
+          officerCode: str(f, "officerCode"),
+          informant: str(f, "informant"),
+          keyFigure: str(f, "keyFigure"),
+          locationName: str(f, "locationName"),
+          summary: str(f, "summary"),
+          remarks: str(f, "remarks"),
+          substanceNote: str(f, "substanceNote"),
+          substances: subs,
+          substancePrimary: primary,
+          source: str(f, "source"),
+          classification: str(f, "classification"),
+          reliability: str(f, "reliability"),
+          infoQuality: str(f, "infoQuality"),
+          submit: submitter?.value === "submit",
+        });
+      }}
+    >
+      <div className="grid gap-gutter-md sm:grid-cols-3">
+        <Field label="Tanggal"><input name="reportDate" type="date" required defaultValue={today} className={inputCls} /></Field>
+        <Field label="Klaster Tim">
+          <select name="teamCluster" defaultValue={defaultCluster} className={inputCls}>
+            {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
+          </select>
+        </Field>
+        <Field label="Petugas"><input name="officerCode" required maxLength={40} placeholder="Kode petugas" className={inputCls} /></Field>
+        <Field label="Sumber / Informan"><input name="informant" maxLength={200} placeholder="mis. Warga kampung (S-12)" className={inputCls} /></Field>
+        <Field label="Tokoh YDM / Sasaran Antara"><input name="keyFigure" maxLength={200} className={inputCls} /></Field>
+        <Field label="Lokasi"><input name="locationName" maxLength={160} className={inputCls} /></Field>
+      </div>
+      <SubstancePicker value={subs} primary={primary} onChange={(v, p) => { setSubs(v); setPrimary(p); }} />
+      {subs.includes("lainnya") && <Field label="Keterangan substansi Lainnya"><input name="substanceNote" required maxLength={500} className={inputCls} /></Field>}
+      <Field label="Inti Laporan"><textarea name="summary" required rows={4} maxLength={4000} className={inputCls} /></Field>
+      <Field label="Keterangan"><input name="remarks" maxLength={1000} className={inputCls} /></Field>
+      <SourceTagFields clearance={clearance} defaultSource={defaultCluster === "bantek" ? "osint" : "tim_khusus"} minLevel={2} />
+      <FormError message={err} />
+      <div className="flex justify-end gap-gutter-sm">
+        <button type="submit" value="draft" disabled={m.isPending} className={btnSecondary}>Simpan Draft</button>
+        <button type="submit" value="submit" disabled={m.isPending} className={btnPrimary}>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">send</span> Kirim
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ───────── Teruskan ───────── */
+
+function ForwardForm({ item, onDone }: { item: LapharItemDto; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: (forwardedTo: string) => apiPost(`/api/laphar/${item.id}/forward`, { forwardedTo }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["laphar"] }); qc.invalidateQueries({ queryKey: ["kpi"] }); onDone(); },
+    onError: (e: Error) => setErr(e.message),
+  });
+  return (
+    <form className="flex flex-col gap-gutter-lg" onSubmit={(e) => { e.preventDefault(); m.mutate(str(new FormData(e.currentTarget), "forwardedTo") ?? ""); }}>
+      <blockquote className="rounded-xl border border-white/10 bg-black/25 p-gutter-md text-body-md text-dark-on-surface">
+        <div className="mb-gutter-xs flex flex-wrap gap-gutter-xs"><SubstanceChip substance={item.substancePrimary} primary /><TeamClusterBadge cluster={item.teamCluster} compact /></div>
+        {item.summary}
+      </blockquote>
+      <Field label="Diteruskan kepada" hint="Penerusan dicatat di audit log dan dihitung dalam KPI “Laporan Diteruskan”.">
+        <select name="forwardedTo" className={inputCls} defaultValue="Pimpinan Satgas">
+          {["Pimpinan Satgas", "Komando Atas", "Satuan Wilayah"].map((t) => <option key={t}>{t}</option>)}
+        </select>
+      </Field>
+      <FormError message={err} />
+      <div className="flex justify-end gap-gutter-sm">
+        <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
+        <button type="submit" disabled={m.isPending} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">forward_to_inbox</span> Teruskan</button>
+      </div>
+    </form>
+  );
+}
+
+/* ───────── Impor CSV ───────── */
+
+function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front; defaultCluster: TeamCluster; clearance: Classification; onDone: () => void }) {
+  const [rows, setRows] = useState<string[][] | null>(null);
+  const [mapping, setMapping] = useState<Record<ImportField, number | null> | null>(null);
+  const [cluster, setCluster] = useState<TeamCluster>(defaultCluster);
+  const [err, setErr] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: (body: unknown) => apiPost("/api/laphar/import", body),
+    onSuccess: onDone,
+    onError: (e: Error) => setErr(e.message),
+  });
+
+  const header = rows?.[0] ?? [];
+  const body = rows?.slice(1) ?? [];
+  const mapped = (() => {
+    if (!mapping) return [];
+    const get = (r: string[], k: ImportField) => (mapping[k] === null ? "" : (r[mapping[k]!] ?? "").trim());
+    return body.map((r) => {
+      const sub = mapSubstance(get(r, "substance"));
+      return {
+        reportDate: parseDateId(get(r, "reportDate")),
+        officerCode: get(r, "officerCode"),
+        informant: get(r, "informant") || undefined,
+        keyFigure: get(r, "keyFigure") || undefined,
+        summary: get(r, "summary"),
+        remarks: get(r, "remarks") || undefined,
+        substancePrimary: sub.substance,
+        substances: [sub.substance],
+        substanceNote: sub.note ?? undefined,
+      };
+    });
+  })();
+  const invalid = mapped.filter((r) => !r.reportDate || !r.officerCode || !r.summary).length;
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <p className="text-body-md text-dark-on-surface-variant">
+        Unggah rekap laphar dalam format CSV (simpan dari Excel sebagai <span className="font-mono">CSV UTF-8</span>). Kolom dikenali otomatis: Tanggal, Petugas, Sumber, Tokoh YDM/Sasaran Antara, Klaster, Inti Laporan, Ket. Kode klaster yang tidak dikenal masuk ke <em>Lainnya</em> dengan catatan kode asal.
+      </p>
+      <label className={cn(btnSecondary, "cursor-pointer self-start")}>
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span> {fileName ?? "Pilih file CSV"}
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          className="sr-only"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 2_000_000) return setErr("File terlalu besar (maks 2 MB).");
+            const parsed = parseCsv(await file.text());
+            if (parsed.length < 2) return setErr("File tidak berisi baris data.");
+            setErr(null);
+            setFileName(file.name);
+            setRows(parsed);
+            setMapping(guessMapping(parsed[0]));
+          }}
+        />
+      </label>
+
+      {rows && mapping && (
+        <>
+          <fieldset className="grid gap-gutter-sm rounded-xl border border-white/10 p-gutter-md sm:grid-cols-2">
+            <legend className="eyebrow px-gutter-xs">Pemetaan kolom</legend>
+            {IMPORT_FIELDS.map((fdef) => (
+              <Field key={fdef.key} label={`${fdef.label}${fdef.required ? " *" : ""}`}>
+                <select value={mapping[fdef.key] ?? ""} onChange={(e) => setMapping({ ...mapping, [fdef.key]: e.target.value === "" ? null : Number(e.target.value) })} className={inputCls}>
+                  <option value="">— tidak ada —</option>
+                  {header.map((h, i) => <option key={i} value={i}>{h || `Kolom ${i + 1}`}</option>)}
+                </select>
+              </Field>
+            ))}
+            <Field label="Klaster Tim untuk semua baris">
+              <select value={cluster} onChange={(e) => setCluster(e.target.value as TeamCluster)} className={inputCls}>
+                {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
+              </select>
+            </Field>
+          </fieldset>
+
+          <div className="overflow-x-auto rounded-xl border border-white/10">
+            <table className="data-table min-w-[640px]">
+              <thead><tr><th>Tanggal</th><th>Petugas</th><th>Substansi</th><th>Inti Laporan</th></tr></thead>
+              <tbody>
+                {mapped.slice(0, 6).map((r, i) => (
+                  <tr key={i} className={cn(!r.reportDate || !r.officerCode || !r.summary ? "bg-red-500/[0.06]" : undefined)}>
+                    <td className="font-mono text-mono-sm">{r.reportDate ?? <span className="text-red-300">tidak valid</span>}</td>
+                    <td>{r.officerCode || <span className="text-red-300">kosong</span>}</td>
+                    <td><SubstanceChip substance={r.substancePrimary} /></td>
+                    <td className="max-w-[320px] truncate">{r.summary || <span className="text-red-300">kosong</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-body-sm text-dark-on-surface-variant">
+            {nf.format(mapped.length)} baris terbaca{mapped.length > 6 ? " (6 pertama ditampilkan)" : ""}
+            {invalid > 0 && <span className="text-red-300"> · {invalid} baris belum valid</span>}
+          </p>
+        </>
+      )}
+      <FormError message={err} />
+      <div className="flex justify-end gap-gutter-sm">
+        <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>
+        <button
+          type="button"
+          disabled={!mapped.length || invalid > 0 || m.isPending}
+          className={btnPrimary}
+          onClick={() => m.mutate({ front, rows: mapped.map((r) => ({ ...r, teamCluster: cluster, source: cluster === "bantek" ? "osint" : "tim_khusus", classification: clearance === "terbatas" ? "terbatas" : "rahasia", submit: true })) })}
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">publish</span> Impor {mapped.length ? nf.format(mapped.length) : ""} butir
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ───────── Tabel per bulan ───────── */
+
+function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: number; canApprove: boolean; onForward: (it: LapharItemDto) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <tr className={cn("align-top", it.status === "draft" && "opacity-70")}>
+        <td className="w-10 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{no}</td>
+        <td className="whitespace-nowrap font-mono text-mono-sm tabular-nums">{dayLabel(it.reportDate)}</td>
+        <td><span className="font-mono text-mono-sm">{it.officerCode}</span><TeamClusterBadge cluster={it.teamCluster} compact className="mt-1 flex w-fit" /></td>
+        <td className="max-w-[160px] text-body-sm text-dark-on-surface-variant">{it.informant ?? "—"}</td>
+        <td className="max-w-[140px] text-body-sm">{it.keyFigure ?? "—"}</td>
+        <td>
+          <div className="flex flex-col items-start gap-1">
+            <SubstanceChip substance={it.substancePrimary} primary />
+            {it.substances.filter((s) => s !== it.substancePrimary).map((s) => <SubstanceChip key={s} substance={s} />)}
+          </div>
+        </td>
+        <td className="min-w-[280px]">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={cn("text-left text-body-sm text-dark-on-surface", !open && "line-clamp-2")}>{it.summary}</button>
+        </td>
+        <td className="whitespace-nowrap"><LapharStatusChip status={it.status} /></td>
+        <td className="w-10 text-right">
+          {canApprove && it.status === "submitted" && (
+            <button type="button" onClick={() => onForward(it)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20" aria-label="Teruskan butir ini" title="Teruskan">
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">forward_to_inbox</span>
+            </button>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr className="bg-white/[0.02]">
+          <td />
+          <td colSpan={8} className="pb-gutter-md">
+            <dl className="grid gap-x-gutter-xl gap-y-1 text-body-sm sm:grid-cols-[auto_1fr_auto_1fr]">
+              <dt className="text-dark-on-surface-variant">Lokasi</dt><dd>{it.locationName ?? "—"}</dd>
+              <dt className="text-dark-on-surface-variant">Keterangan</dt><dd>{it.remarks ?? "—"}</dd>
+              <dt className="text-dark-on-surface-variant">Tag</dt><dd className="flex flex-wrap gap-1"><SourceBadge source={it.source} /><ClassificationBadge level={it.classification} /></dd>
+              <dt className="text-dark-on-surface-variant">Diteruskan</dt><dd>{it.forwardedAt ? `${it.forwardedTo} · ${new Date(it.forwardedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}` : "—"}</dd>
+              {it.substanceNote && <><dt className="text-dark-on-surface-variant">Catatan substansi</dt><dd className="sm:col-span-3">{it.substanceNote}</dd></>}
+            </dl>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+export function LapharBoard({ front, clearance, canWrite, canApprove, defaultCluster }: { front: Front; clearance: Classification; canWrite: boolean; canApprove: boolean; defaultCluster: TeamCluster | null }) {
+  const q = useLaphar(front);
+  const [days, setDays] = useState(30);
+  const [filters, setFilters] = useState<Filters>({ cluster: "all", substance: "all", status: "all", q: "" });
+  const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [forwarding, setForwarding] = useState<LapharItemDto | null>(null);
+
+  const visible = useMemo(() => {
+    const needle = filters.q.trim().toLowerCase();
+    return (q.data ?? []).filter(
+      (i) =>
+        (filters.cluster === "all" || i.teamCluster === filters.cluster) &&
+        (filters.substance === "all" || i.substances.includes(filters.substance)) &&
+        (filters.status === "all" || i.status === filters.status) &&
+        (!needle || [i.summary, i.informant, i.keyFigure, i.officerCode, i.locationName].some((x) => x?.toLowerCase().includes(needle))),
+    );
+  }, [q.data, filters]);
+
+  const months = useMemo(() => {
+    const map = new Map<string, LapharItemDto[]>();
+    for (const it of visible) map.set(it.reportDate.slice(0, 7), [...(map.get(it.reportDate.slice(0, 7)) ?? []), it]);
+    return [...map.entries()];
+  }, [visible]);
+
+  if (q.isPending) return <div className="flex flex-col gap-gutter-md"><Skeleton className="h-36" /><Skeleton className="h-96" /></div>;
+  if (q.isError) return <EmptyState icon="cloud_off" title="Butir laphar tidak dapat dimuat" description={q.error.message} />;
+
+  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
+  const cluster = defaultCluster ?? "timsus";
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <LapharSummary items={q.data} days={days} setDays={setDays} />
+
+      <section aria-label="Daftar butir laphar" className="surface flex flex-col">
+        <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-white/[0.06] px-gutter-xl py-gutter-md">
+          <div className="flex flex-wrap items-end gap-gutter-sm">
+            <label className="relative">
+              <span className="sr-only">Cari butir laphar</span>
+              <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-dark-outline" aria-hidden="true">search</span>
+              <input value={filters.q} onChange={(e) => set("q", e.target.value)} placeholder="Cari inti laporan, sumber, tokoh…" className={cn(inputCls, "w-64 pl-9")} />
+            </label>
+            <select aria-label="Filter klaster tim" value={filters.cluster} onChange={(e) => set("cluster", e.target.value as Filters["cluster"])} className={cn(inputCls, "w-auto")}>
+              <option value="all">Semua klaster tim</option>
+              {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
+            </select>
+            <select aria-label="Filter substansi" value={filters.substance} onChange={(e) => set("substance", e.target.value as Filters["substance"])} className={cn(inputCls, "w-auto")}>
+              <option value="all">Semua substansi</option>
+              {LAPHAR_SUBSTANCES.map((s) => <option key={s} value={s}>{SUBSTANCE_META[s].label}</option>)}
+            </select>
+            <select aria-label="Filter status" value={filters.status} onChange={(e) => set("status", e.target.value as Filters["status"])} className={cn(inputCls, "w-auto")}>
+              <option value="all">Semua status</option>
+              {LAPHAR_STATUSES.map((s) => <option key={s} value={s}>{LAPHAR_STATUS_META[s].label}</option>)}
+            </select>
+          </div>
+          {canWrite && (
+            <div className="flex gap-gutter-sm">
+              <button type="button" onClick={() => setImporting(true)} className={btnTool}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span> Impor CSV</button>
+              <button type="button" onClick={() => setCreating(true)} className={btnPrimary}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span> Butir Laphar</button>
+            </div>
+          )}
+        </header>
+
+        {months.length === 0 ? (
+          <EmptyState icon="filter_alt_off" title="Tidak ada butir yang cocok" description="Ubah atau kosongkan filter." className="py-gutter-xl" />
+        ) : (
+          <div className="overflow-x-auto">
+            {months.map(([ym, list]) => {
+              const counts = substanceCounts(list.filter((i) => i.status !== "draft"));
+              return (
+                <section key={ym} aria-label={monthTitle(ym)}>
+                  <header className="sticky left-0 flex flex-wrap items-center gap-gutter-sm border-b border-white/[0.06] bg-white/[0.02] px-gutter-xl py-gutter-sm">
+                    <h3 className="font-display text-[15px] font-semibold capitalize text-dark-on-surface">{monthTitle(ym)}</h3>
+                    <span className="font-mono text-mono-sm text-dark-on-surface-variant">{list.length} butir</span>
+                    <span className="flex flex-wrap gap-1">
+                      {LAPHAR_SUBSTANCES.filter((s) => counts[s] > 0).map((s) => (
+                        <span key={s} className="rounded-full px-1.5 font-mono text-[10.5px] tabular-nums" style={{ color: SUBSTANCE_META[s].hex, background: `${SUBSTANCE_META[s].hex}14` }} title={SUBSTANCE_META[s].label}>
+                          {SUBSTANCE_META[s].short} {counts[s]}
+                        </span>
+                      ))}
+                    </span>
+                  </header>
+                  <table className="data-table min-w-[1080px]">
+                    <thead>
+                      <tr><th>No</th><th>Tanggal</th><th>Petugas</th><th>Sumber</th><th>Tokoh YDM / Sas Antara</th><th>Klaster</th><th>Inti Laporan</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr>
+                    </thead>
+                    <tbody>
+                      {list.map((it, i) => <LapharRow key={it.id} it={it} no={i + 1} canApprove={canApprove} onForward={setForwarding} />)}
+                    </tbody>
+                  </table>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <Modal open={creating} title="Butir Laphar Baru" wide onClose={() => setCreating(false)}>
+        <LapharItemForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setCreating(false)} />
+      </Modal>
+      <Modal open={importing} title="Impor Rekap Laphar (CSV)" wide onClose={() => setImporting(false)}>
+        <ImportForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setImporting(false)} />
+      </Modal>
+      <Modal open={forwarding !== null} title="Teruskan Butir Laphar" onClose={() => setForwarding(null)}>
+        {forwarding && <ForwardForm item={forwarding} onDone={() => setForwarding(null)} />}
+      </Modal>
+    </div>
+  );
+}

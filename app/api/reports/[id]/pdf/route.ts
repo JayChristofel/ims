@@ -6,8 +6,9 @@ import { badRequest, notFoundJson } from "@/lib/auth/api";
 import { secured } from "@/lib/api";
 import { logAudit } from "@/lib/auth/audit";
 import { withRls } from "@/lib/db";
-import { CLASSIFICATION_META, FRONT_META, FRONTS, REPORT_STATUS_META } from "@/lib/domain";
+import { FRONTS } from "@/lib/domain";
 import { renderPdf } from "@/lib/pdf";
+import { reportPdfInput } from "@/lib/preview-api";
 import { isUiPreview, previewReportDetail, PREVIEW_USER } from "@/lib/preview";
 import { toReportDto } from "@/lib/reports";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,20 +33,7 @@ export function GET(_r: NextRequest, ctx: RouteContext<"/api/reports/[id]/pdf">)
       const { data } = await createAdminClient().from("user_profiles").select("full_name").eq("id", user.id).single();
       who = data?.full_name ?? user.id.slice(0, 8);
     }
-    const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
-    const cls = CLASSIFICATION_META[report.classification].label;
-
-    const pdf = await renderPdf({
-      title: `Laporan Harian — ${FRONT_META[report.front].label}`,
-      subtitle: `Tanggal ${report.reportDate} · Status ${REPORT_STATUS_META[report.status].label}`,
-      classificationLabel: cls,
-      sections: [
-        { heading: "Ringkasan", text: report.summary ?? "" },
-        { heading: "Isi Laporan", text: report.content },
-      ],
-      watermark: `${cls.toUpperCase()} · ${who}`,
-      footer: `LENSA IMS · diekspor oleh ${who} · ${stamp} UTC · dilarang disebarluaskan`,
-    });
+    const pdf = await renderPdf(reportPdfInput(report, who));
 
     await logAudit({ userId: user.id, action: "EXPORT", resourceType: "daily_reports", resourceId: id, meta: { format: "pdf" } });
 

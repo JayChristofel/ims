@@ -24,6 +24,7 @@ export function GET() {
       frontAccess: r.frontAccess,
       unit: r.unit,
       isActive: r.isActive,
+      teamCluster: null, // menunggu migrasi rev 1.2 (user_profiles.team_cluster)
     }));
     return json(out);
   });

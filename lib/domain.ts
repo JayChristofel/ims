@@ -3,7 +3,7 @@
 export const FRONTS = ["politik", "bersenjata", "clandestine"] as const;
 export type Front = (typeof FRONTS)[number];
 
-export const PANELS = ["network-map", "movement", "profiling", "reporting"] as const;
+export const PANELS = ["network-map", "movement", "profiling", "reporting", "security-incidents"] as const;
 export type Panel = (typeof PANELS)[number];
 
 export const SOURCES = [
@@ -60,6 +60,7 @@ export const PANEL_META: Record<Panel, { label: string; short: string; icon: str
   movement: { label: "2. Mapping Pergerakan", short: "Mapping Pergerakan", icon: "satellite_alt" },
   profiling: { label: "3. Anteseden / Profiling", short: "Anteseden / Profiling", icon: "folder_shared" },
   reporting: { label: "4. Pelaporan Harian", short: "Pelaporan Harian", icon: "summarize" },
+  "security-incidents": { label: "5. Aksi Gangguan Keamanan", short: "Aksi Gangguan Keamanan", icon: "crisis_alert" },
 };
 
 export const SOURCE_META: Record<Source, { label: string; kind: string }> = {
@@ -136,6 +137,8 @@ export interface CurrentUser {
   role: Role;
   clearance: Classification;
   frontAccess: Front[];
+  /** Klaster tim (rev 1.2). null = pimpinan lintas klaster, atau kolom belum dimigrasikan. */
+  teamCluster: TeamCluster | null;
 }
 
 /* ───────── DTO Phase 2 ───────── */
@@ -290,6 +293,7 @@ export interface AdminUserDto {
   frontAccess: Front[];
   unit: string | null;
   isActive: boolean;
+  teamCluster: TeamCluster | null;
 }
 
 export interface NotificationDto {
@@ -309,3 +313,185 @@ export interface AttachmentDto {
   classification: Classification;
   createdAt: string;
 }
+
+/* ───────── Revisi 1.2: klaster tim, laphar, KPI, Aksi Gangguan Keamanan, Bangsit ───────── */
+export const TEAM_CLUSTERS = ["timsus", "penggalangan", "bantek"] as const;
+export type TeamCluster = (typeof TEAM_CLUSTERS)[number];
+export const isTeamCluster = (v: string): v is TeamCluster => (TEAM_CLUSTERS as readonly string[]).includes(v);
+
+export const TEAM_CLUSTER_META: Record<TeamCluster, { label: string; short: string; icon: string; hex: string }> = {
+  timsus: { label: "Timsus", short: "TIMSUS", icon: "shield_person", hex: "#22d3ee" },
+  penggalangan: { label: "Penggalangan", short: "GALANG", icon: "handshake", hex: "#a78bfa" },
+  bantek: { label: "Bantuan Teknologi", short: "BANTEK", icon: "memory", hex: "#34d399" },
+};
+
+export const LAPHAR_SUBSTANCES = [
+  "pergerakan",
+  "konsolidasi",
+  "pengadaan_senamu",
+  "bahan_makanan",
+  "pendanaan",
+  "aksi_gangguan",
+  "provokasi_media",
+  "lainnya",
+] as const;
+export type LapharSubstance = (typeof LAPHAR_SUBSTANCES)[number];
+
+export const SUBSTANCE_META: Record<LapharSubstance, { label: string; short: string; icon: string; hex: string }> = {
+  pergerakan: { label: "Pergerakan / Perpindahan Tempat", short: "Pergerakan", icon: "directions_walk", hex: "#38bdf8" },
+  konsolidasi: { label: "Konsolidasi / Pertemuan", short: "Konsolidasi", icon: "groups", hex: "#a78bfa" },
+  pengadaan_senamu: { label: "Pengadaan Senamu", short: "Senamu", icon: "swords", hex: "#f87171" },
+  bahan_makanan: { label: "Bahan Makanan", short: "Bama", icon: "restaurant", hex: "#fbbf24" },
+  pendanaan: { label: "Pendanaan", short: "Pendanaan", icon: "payments", hex: "#34d399" },
+  aksi_gangguan: { label: "Aksi Gangguan Keamanan", short: "Aksi Gangguan", icon: "crisis_alert", hex: "#ef4444" },
+  provokasi_media: { label: "Provokasi di Media", short: "Provokasi Media", icon: "campaign", hex: "#f472b6" },
+  lainnya: { label: "Lainnya", short: "Lainnya", icon: "more_horiz", hex: "#94a3b8" },
+};
+
+export const LAPHAR_STATUSES = ["draft", "submitted", "forwarded"] as const;
+export type LapharStatus = (typeof LAPHAR_STATUSES)[number];
+export const LAPHAR_STATUS_META: Record<LapharStatus, { label: string; icon: string }> = {
+  draft: { label: "Draft", icon: "edit_note" },
+  submitted: { label: "Terkirim", icon: "outbox" },
+  forwarded: { label: "Diteruskan", icon: "forward_to_inbox" },
+};
+
+/** Butir laporan harian (satu baris rekap laphar). */
+export interface LapharItemDto {
+  id: string;
+  reportDate: string;
+  front: Front;
+  teamCluster: TeamCluster;
+  officerCode: string;
+  informant: string | null;
+  keyFigure: string | null;
+  substancePrimary: LapharSubstance;
+  substances: LapharSubstance[];
+  substanceNote: string | null;
+  summary: string;
+  remarks: string | null;
+  locationName: string | null;
+  source: Source;
+  classification: Classification;
+  status: LapharStatus;
+  forwardedAt: string | null;
+  forwardedTo: string | null;
+  createdAt: string;
+}
+
+export interface KpiRow {
+  /** null = total semua klaster. */
+  teamCluster: TeamCluster | null;
+  total: number;
+  forwarded: number;
+  /** Persentase diteruskan (0–100), null bila belum ada laporan. */
+  ratio: number | null;
+}
+
+export interface KpiDto {
+  from: string;
+  to: string;
+  prevFrom: string;
+  prevTo: string;
+  rows: KpiRow[];
+  prev: KpiRow[];
+  /** Jumlah laporan per hari pada periode berjalan (untuk sparkline). */
+  daily: { date: string; total: number; forwarded: number }[];
+}
+
+export const INCIDENT_METHODS = [
+  "penembakan",
+  "penyerangan_senjata_tajam",
+  "pembakaran",
+  "penghadangan",
+  "penyanderaan",
+  "peledakan",
+  "perusakan",
+  "ancaman_intimidasi",
+  "lainnya",
+] as const;
+export type IncidentMethod = (typeof INCIDENT_METHODS)[number];
+
+export const METHOD_META: Record<IncidentMethod, { label: string; hex: string }> = {
+  penembakan: { label: "Penembakan", hex: "#ef4444" },
+  penyerangan_senjata_tajam: { label: "Penyerangan senjata tajam", hex: "#f97316" },
+  pembakaran: { label: "Pembakaran", hex: "#facc15" },
+  penghadangan: { label: "Penghadangan", hex: "#a78bfa" },
+  penyanderaan: { label: "Penyanderaan", hex: "#f472b6" },
+  peledakan: { label: "Peledakan", hex: "#fb7185" },
+  perusakan: { label: "Perusakan", hex: "#94a3b8" },
+  ancaman_intimidasi: { label: "Ancaman / intimidasi", hex: "#38bdf8" },
+  lainnya: { label: "Lainnya", hex: "#64748b" },
+};
+
+/** Kategori korban: warna konsisten di semua grafik (dokumen §5.4). */
+export const VICTIM_KINDS = ["security", "migrant", "oap"] as const;
+export type VictimKind = (typeof VICTIM_KINDS)[number];
+export const VICTIM_META: Record<VictimKind, { label: string; short: string; hex: string }> = {
+  security: { label: "Korban aparat", short: "Aparat", hex: "#60a5fa" },
+  migrant: { label: "Korban pendatang", short: "Pendatang", hex: "#f59e0b" },
+  oap: { label: "Korban OAP", short: "OAP", hex: "#2dd4bf" },
+};
+
+export interface SecurityIncidentDto {
+  id: string;
+  occurredAt: string;
+  front: Front;
+  teamCluster: TeamCluster | null;
+  locationName: string;
+  district: string | null;
+  regency: string;
+  province: string;
+  latitude: number;
+  longitude: number;
+  perpetrator: string;
+  method: IncidentMethod;
+  methodNote: string | null;
+  victimsMigrant: number;
+  victimsOap: number;
+  victimsSecurity: number;
+  chronology: string | null;
+  source: Source;
+  classification: Classification;
+  lapharItemId: string | null;
+}
+
+export interface VictimTotals { security: number; migrant: number; oap: number }
+
+export interface BangsitSnapshotDto {
+  generatedAt: string;
+  from: string;
+  to: string;
+  prevFrom: string;
+  prevTo: string;
+  fronts: Front[];
+  clusters: TeamCluster[];
+  kpi: { rows: KpiRow[]; prev: KpiRow[] };
+  incidents: {
+    total: number;
+    prevTotal: number;
+    victims: VictimTotals;
+    prevVictims: VictimTotals;
+    /** Per bulan, 12 bulan terakhir sampai akhir periode. */
+    monthly: { month: string; count: number; victims: VictimTotals }[];
+    byRegency: { regency: string; count: number; victims: number }[];
+    peakDay: { date: string; count: number } | null;
+  };
+  substances: { substance: LapharSubstance; count: number; prevCount: number }[];
+  topEntities: { label: string; front: Front; nodeType: NetworkNodeDto["nodeType"]; score: number }[];
+  recentMovements: { person: string; front: Front; timestamp: string; description: string | null }[];
+}
+
+export interface BangsitDto {
+  id: string;
+  title: string;
+  periodStart: string;
+  periodEnd: string;
+  status: ReportStatus;
+  version: number;
+  classification: Classification;
+  updatedAt: string;
+}
+
+/** Penanda profil ringkas yang dibuat dari Mapping Pergerakan (rev 1.3) — disimpan sebagai tag sampai kolom needs_completion dimigrasikan. */
+export const NEEDS_COMPLETION_TAG = "perlu-dilengkapi";

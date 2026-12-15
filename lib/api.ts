@@ -32,3 +32,7 @@ export async function readJson(request: Request): Promise<unknown> {
 
 /** Escape wildcard LIKE agar input user diperlakukan literal. */
 export const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** Endpoint fitur revisi 1.2–1.3 di mode backend: tabel belum ada sampai migrasi disetujui & diterapkan. */
+export const notMigrated = () =>
+  json({ error: "Fitur ini menunggu migrasi database revisi 1.2 (lihat dokumen teknis §4). Saat ini hanya tersedia di mode UI." }, 501);

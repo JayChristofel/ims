@@ -4,6 +4,15 @@ Dashboard Information Management System
 
 Dec 15, 2026 @JC
 
+**Riwayat revisi**
+
+| Versi | Tanggal | Perubahan |
+| --- | --- | --- |
+| 1.0 | 2026-12-15 | Dokumen awal (4 panel, 6 sumber, 3 front) |
+| 1.1 | 2026-12-15 | Peta Jaringan memakai Three.js (3d-force-graph); playback Mapping Pergerakan dihapus; basemap MapLibre (OpenFreeMap + Esri) |
+| 1.2 | 2026-12-15 | **Tambahan:** (1) Klaster Tim untuk akun & pelaporan — Timsus, Penggalangan, Bantuan Teknologi; (2) KPI jumlah laporan & jumlah laporan diteruskan; (3) Bangsit (Bangun Situasi); (4) Panel 5 — Aksi Gangguan Keamanan (peta geografis + grafik waktu & korban); (5) Klaster substansi Laporan Harian (laphar). Lihat §2.3, §2.7–§2.10, §3.2, §4, §5.4 |
+| 1.3 | 2026-12-15 | **Mapping Pergerakan per orang:** setiap waypoint wajib milik satu orang. Orang dipilih dari profil di Profiling, atau ditambahkan baru langsung dari Mapping Pergerakan, yang otomatis membuat profil ringkas di Profiling. Lihat §2.3, §2.6, §2.10, §4.2–§4.5, §5.4 |
+
 ---
 
 ## 1. Implementation Plan
@@ -12,7 +21,14 @@ Dec 15, 2026 @JC
 
 **Codename:** LENSA — Layanan Eksploitasi, Navigasi, Surveilans, dan Analisis
 
-**Deskripsi:** Dashboard Information Management System untuk pengelolaan intelijen terpadu. Sistem ini mengintegrasikan 4 panel utama (Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling, Pelaporan Harian) dengan 6 sumber input (Tim Khusus, Men on the Street, OSINT, Surveilans Udara, Koordinasi, SIGINT). Setiap panel terbagi dalam 3 front: Politik, Bersenjata, dan Clandestine.
+**Deskripsi:** Dashboard Information Management System untuk pengelolaan intelijen terpadu. Sistem ini mengintegrasikan 5 panel utama (Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling, Pelaporan Harian, Aksi Gangguan Keamanan) dengan 6 sumber input (Tim Khusus, Men on the Street, OSINT, Surveilans Udara, Koordinasi, SIGINT). Setiap panel terbagi dalam 3 front: Politik, Bersenjata, dan Clandestine.
+
+Sejak revisi 1.2:
+
+- Setiap akun dan setiap laporan dikelompokkan ke salah satu dari 3 **Klaster Tim**: Timsus, Penggalangan, dan Bantuan Teknologi.
+- Setiap butir laporan harian (laphar) diklasterkan berdasarkan **inti substansinya**.
+- Kinerja pelaporan diukur dengan **KPI**: jumlah laporan dan jumlah laporan diteruskan.
+- Halaman **Bangsit (Bangun Situasi)** menyusun gambaran situasi terpadu untuk pimpinan dari seluruh panel.
 
 ### 1.2 Tech Stack
 
@@ -23,8 +39,9 @@ Dec 15, 2026 @JC
 | Styling | Tailwind CSS | latest | Utility-first CSS |
 | State Management | Zustand | latest | Client state |
 | Data Fetching | TanStack Query | latest | Server state, caching |
-| Network Graph | vis-network | latest | Force-directed graph (Peta Jaringan) |
-| Map Engine | MapLibre GL JS | latest | Satellite imagery, movement mapping |
+| Network Graph | Three.js + 3d-force-graph | 0.187 / 1.80 | Force-directed graph 3D/2D (Peta Jaringan) — menggantikan vis-network |
+| Map Engine | MapLibre GL JS | 6.x | Satellite imagery, movement mapping, peta sebaran Aksi Gangguan Keamanan |
+| Charts | Komponen SVG React kustom | — | Grafik tren waktu, korban, sebaran wilayah, KPI (tanpa library chart tambahan) |
 | Backend/DB | Supabase | latest | PostgreSQL, Auth, RLS, Realtime, Storage |
 | Auth | Supabase Auth + MFA | — | RBAC, session management |
 
@@ -77,6 +94,35 @@ Arsitektur three-tier:
 - Deployment pipeline setup
 - Documentation finalization
 
+**Phase 6 — Revisi 1.2: Klaster, KPI, Aksi Gangguan & Bangsit (Minggu 11–13)**
+
+- Klaster Tim (Timsus / Penggalangan / Bantuan Teknologi):
+  - kolom klaster pada akun dan laporan;
+  - filter klaster di seluruh panel;
+  - aturan visibilitas lintas klaster (§2.7, §3.2).
+- Laphar per butir:
+  - tabel `laphar_items` dengan klaster substansi multi-label (§2.8);
+  - tampilan tabel bergaya spreadsheet;
+  - impor dari rekap Excel yang sudah ada.
+- KPI pelaporan:
+  - jumlah laporan dan jumlah laporan diteruskan;
+  - dipecah per klaster tim, per front, dan per periode;
+  - kartu KPI di Overview dan Bangsit (§2.9).
+- Panel 5 — Aksi Gangguan Keamanan:
+  - CRUD kejadian;
+  - peta sebaran MapLibre;
+  - grafik tren waktu, korban, dan sebaran wilayah (§2.3).
+- Bangsit:
+  - halaman gambaran situasi terpadu untuk pimpinan;
+  - narasi analis;
+  - ekspor PDF (§2.3).
+- Mapping Pergerakan per orang (rev 1.3):
+  - waypoint wajib milik orang;
+  - pilih dari Profiling atau tambah orang baru (profil ringkas otomatis);
+  - cegah duplikat;
+  - tab Pergerakan di profil.
+- Migrasi DB, RLS, dan audit trigger untuk tabel baru, lalu UAT ulang per klaster.
+
 ### 1.5 Timeline Summary
 
 | Phase | Durasi | Deliverables |
@@ -87,6 +133,7 @@ Arsitektur three-tier:
 | Integration | 2 minggu | Source feeds, audit, export |
 | Testing | 1 minggu | Security audit, UAT, deploy |
 | **Total MVP** | **10 minggu** | **Full system** |
+| Revisi 1.2 | 3 minggu | Klaster Tim, laphar bersubstansi, KPI, Panel Aksi Gangguan Keamanan, Bangsit |
 
 ### 1.6 Risk Register
 
@@ -94,7 +141,10 @@ Arsitektur three-tier:
 | --- | --- | --- |
 | Data breach intelijen | Critical | E2E encryption, RLS, audit log, MFA wajib |
 | Satellite tile latency | High | Tile caching, progressive loading, CDN |
-| vis-network performance (>500 nodes) | Medium | Virtual rendering, clustering, lazy load |
+| Performa graf 3D (>500 nodes) | Medium | Mode 2D, clustering, batasi label/glow, lazy load |
+| Salah klasifikasi substansi laphar / klaster tim | Medium | Pilihan wajib + kategori "Lainnya" dengan keterangan, review supervisor, laporan distribusi substansi per periode |
+| Data korban (pendatang/OAP/aparat) bocor atau disalahgunakan | High | Klasifikasi minimal Rahasia untuk detail kejadian, RLS, audit READ, agregat saja di Bangsit untuk peran viewer |
+| Hitung ganda aksi gangguan (laphar + panel Aksi) | Medium | Kejadian dibuat dari butir laphar (tautan `laphar_item_id`), deteksi duplikat tanggal + lokasi + metode |
 | Supabase Realtime connection drops | Medium | Reconnect logic, optimistic updates, offline queue |
 | Scope creep panel features | Medium | Strict MVP scope per phase, feature freeze |
 | Single point of failure (sole developer) | High | Comprehensive docs, clean code, CI/CD |
@@ -117,6 +167,8 @@ Operasi intelijen membutuhkan sistem terpusat untuk mengelola, mengkorelasikan, 
 | Field Operator | Pengumpul data lapangan | Mobile-friendly input, offline queue, quick submit |
 | Admin Sistem | Kelola user & akses | RBAC management, audit trail, system monitoring |
 | Supervisor | Review & approval | Approval workflow, quality gate, cross-panel view |
+
+Setiap persona di atas juga tergabung dalam satu **Klaster Tim**: Timsus, Penggalangan, atau Bantuan Teknologi (lihat §2.7). Persona menentukan *apa yang boleh dilakukan* (role RBAC). Klaster menentukan *laporan milik tim mana* dan menjadi dimensi pengelompokan KPI.
 
 ### 2.3 Panel Features
 
@@ -141,6 +193,24 @@ Operasi intelijen membutuhkan sistem terpusat untuk mengelola, mengkorelasikan, 
 - Route drawing: manual polyline untuk prediksi jalur
 - Layer toggle: per-front dan per-source
 - Geofence alerts: notifikasi jika entity masuk zona tertentu
+- **Pelacakan per orang (rev 1.3).** Mapping Pergerakan berbasis orang, bukan titik lepas.
+  - **Setiap waypoint wajib milik satu orang.** Rute otomatis menghubungkan waypoint orang itu sesuai urutan waktu. Garis prediksi jalur (route drawing) juga milik satu orang.
+  - **Sumber data orang ada dua:**
+
+    | Cara | Alur |
+    | --- | --- |
+    | **Pilih dari Profiling** | Cari profil yang sudah ada di Panel 3 (nama/alias), lalu tambahkan ke daftar orang yang dilacak di peta |
+    | **Tambah orang baru** | Form ringkas langsung di Mapping Pergerakan. Sistem otomatis membuat profil di Profiling dan node *person* di Peta Jaringan, sehingga datanya tetap satu sumber |
+
+  - **Profil ringkas.** Orang yang ditambahkan dari Mapping Pergerakan ditandai **"Profil perlu dilengkapi"** di Profiling, sampai analis melengkapi bio, afiliasi, dan dokumennya.
+  - **Cegah duplikat.** Sebelum orang baru disimpan, sistem menampilkan profil yang namanya atau aliasnya mirip. Petugas memilih "pakai profil ini" atau tetap "buat baru".
+  - **Tampilan per orang:**
+    - setiap orang punya warna rute sendiri;
+    - orang bisa ditampilkan/disembunyikan satu per satu, atau dilihat beberapa sekaligus untuk dibandingkan;
+    - posisi terakhir tiap orang diberi penanda khusus.
+  - **Riwayat per orang.** Klik orang di daftar akan memfokuskan peta ke rutenya dan menampilkan daftar waypoint-nya secara kronologis. Ini daftar statis, bukan playback.
+  - **Terhubung ke Profiling.** Profil di Panel 3 mendapat tab **Pergerakan** berisi peta mini dan daftar waypoint orang tersebut, serta tombol "Buka di Mapping Pergerakan".
+  - **Dari laphar (opsional).** Butir laphar bersubstansi *pergerakan* yang sudah ditautkan ke seseorang bisa dijadikan waypoint orang itu ("Jadikan waypoint").
 
 **Panel 3 — Anteseden/Profiling**
 
@@ -163,6 +233,74 @@ Operasi intelijen membutuhkan sistem terpusat untuk mengelola, mengkorelasikan, 
 - Versioning: revision history per laporan
 - Export: PDF report generation
 - Distribution list: notify recipients on approval
+- **Butir laphar (rev 1.2):** laporan harian terdiri dari butir-butir laporan yang strukturnya mengikuti rekap Excel yang saat ini dikerjakan manual ([contoh](contoh%20poin%204%20yang%20manual%20dilakukan.jpeg)). Kolomnya:
+
+  | Kolom | Isi |
+  | --- | --- |
+  | No | Nomor urut |
+  | Tanggal | Tanggal laporan |
+  | Petugas | Pelapor |
+  | Sumber | Sumber keterangan |
+  | Tokoh YDM / Sasaran Antara | Tokoh yang dimaksud |
+  | Klaster Substansi | Lihat §2.8 |
+  | Inti Laporan | Ringkasan isi |
+  | Keterangan | Catatan tambahan |
+
+- **Klaster substansi (rev 1.2):** setiap butir wajib diberi ≥1 klaster inti substansi (§2.8). Tampilan laphar bisa difilter, dikelompokkan, dan dihitung per substansi.
+- **Klaster tim (rev 1.2):** setiap butir dan setiap laporan harian bertanda klaster tim penyusunnya (Timsus / Penggalangan / Bantuan Teknologi). Rekap tersedia per klaster.
+- **Diteruskan (rev 1.2):** butir yang sudah diteruskan ke pimpinan/satuan atas dicatat waktunya (`forwarded_at`) dan tujuannya (`forwarded_to`). Data ini menjadi dasar KPI "jumlah laporan diteruskan" (§2.9).
+- **Promosi ke Aksi Gangguan (rev 1.2):** butir bersubstansi *Aksi Gangguan Keamanan* bisa langsung dijadikan record kejadian di Panel 5. Tautannya disimpan agar kejadian tidak terhitung ganda.
+- **Impor Excel/CSV (rev 1.2):** rekap bulanan yang sudah ada bisa diimpor sekali jalan. Pemetaan kolom ditinjau dulu sebelum disimpan.
+
+**Panel 5 — Aksi Gangguan Keamanan (rev 1.2)**
+
+Daftar kejadian gangguan keamanan yang ditampilkan dalam peta geografis dan grafik. Acuan visual: [contoh poin 3](Contoh%20poin%203.jpeg) (Indikator Eskalasi Ancaman, Peta Kerawanan & Pergeseran Sasaran).
+
+- **Daftar kejadian.** Setiap kejadian memuat:
+
+  | Field | Isi |
+  | --- | --- |
+  | Tanggal | Tanggal & jam kejadian |
+  | Tempat | Nama lokasi, distrik, kabupaten, provinsi, dan koordinat |
+  | Pelaku | Teks bebas, opsional ditautkan ke node/entitas di Peta Jaringan & Profiling |
+  | Metode | Lihat §4.1 `incident_method`, plus keterangan bila "Lainnya" |
+  | Korban pendatang | Jumlah |
+  | Korban OAP | Jumlah |
+  | Korban aparat | Jumlah |
+
+  Juga tersedia front, sumber, klasifikasi, kronologi singkat, dan lampiran.
+- **Peta geografis (MapLibre).**
+  - Titik kejadian diberi warna sesuai metode dan berukuran sesuai total korban.
+  - Mode heatmap menampilkan kepadatan kejadian.
+  - Agregasi per kabupaten berupa choropleth/gelembung, untuk menjawab "Sebaran Wilayah".
+  - Klik titik membuka popup ringkas kejadian.
+- **Grafik berdasarkan waktu:**
+  - Tren jumlah aksi per bulan/minggu, bisa dibandingkan year-over-year (mis. Agustus 2025 vs Agustus 2026).
+  - Tren korban per kategori dari waktu ke waktu.
+  - Lonjakan pada tanggal tertentu (mis. 16–17 Agustus).
+- **Grafik berdasarkan korban:**
+  - Komposisi korban aparat (*hard target*) vs sipil (*soft target* = pendatang + OAP).
+  - Rincian korban pendatang vs OAP.
+  - Top-N kabupaten berdasarkan jumlah aksi dan jumlah korban.
+- **Filter.** Rentang tanggal, front, kabupaten/distrik, metode, pelaku, dan klaster tim pelapor.
+- **Ekspor.** CSV daftar kejadian, serta PNG/PDF untuk peta + grafik (masuk ke Bangsit).
+
+**Bangsit — Bangun Situasi (rev 1.2)**
+
+Halaman ringkasan situasi terpadu untuk pimpinan (commander) dan bahan paparan. Isinya disusun otomatis dari seluruh panel untuk periode yang dipilih (harian/mingguan/bulanan/kustom), lalu dilengkapi narasi analis.
+
+- KPI pelaporan (§2.9): jumlah laporan, jumlah diteruskan, dan rasio, dipecah per klaster tim.
+- Indikator eskalasi:
+  - tren aksi gangguan dan perbandingan dengan periode sebelumnya (%);
+  - lonjakan pada tanggal penting.
+- Peta kerawanan: sebaran aksi per wilayah dan pergeseran sasaran (aparat → sipil).
+- Distribusi substansi laphar: mis. "pergerakan naik 40% minggu ini".
+- Entitas paling berpengaruh dari Peta Jaringan (top power score) dan pergerakan terbaru.
+- Kotak narasi analis, wajib direview supervisor sebelum diteruskan:
+  - "Alarm Intelijen";
+  - "Kesimpulan";
+  - "Insight".
+- Ekspor PDF ber-watermark dan bernomor halaman (mis. 3/7). Bangsit yang diterbitkan mendapat versi dan tercatat di audit log.
 
 ### 2.4 Input Sources (6 Feeds)
 
@@ -199,12 +337,142 @@ Data di satu front bisa di-cross-reference ke front lain melalui entity linking,
 - Setiap panel bisa diakses dengan tab front yang berfungsi (3 tab per panel)
 - Input dari 6 sumber bisa di-submit dan langsung muncul di panel terkait
 - Network map menampilkan graph interaktif dengan minimal 500 nodes tanpa lag
-- Movement map menampilkan satellite imagery dengan waypoint dan timeline
+- Movement map menampilkan satellite imagery dengan waypoint, rute, heatmap, dan geofence
 - Profiling panel menampilkan entity card dengan relationship mini-graph
 - Daily report bisa di-generate, di-review, dan di-export sebagai PDF
 - Audit log mencatat semua operasi CRUD dengan user, timestamp, dan IP
 - RLS memastikan user hanya melihat data sesuai role dan clearance level
 - Sistem berjalan responsif di desktop (1920×1080 primary target)
+
+Tambahan revisi 1.2:
+
+- **Klaster tim:**
+  - Setiap akun memiliki tepat satu klaster tim.
+  - Setiap butir laphar dan laporan harian otomatis bertanda klaster penyusunnya.
+  - Filter klaster tersedia di Pelaporan, Aksi Gangguan, Overview, dan Bangsit.
+- **Klaster substansi laphar:**
+  - Butir laphar tidak bisa disimpan tanpa minimal satu klaster substansi.
+  - Pilihan "Lainnya" wajib disertai keterangan.
+- **KPI:** "Jumlah Laporan" dan "Jumlah Laporan Diteruskan" tampil di Overview dan Bangsit. Angkanya sama dengan hasil query langsung ke database untuk periode, front, dan klaster yang sama.
+- **Aksi Gangguan Keamanan:**
+  - Kejadian bisa dibuat, diubah, dan dihapus.
+  - Setiap kejadian tampil sebagai titik di peta.
+  - Grafik tren waktu dan grafik korban (pendatang/OAP/aparat) ikut berubah sesuai filter.
+  - Total korban di grafik sama dengan jumlah di daftar.
+- **Bangsit:**
+  - Bangsit bisa disusun untuk periode tertentu, diberi narasi, direview, dan diekspor ke PDF ber-watermark.
+  - Ekspor tercatat di audit log.
+
+Tambahan revisi 1.3:
+
+- **Waypoint per orang.** Waypoint tidak bisa disimpan tanpa orang. Orangnya harus berupa entitas *person*, bukan organisasi atau lokasi.
+- **Pilih dari Profiling.** Orang dari Profiling bisa ditambahkan ke peta, dan seluruh waypoint-nya langsung tampil.
+- **Tambah orang baru.** Orang yang ditambahkan dari Mapping Pergerakan langsung muncul di Profiling (berlabel "Profil perlu dilengkapi") dan sebagai node *person* di Peta Jaringan.
+- **Peringatan duplikat.** Saat menambah orang yang nama/aliasnya mirip profil yang sudah ada, peringatan duplikat muncul sebelum data disimpan.
+- **Tampilan per orang.** Setiap orang tampil dengan warna rute sendiri. Tab Pergerakan di profil menampilkan waypoint yang sama dengan di Mapping Pergerakan.
+
+### 2.7 Klaster Tim (Akun & Pelaporan) — rev 1.2
+
+Akun dan pelaporan dikelompokkan ke dalam 3 klaster tim. Klaster adalah **dimensi organisasi** yang berdiri di samping role RBAC (§3.2): role mengatur hak akses, klaster mengatur kepemilikan laporan dan pengelompokan KPI.
+
+| Kode | Klaster | Cakupan (indikatif, perlu konfirmasi) |
+| --- | --- | --- |
+| `timsus` | Timsus (Tim Khusus) | Pengumpulan keterangan di lapangan, debrief, pengamatan langsung |
+| `penggalangan` | Penggalangan | Penggalangan tokoh/sasaran antara, pembinaan jaringan, cipta kondisi |
+| `bantek` | Bantuan Teknologi | Dukungan teknis: SIGINT, OSINT, surveilans udara, analisis digital, pemetaan |
+
+Aturan:
+
+- **Satu klaster per akun.**
+  - Disimpan di `user_profiles.team_cluster`.
+  - Hanya `super_admin` yang bisa mengubahnya, dan perubahannya tercatat di audit log.
+  - Akun pimpinan (`commander`, `super_admin`) boleh tanpa klaster (`NULL`), karena mereka melihat lintas klaster.
+- **Laporan mewarisi klaster pembuat.**
+  - Berlaku untuk butir laphar, laporan harian, kejadian Aksi Gangguan, dan Bangsit.
+  - Klaster diisi di server dari profil pembuat, bukan dari input klien, agar tidak bisa dipalsukan.
+- **Visibilitas default:**
+
+  | Role | Baca | Tulis |
+  | --- | --- | --- |
+  | `field_operator`, `viewer` | Laporan klaster sendiri | Sesuai role |
+  | `analyst`, supervisor | Lintas klaster, untuk korelasi | Hanya klaster sendiri |
+  | `commander`, `super_admin` | Semua | Semua |
+
+  Aturan clearance dan front tetap berlaku di atas aturan klaster.
+- **Bukan sumber input.** Klaster `timsus` berbeda dari sumber input "Tim Khusus" (§2.4). Sumber input menjelaskan *dari mana informasi berasal*. Klaster menjelaskan *tim mana yang melaporkan*.
+
+### 2.8 Klaster Substansi Laporan Harian — rev 1.2
+
+Setiap butir laphar diklasterkan berdasarkan inti substansinya. Ini menggantikan kolom "Klaster" yang selama ini diisi manual di rekap Excel.
+
+| Kode | Klaster substansi | Cakupan |
+| --- | --- | --- |
+| `pergerakan` | Pergerakan / Perpindahan Tempat | Perpindahan individu/kelompok, rencana bergeser ke wilayah lain, posisi terakhir |
+| `konsolidasi` | Konsolidasi / Pertemuan | Rapat, pertemuan, konsolidasi atau pengukuhan kelompok |
+| `pengadaan_senamu` | Pengadaan Senamu | Senjata & amunisi: pembelian, penyelundupan, perampasan, penyimpanan |
+| `bahan_makanan` | Bahan Makanan | Pengadaan/pengumpulan logistik bahan makanan |
+| `pendanaan` | Pendanaan | Pencarian/pengumpulan dana, iuran, pemerasan, aliran dana |
+| `aksi_gangguan` | Aksi Gangguan Keamanan | Penyerangan, penembakan, pembakaran, ancaman. Bisa dipromosikan menjadi kejadian di Panel 5 |
+| `provokasi_media` | Provokasi di Media | Propaganda, disinformasi, hasutan, ajakan aksi di media sosial/massa |
+| `lainnya` | Lainnya | Tidak masuk kategori di atas. **Wajib** diisi keterangan |
+
+Aturan:
+
+- **Multi-label.** Satu butir bisa memiliki lebih dari satu substansi (mis. konsolidasi + pendanaan). Salah satunya ditandai sebagai **substansi utama**.
+  - KPI dan grafik utama menghitung berdasarkan substansi utama, sehingga jumlahnya sama dengan total butir.
+  - Tampilan rincian bisa menghitung semua label. Total di tampilan ini bisa melebihi jumlah butir, dan hal itu diberi catatan di UI.
+- **Saran otomatis (opsional, fase lanjut).** Sistem bisa menyarankan substansi dari kata kunci pada "Inti Laporan", mis. "bergeser" → pergerakan, "rapat" → konsolidasi. Saran tidak pernah disimpan tanpa konfirmasi petugas.
+- **Daftar bisa diperluas.** Daftar dikelola sebagai enum. Penambahan kategori dilakukan lewat migrasi dan di-review admin.
+
+### 2.9 KPI Pelaporan — rev 1.2
+
+| KPI | Definisi | Rumus |
+| --- | --- | --- |
+| **Jumlah Laporan** | Butir laphar yang sudah dikirim (status ≠ `draft`), dengan tanggal laporan dalam periode | `COUNT(*) WHERE status <> 'draft' AND report_date BETWEEN :from AND :to` |
+| **Jumlah Laporan Diteruskan** | Butir laphar yang sudah diteruskan ke pimpinan/satuan atas dalam periode | `COUNT(*) WHERE forwarded_at IS NOT NULL AND report_date BETWEEN :from AND :to` |
+| Rasio diteruskan (turunan) | Persentase laporan yang diteruskan | `diteruskan / jumlah × 100%` |
+
+- **Kapan sebuah butir "diteruskan":**
+  - Pimpinan (role `commander`/`super_admin`; persona Supervisor) menekan aksi **Teruskan** dan mengisi tujuan (`forwarded_to`), atau
+  - laporan harian yang memuat butir tersebut mencapai status `distributed`. Semua butirnya otomatis ditandai diteruskan.
+  - Setiap penerusan tercatat di audit log dengan aksi `UPDATE`, dengan `new_value.forwarded_at`.
+- **Dimensi pemecah:**
+  - periode (harian / mingguan / bulanan / kustom);
+  - klaster tim (Timsus / Penggalangan / Bantuan Teknologi);
+  - front;
+  - petugas;
+  - klaster substansi.
+- **Tampilan:**
+  - Kartu KPI di Overview dan Bangsit, dengan delta terhadap periode sebelumnya (▲/▼ %) dan sparkline.
+  - Tabel rekap per klaster tim, dengan kolom jumlah, diteruskan, dan rasio.
+- **Zona waktu.** Batas hari/minggu/bulan dihitung pada zona waktu acuan operasi. Default yang diusulkan adalah WIT (`Asia/Jayapura`); perlu konfirmasi (§2.10).
+- **Konsistensi angka.** KPI dihitung di database (view/fungsi pada §4.4) dan tunduk pada RLS. Akibatnya, user dengan cakupan klaster/front terbatas melihat KPI sesuai cakupannya.
+
+### 2.10 Hal yang Perlu Dikonfirmasi — rev 1.2
+
+Asumsi yang dipakai di dokumen ini, dan pertanyaan yang perlu dijawab pengguna sebelum implementasi:
+
+1. **Klaster tim vs role.**
+   - Dokumen ini mengasumsikan Timsus/Penggalangan/Bantuan Teknologi adalah dimensi **tambahan** di samping role RBAC, bukan pengganti.
+   - Apakah satu akun boleh berada di lebih dari satu klaster?
+   - Apakah aturan visibilitas lintas klaster di §2.7 sudah sesuai?
+2. **"Laporan diteruskan".**
+   - Diteruskan ke siapa (pimpinan Satgas, komando atas, instansi lain)?
+   - KPI di sini menghitung **butir laphar**. Apakah yang dimaksud justru jumlah dokumen laporan harian?
+3. **Bangsit.**
+   - Bentuk keluaran yang diharapkan: dashboard di aplikasi, PDF, atau slide paparan (PPTX)?
+   - Berapa frekuensi penyusunannya, dan siapa yang menyetujui?
+4. **Korban.**
+   - Perlu dipisah meninggal dunia / luka-luka?
+   - Perlu kategori lain, mis. korban di pihak pelaku?
+5. **Kode "SBM".** Kolom "Klaster" pada rekap Excel contoh berisi kode "SBM". Apa artinya, dan bagaimana pemetaannya ke 8 klaster substansi untuk impor data lama?
+6. **Zona waktu.** Zona waktu acuan periode KPI dan Bangsit: WIT atau WIB?
+7. **Metode aksi.** Finalisasi daftar metode aksi gangguan (§4.1 `incident_method`).
+8. **Referensi wilayah.**
+   - Referensi kode wilayah kabupaten/distrik yang dipakai.
+   - Sumber batas wilayah (GeoJSON) untuk peta sebaran. Datanya disimpan lokal, tidak diambil dari layanan pihak ketiga.
+9. **Pelacakan kelompok (rev 1.3).** Saat ini Mapping Pergerakan hanya melacak orang. Rekap laphar juga sering mencatat pergerakan **kelompok** (mis. "Pok …"). Perlukah kelompok/organisasi bisa dilacak juga, atau cukup dicatat lewat anggota-anggotanya?
+10. **Data minimal orang baru (rev 1.3).** Form ringkas saat ini mewajibkan nama dan front. Alias, foto, tingkat ancaman, dan afiliasi bersifat opsional. Apakah ada field lain yang wajib diisi sejak awal?
 
 ---
 
@@ -230,6 +498,17 @@ Data di satu front bisa di-cross-reference ke front lain melalui entity linking,
 | `analyst` | CRUD on assigned panels/fronts, create reports | Rahasia |
 | `field_operator` | Input data only, limited read on own submissions | Terbatas |
 | `viewer` | Read-only on assigned fronts | Terbatas |
+
+**Klaster tim (rev 1.2).** Selain role, setiap akun memiliki atribut `team_cluster`:
+
+| Atribut | Nilai |
+| --- | --- |
+| `timsus` | Timsus |
+| `penggalangan` | Penggalangan |
+| `bantek` | Bantuan Teknologi |
+| `NULL` | Hanya untuk `commander` dan `super_admin` |
+
+Role menentukan *apa yang boleh dilakukan*. Klaster menentukan *laporan klaster mana yang terlihat dan dimiliki*. Matriks visibilitasnya ada di §2.7. Aturan clearance dan front tetap berlaku lebih dulu.
 
 Implementasi:
 
@@ -271,6 +550,12 @@ Clearance hierarchy: `Biasa (1) < Terbatas (2) < Rahasia (3) < Sangat Rahasia (4
 | Terbatas | 2 | Internal only | Role-gated |
 | Rahasia | 3 | Sensitive intel | Encrypted at rest, audit logged |
 | Sangat Rahasia | 4 | Critical intel | E2E encrypted, MFA required per session, full audit |
+
+Catatan rev 1.2:
+
+- **Detail kejadian Aksi Gangguan Keamanan** (pelaku, lokasi presisi, korban per kategori) default berklasifikasi `rahasia`.
+- **Agregat tanpa identitas** di Bangsit (jumlah per kabupaten/bulan) boleh diturunkan ke `terbatas`. Penurunan ini harus dilakukan oleh `commander` dan tercatat di audit log.
+- **Butir laphar** mengikuti klasifikasi yang dipilih petugas, minimal `terbatas`. Field "Sumber" dan "Tokoh YDM / Sasaran Antara" menyangkut identitas narasumber, jadi kolomnya dienkripsi dengan `pgcrypto` seperti kolom sensitif lainnya (§3.5).
 
 ### 3.5 Encryption
 
@@ -335,6 +620,19 @@ CREATE TYPE user_role AS ENUM ('super_admin', 'commander', 'analyst', 'field_ope
 CREATE TYPE audit_action AS ENUM ('CREATE', 'READ', 'UPDATE', 'DELETE', 'EXPORT', 'LOGIN', 'LOGOUT');
 CREATE TYPE reliability_rating AS ENUM ('A', 'B', 'C', 'D', 'E', 'F');
 CREATE TYPE info_rating AS ENUM ('1', '2', '3', '4', '5', '6');
+
+-- rev 1.2
+CREATE TYPE team_cluster AS ENUM ('timsus', 'penggalangan', 'bantek');
+CREATE TYPE laphar_substance AS ENUM (
+  'pergerakan', 'konsolidasi', 'pengadaan_senamu', 'bahan_makanan',
+  'pendanaan', 'aksi_gangguan', 'provokasi_media', 'lainnya'
+);
+CREATE TYPE laphar_status AS ENUM ('draft', 'submitted', 'forwarded');
+-- Daftar awal, final menunggu konfirmasi (§2.10 no. 7)
+CREATE TYPE incident_method AS ENUM (
+  'penembakan', 'penyerangan_senjata_tajam', 'pembakaran', 'penghadangan',
+  'penyanderaan', 'peledakan', 'perusakan', 'ancaman_intimidasi', 'lainnya'
+);
 ```
 
 ### 4.2 Core Tables
@@ -348,10 +646,13 @@ CREATE TABLE user_profiles (
   role user_role NOT NULL DEFAULT 'viewer',
   clearance classification_level NOT NULL DEFAULT 'biasa',
   front_access front_type[] DEFAULT '{}',
+  team_cluster team_cluster,                 -- rev 1.2: Timsus / Penggalangan / Bantuan Teknologi
   unit TEXT,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now()
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  -- hanya pimpinan yang boleh tanpa klaster
+  CONSTRAINT cluster_required CHECK (team_cluster IS NOT NULL OR role IN ('commander', 'super_admin'))
 );
 ```
 
@@ -360,7 +661,7 @@ CREATE TABLE user_profiles (
 ```sql
 CREATE TABLE intel_entries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  panel TEXT NOT NULL CHECK (panel IN ('network_map', 'movement', 'profiling', 'reporting')),
+  panel TEXT NOT NULL CHECK (panel IN ('network_map', 'movement', 'profiling', 'reporting', 'security_incident')),
   front front_type NOT NULL,
   source source_type NOT NULL,
   classification classification_level NOT NULL DEFAULT 'terbatas',
@@ -413,26 +714,6 @@ CREATE TABLE network_edges (
 );
 ```
 
-**movement\_waypoints (Panel 2: Mapping Pergerakan)**
-
-```sql
-CREATE TABLE movement_waypoints (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  front front_type NOT NULL,
-  entity_id UUID REFERENCES network_nodes(id),
-  latitude DOUBLE PRECISION NOT NULL,
-  longitude DOUBLE PRECISION NOT NULL,
-  altitude DOUBLE PRECISION,
-  timestamp TIMESTAMPTZ NOT NULL,
-  description TEXT,
-  source source_type NOT NULL,
-  evidence_url TEXT,
-  intel_entry_id UUID REFERENCES intel_entries(id),
-  created_by UUID REFERENCES auth.users(id) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-```
-
 **entity\_profiles (Panel 3: Anteseden/Profiling)**
 
 ```sql
@@ -449,9 +730,33 @@ CREATE TABLE entity_profiles (
   timeline JSONB DEFAULT '[]',
   documents TEXT[],
   tags TEXT[],
+  -- rev 1.3: asal profil & status kelengkapan
+  origin TEXT NOT NULL DEFAULT 'profiling' CHECK (origin IN ('profiling', 'movement')),
+  needs_completion BOOLEAN NOT NULL DEFAULT false,  -- true untuk profil ringkas dari Mapping Pergerakan
   created_by UUID REFERENCES auth.users(id) NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
+);
+```
+
+**movement\_waypoints (Panel 2: Mapping Pergerakan)** — rev 1.3: didefinisikan setelah `entity_profiles` karena `person_id` merujuk ke sana
+
+```sql
+CREATE TABLE movement_waypoints (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  front front_type NOT NULL,
+  -- rev 1.3: wajib milik satu orang (profil Profiling bertipe person); dulu entity_id → network_nodes, opsional
+  person_id UUID NOT NULL REFERENCES entity_profiles(id) ON DELETE RESTRICT,
+  latitude DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL,
+  altitude DOUBLE PRECISION,
+  timestamp TIMESTAMPTZ NOT NULL,
+  description TEXT,
+  source source_type NOT NULL,
+  evidence_url TEXT,
+  intel_entry_id UUID REFERENCES intel_entries(id),
+  created_by UUID REFERENCES auth.users(id) NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
 );
 ```
 
@@ -462,12 +767,115 @@ CREATE TABLE daily_reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   report_date DATE NOT NULL,
   front front_type NOT NULL,
+  team_cluster team_cluster,                 -- rev 1.2: klaster penyusun (diisi server)
   status report_status DEFAULT 'draft',
   content_politik TEXT,
   content_bersenjata TEXT,
   content_clandestine TEXT,
   summary TEXT,
   attachments TEXT[],
+  reviewed_by UUID REFERENCES auth.users(id),
+  approved_by UUID REFERENCES auth.users(id),
+  approved_at TIMESTAMPTZ,
+  created_by UUID REFERENCES auth.users(id) NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+```
+
+**laphar\_items (rev 1.2 — Butir Laporan Harian, Panel 4)**
+
+Satu baris sama dengan satu baris rekap laphar. Kolom "No" tidak disimpan; nomor diturunkan dari urutan tampilan.
+
+```sql
+CREATE TABLE laphar_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  report_date DATE NOT NULL,                              -- "Tanggal"
+  front front_type NOT NULL,
+  team_cluster team_cluster NOT NULL,                     -- diisi trigger dari profil pembuat
+  daily_report_id UUID REFERENCES daily_reports(id) ON DELETE SET NULL,
+  officer_code TEXT NOT NULL,                             -- "Petugas" (kode/inisial)
+  informant BYTEA,                                        -- "Sumber" (pgcrypto)
+  key_figure BYTEA,                                       -- "Tokoh YDM / Sasaran Antara" (pgcrypto)
+  key_figure_node_id UUID REFERENCES network_nodes(id),   -- tautan opsional ke entitas
+  substance_primary laphar_substance NOT NULL,            -- klaster substansi utama
+  substances laphar_substance[] NOT NULL,                 -- semua label, termasuk yang utama
+  substance_note TEXT,                                    -- wajib bila 'lainnya'
+  summary TEXT NOT NULL,                                  -- "Inti Laporan"
+  remarks TEXT,                                           -- "Ket"
+  location_name TEXT,
+  latitude DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+  longitude DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
+  source source_type NOT NULL,
+  classification classification_level NOT NULL DEFAULT 'terbatas' CHECK (classification <> 'biasa'),
+  reliability reliability_rating,
+  info_quality info_rating,
+  status laphar_status NOT NULL DEFAULT 'draft',
+  forwarded_at TIMESTAMPTZ,                               -- dasar KPI "diteruskan"
+  forwarded_by UUID REFERENCES auth.users(id),
+  forwarded_to TEXT,
+  created_by UUID REFERENCES auth.users(id) NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT substances_has_primary CHECK (substance_primary = ANY (substances)),
+  CONSTRAINT other_needs_note CHECK (NOT ('lainnya' = ANY (substances)) OR coalesce(btrim(substance_note), '') <> ''),
+  CONSTRAINT forwarded_consistent CHECK ((status = 'forwarded') = (forwarded_at IS NOT NULL))
+);
+```
+
+**security\_incidents (rev 1.2 — Panel 5: Aksi Gangguan Keamanan)**
+
+```sql
+CREATE TABLE security_incidents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  occurred_at TIMESTAMPTZ NOT NULL,                       -- tanggal & jam kejadian
+  front front_type NOT NULL,
+  team_cluster team_cluster,                              -- klaster pelapor (NULL bila diinput pimpinan)
+  -- tempat
+  location_name TEXT NOT NULL,
+  district TEXT,                                          -- distrik
+  regency TEXT NOT NULL,                                  -- kabupaten/kota (agregasi "Sebaran Wilayah")
+  province TEXT NOT NULL,
+  region_code TEXT,                                       -- kode wilayah resmi (§2.10 no. 8)
+  latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+  longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+  -- pelaku & metode
+  perpetrator TEXT NOT NULL,
+  perpetrator_node_ids UUID[] NOT NULL DEFAULT '{}',      -- tautan ke network_nodes (divalidasi API)
+  method incident_method NOT NULL,
+  method_note TEXT,
+  -- korban
+  victims_migrant INT NOT NULL DEFAULT 0 CHECK (victims_migrant >= 0),   -- korban pendatang
+  victims_oap INT NOT NULL DEFAULT 0 CHECK (victims_oap >= 0),           -- korban OAP
+  victims_security INT NOT NULL DEFAULT 0 CHECK (victims_security >= 0), -- korban aparat
+  victims_civilian INT GENERATED ALWAYS AS (victims_migrant + victims_oap) STORED,            -- soft target
+  victims_total INT GENERATED ALWAYS AS (victims_migrant + victims_oap + victims_security) STORED,
+  chronology TEXT,
+  source source_type NOT NULL,
+  classification classification_level NOT NULL DEFAULT 'rahasia',
+  laphar_item_id UUID UNIQUE REFERENCES laphar_items(id) ON DELETE SET NULL,  -- cegah hitung ganda
+  created_by UUID REFERENCES auth.users(id) NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT other_method_needs_note CHECK (method <> 'lainnya' OR coalesce(btrim(method_note), '') <> '')
+);
+```
+
+**situation\_briefs (rev 1.2 — Bangsit)**
+
+```sql
+CREATE TABLE situation_briefs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  period_start DATE NOT NULL,
+  period_end DATE NOT NULL CHECK (period_end >= period_start),
+  front_scope front_type[] NOT NULL DEFAULT '{politik,bersenjata,clandestine}',
+  cluster_scope team_cluster[] NOT NULL DEFAULT '{timsus,penggalangan,bantek}',
+  snapshot JSONB NOT NULL,          -- angka KPI & data grafik saat disusun (dibekukan agar PDF konsisten)
+  narrative JSONB NOT NULL DEFAULT '{}',  -- { alarm, kesimpulan, insight: [] }
+  status report_status NOT NULL DEFAULT 'draft',  -- alur sama dengan laporan harian
+  version INT NOT NULL DEFAULT 1,
+  classification classification_level NOT NULL DEFAULT 'rahasia',
   reviewed_by UUID REFERENCES auth.users(id),
   approved_by UUID REFERENCES auth.users(id),
   approved_at TIMESTAMPTZ,
@@ -534,6 +942,99 @@ CREATE POLICY "Read by clearance and front" ON intel_entries
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Admins only" ON audit_logs
   FOR SELECT USING (get_user_role(auth.uid()) = 'super_admin');
+
+-- rev 1.3 ------------------------------------------------------------------
+
+-- movement_waypoints: hanya terlihat bila profil orangnya juga terlihat
+-- (subquery ke entity_profiles ikut tunduk RLS entity_profiles)
+ALTER TABLE movement_waypoints ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Waypoint read via person" ON movement_waypoints
+  FOR SELECT USING (
+    (
+      front = ANY(get_user_front_access(auth.uid()))
+      OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+    )
+    AND EXISTS (SELECT 1 FROM entity_profiles p WHERE p.id = person_id)
+  );
+CREATE POLICY "Waypoint insert" ON movement_waypoints
+  FOR INSERT WITH CHECK (
+    created_by = auth.uid()
+    AND get_user_role(auth.uid()) <> 'viewer'
+    AND EXISTS (SELECT 1 FROM entity_profiles p WHERE p.id = person_id)
+  );
+
+-- rev 1.2 ------------------------------------------------------------------
+
+-- laphar_items: clearance + front + klaster tim (§2.7)
+ALTER TABLE laphar_items ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Laphar read" ON laphar_items
+  FOR SELECT USING (
+    get_clearance_num(get_user_clearance(auth.uid())) >= get_clearance_num(classification)
+    AND (
+      front = ANY(get_user_front_access(auth.uid()))
+      OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+    )
+    AND (
+      team_cluster = get_user_team_cluster(auth.uid())
+      OR get_user_role(auth.uid()) IN ('super_admin', 'commander', 'analyst')
+    )
+  );
+CREATE POLICY "Laphar insert own cluster" ON laphar_items
+  FOR INSERT WITH CHECK (
+    created_by = auth.uid()
+    AND get_user_role(auth.uid()) <> 'viewer'
+    AND (
+      front = ANY(get_user_front_access(auth.uid()))
+      OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+    )
+  );  -- team_cluster dipaksa trigger set_team_cluster_fn
+CREATE POLICY "Laphar update own draft or commander" ON laphar_items
+  FOR UPDATE USING (
+    (created_by = auth.uid() AND status = 'draft')
+    OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+  );  -- kolom forwarded_* hanya boleh diubah commander/super_admin (trigger laphar_forward_guard_fn)
+
+-- security_incidents: clearance + front (fakta kejadian tidak dibatasi klaster)
+ALTER TABLE security_incidents ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Incident read" ON security_incidents
+  FOR SELECT USING (
+    get_clearance_num(get_user_clearance(auth.uid())) >= get_clearance_num(classification)
+    AND (
+      front = ANY(get_user_front_access(auth.uid()))
+      OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+    )
+  );
+CREATE POLICY "Incident write" ON security_incidents
+  FOR INSERT WITH CHECK (
+    created_by = auth.uid()
+    AND get_user_role(auth.uid()) IN ('super_admin', 'commander', 'analyst', 'field_operator')
+  );
+CREATE POLICY "Incident update" ON security_incidents
+  FOR UPDATE USING (
+    created_by = auth.uid()
+    OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+  );
+
+-- situation_briefs (Bangsit): pimpinan & analis; viewer hanya yang sudah distributed
+ALTER TABLE situation_briefs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Bangsit read" ON situation_briefs
+  FOR SELECT USING (
+    get_clearance_num(get_user_clearance(auth.uid())) >= get_clearance_num(classification)
+    AND (
+      get_user_role(auth.uid()) IN ('super_admin', 'commander', 'analyst')
+      OR (status = 'distributed' AND get_user_role(auth.uid()) = 'viewer')
+    )
+  );
+CREATE POLICY "Bangsit write" ON situation_briefs
+  FOR INSERT WITH CHECK (
+    created_by = auth.uid()
+    AND get_user_role(auth.uid()) IN ('super_admin', 'commander', 'analyst')
+  );
+CREATE POLICY "Bangsit update" ON situation_briefs
+  FOR UPDATE USING (
+    (created_by = auth.uid() AND status = 'draft')
+    OR get_user_role(auth.uid()) IN ('super_admin', 'commander')
+  );  -- transisi status mengikuti trigger alur laporan yang sama dengan daily_reports
 ```
 
 ### 4.4 Database Functions
@@ -584,6 +1085,175 @@ BEGIN
   RETURN COALESCE(NEW, OLD);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- rev 1.2 ------------------------------------------------------------------
+
+-- Helper: get user team cluster
+CREATE OR REPLACE FUNCTION get_user_team_cluster(uid UUID)
+RETURNS team_cluster AS $$
+  SELECT team_cluster FROM user_profiles WHERE id = uid;
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- Klaster laporan selalu diambil dari profil pembuat, bukan dari input klien
+CREATE OR REPLACE FUNCTION set_team_cluster_fn()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.team_cluster := get_user_team_cluster(auth.uid());
+  IF NEW.team_cluster IS NULL AND TG_TABLE_NAME = 'laphar_items' THEN
+    RAISE EXCEPTION 'Akun tanpa klaster tim tidak dapat membuat butir laphar';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+-- BEFORE INSERT pada laphar_items, daily_reports, security_incidents
+
+-- Hanya commander/super_admin yang boleh meneruskan (mengisi forwarded_*)
+CREATE OR REPLACE FUNCTION laphar_forward_guard_fn()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF (NEW.forwarded_at, NEW.forwarded_by, NEW.forwarded_to)
+     IS DISTINCT FROM (OLD.forwarded_at, OLD.forwarded_by, OLD.forwarded_to)
+     AND get_user_role(auth.uid()) NOT IN ('commander', 'super_admin') THEN
+    RAISE EXCEPTION 'Hanya pimpinan yang dapat meneruskan laporan';
+  END IF;
+  IF NEW.forwarded_at IS NOT NULL AND OLD.forwarded_at IS NULL THEN
+    NEW.forwarded_by := auth.uid();
+    NEW.status := 'forwarded';
+  END IF;
+  NEW.team_cluster := OLD.team_cluster;  -- klaster tidak bisa dipindah lewat UPDATE
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+-- BEFORE UPDATE pada laphar_items
+
+-- Laporan harian berstatus distributed → semua butirnya otomatis diteruskan
+CREATE OR REPLACE FUNCTION daily_report_forward_items_fn()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.status = 'distributed' AND OLD.status IS DISTINCT FROM 'distributed' THEN
+    UPDATE laphar_items
+       SET forwarded_at = now(), forwarded_by = auth.uid(),
+           forwarded_to = COALESCE(forwarded_to, 'Distribusi laporan harian'), status = 'forwarded'
+     WHERE daily_report_id = NEW.id AND forwarded_at IS NULL AND status <> 'draft';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+-- AFTER UPDATE OF status pada daily_reports
+
+-- KPI pelaporan (§2.9). SECURITY INVOKER agar tunduk RLS pemanggil.
+-- Baris dengan team_cluster NULL dari ROLLUP = total semua klaster.
+CREATE OR REPLACE FUNCTION kpi_laporan(
+  p_from DATE, p_to DATE,
+  p_cluster team_cluster DEFAULT NULL, p_front front_type DEFAULT NULL
+)
+RETURNS TABLE (
+  team_cluster team_cluster,
+  jumlah_laporan BIGINT,
+  jumlah_diteruskan BIGINT,
+  rasio_diteruskan NUMERIC
+) AS $$
+  SELECT
+    li.team_cluster,
+    COUNT(*) FILTER (WHERE li.status <> 'draft'),
+    COUNT(*) FILTER (WHERE li.forwarded_at IS NOT NULL),
+    ROUND(100.0 * COUNT(*) FILTER (WHERE li.forwarded_at IS NOT NULL)
+          / NULLIF(COUNT(*) FILTER (WHERE li.status <> 'draft'), 0), 1)
+  FROM laphar_items li
+  WHERE li.report_date BETWEEN p_from AND p_to
+    AND (p_cluster IS NULL OR li.team_cluster = p_cluster)
+    AND (p_front IS NULL OR li.front = p_front)
+  GROUP BY ROLLUP (li.team_cluster);
+$$ LANGUAGE sql STABLE SECURITY INVOKER;
+
+-- Agregat Aksi Gangguan per bulan & kabupaten (grafik waktu, korban, sebaran wilayah)
+CREATE OR REPLACE VIEW v_incident_monthly WITH (security_invoker = true) AS
+SELECT
+  date_trunc('month', occurred_at AT TIME ZONE 'Asia/Jayapura')::date AS bulan,  -- zona waktu: §2.10 no. 6
+  front,
+  regency,
+  COUNT(*)              AS jumlah_aksi,
+  SUM(victims_migrant)  AS korban_pendatang,
+  SUM(victims_oap)      AS korban_oap,
+  SUM(victims_security) AS korban_aparat,
+  SUM(victims_civilian) AS korban_sipil,
+  SUM(victims_total)    AS korban_total
+FROM security_incidents
+GROUP BY 1, 2, 3;
+
+-- Audit trigger untuk tabel baru
+CREATE TRIGGER audit_laphar_items AFTER INSERT OR UPDATE OR DELETE ON laphar_items
+  FOR EACH ROW EXECUTE FUNCTION audit_trigger_fn();
+CREATE TRIGGER audit_security_incidents AFTER INSERT OR UPDATE OR DELETE ON security_incidents
+  FOR EACH ROW EXECUTE FUNCTION audit_trigger_fn();
+CREATE TRIGGER audit_situation_briefs AFTER INSERT OR UPDATE OR DELETE ON situation_briefs
+  FOR EACH ROW EXECUTE FUNCTION audit_trigger_fn();
+
+-- rev 1.3: Mapping Pergerakan per orang --------------------------------------
+
+-- Waypoint hanya boleh untuk entitas bertipe person
+CREATE OR REPLACE FUNCTION waypoint_person_check_fn()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM entity_profiles p JOIN network_nodes n ON n.id = p.node_id
+     WHERE p.id = NEW.person_id AND n.node_type = 'person'
+  ) THEN
+    RAISE EXCEPTION 'Waypoint harus milik entitas bertipe person';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+CREATE TRIGGER waypoint_person_check BEFORE INSERT OR UPDATE OF person_id ON movement_waypoints
+  FOR EACH ROW EXECUTE FUNCTION waypoint_person_check_fn();
+
+-- "Tambah orang baru" dari Mapping Pergerakan: node person + profil ringkas dalam satu transaksi.
+-- SECURITY INVOKER: tetap tunduk RLS insert network_nodes & entity_profiles milik pemanggil.
+CREATE OR REPLACE FUNCTION create_person_quick(
+  p_front front_type, p_full_name TEXT,
+  p_aliases TEXT[] DEFAULT '{}', p_threat threat_level DEFAULT 'low', p_photo_url TEXT DEFAULT NULL
+)
+RETURNS UUID AS $$
+DECLARE v_node UUID; v_profile UUID;
+BEGIN
+  INSERT INTO network_nodes (front, node_type, label, photo_url, created_by)
+  VALUES (p_front, 'person', btrim(p_full_name), p_photo_url, auth.uid())
+  RETURNING id INTO v_node;
+
+  INSERT INTO entity_profiles (node_id, front, full_name, aliases, photo_url, threat_level,
+                               origin, needs_completion, created_by)
+  VALUES (v_node, p_front, btrim(p_full_name), p_aliases, p_photo_url, p_threat,
+          'movement', true, auth.uid())
+  RETURNING id INTO v_profile;
+
+  RETURN v_profile;
+END;
+$$ LANGUAGE plpgsql SECURITY INVOKER;
+
+-- Kandidat duplikat (nama/alias mirip) sebelum membuat orang baru; butuh ekstensi pg_trgm
+CREATE OR REPLACE FUNCTION find_similar_persons(p_name TEXT, p_limit INT DEFAULT 5)
+RETURNS TABLE (id UUID, full_name TEXT, aliases TEXT[], front front_type, score REAL) AS $$
+  SELECT p.id, p.full_name, p.aliases, p.front,
+         GREATEST(similarity(p.full_name, p_name),
+                  COALESCE((SELECT MAX(similarity(a, p_name)) FROM unnest(p.aliases) a), 0)) AS score
+  FROM entity_profiles p
+  JOIN network_nodes n ON n.id = p.node_id AND n.node_type = 'person'
+  WHERE p.full_name % p_name OR EXISTS (SELECT 1 FROM unnest(p.aliases) a WHERE a % p_name)
+  ORDER BY score DESC
+  LIMIT p_limit;
+$$ LANGUAGE sql STABLE SECURITY INVOKER;
+
+-- Trigger klaster & penerusan
+CREATE TRIGGER set_cluster_laphar BEFORE INSERT ON laphar_items
+  FOR EACH ROW EXECUTE FUNCTION set_team_cluster_fn();
+CREATE TRIGGER set_cluster_daily_reports BEFORE INSERT ON daily_reports
+  FOR EACH ROW EXECUTE FUNCTION set_team_cluster_fn();
+CREATE TRIGGER set_cluster_incidents BEFORE INSERT ON security_incidents
+  FOR EACH ROW EXECUTE FUNCTION set_team_cluster_fn();
+CREATE TRIGGER laphar_forward_guard BEFORE UPDATE ON laphar_items
+  FOR EACH ROW EXECUTE FUNCTION laphar_forward_guard_fn();
+CREATE TRIGGER daily_report_forward_items AFTER UPDATE OF status ON daily_reports
+  FOR EACH ROW EXECUTE FUNCTION daily_report_forward_items_fn();
 ```
 
 ### 4.5 Indexes
@@ -595,7 +1265,7 @@ CREATE INDEX idx_intel_entries_classification ON intel_entries(classification);
 CREATE INDEX idx_intel_entries_created_at ON intel_entries(created_at DESC);
 CREATE INDEX idx_network_nodes_front ON network_nodes(front);
 CREATE INDEX idx_network_edges_nodes ON network_edges(source_node, target_node);
-CREATE INDEX idx_movement_waypoints_entity ON movement_waypoints(entity_id, timestamp);
+CREATE INDEX idx_movement_waypoints_person ON movement_waypoints(person_id, timestamp);  -- rev 1.3 (dulu entity_id)
 CREATE INDEX idx_movement_waypoints_geo ON movement_waypoints USING GIST (
   ST_MakePoint(longitude, latitude)
 );
@@ -604,6 +1274,25 @@ CREATE INDEX idx_daily_reports_date ON daily_reports(report_date DESC, front);
 CREATE INDEX idx_audit_logs_user ON audit_logs(user_id, created_at DESC);
 CREATE INDEX idx_audit_logs_resource ON audit_logs(resource_type, resource_id);
 CREATE INDEX idx_file_attachments_resource ON file_attachments(resource_type, resource_id);
+
+-- rev 1.3
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX idx_entity_profiles_name_trgm ON entity_profiles USING GIN (full_name gin_trgm_ops);
+CREATE INDEX idx_entity_profiles_needs_completion ON entity_profiles(needs_completion) WHERE needs_completion;
+
+-- rev 1.2
+CREATE INDEX idx_user_profiles_cluster ON user_profiles(team_cluster);
+CREATE INDEX idx_laphar_items_kpi ON laphar_items(report_date DESC, team_cluster, front);
+CREATE INDEX idx_laphar_items_substance ON laphar_items(substance_primary, report_date DESC);
+CREATE INDEX idx_laphar_items_substances ON laphar_items USING GIN (substances);
+CREATE INDEX idx_laphar_items_forwarded ON laphar_items(forwarded_at) WHERE forwarded_at IS NOT NULL;
+CREATE INDEX idx_laphar_items_report ON laphar_items(daily_report_id);
+CREATE INDEX idx_security_incidents_time ON security_incidents(occurred_at DESC, front);
+CREATE INDEX idx_security_incidents_region ON security_incidents(regency, occurred_at DESC);
+CREATE INDEX idx_security_incidents_geo ON security_incidents USING GIST (
+  ST_MakePoint(longitude, latitude)
+);
+CREATE INDEX idx_situation_briefs_period ON situation_briefs(period_end DESC, status);
 ```
 
 ---
@@ -664,7 +1353,9 @@ CREATE INDEX idx_file_attachments_resource ON file_attachments(resource_type, re
 **Sidebar (Left, collapsible, 240px expanded / 64px collapsed)**
 
 - Logo LENSA (top)
-- Panel navigation (4 items, icon + label)
+- Panel navigation (5 items, icon + label). Rev 1.2 menambah **5. Aksi Gangguan Keamanan**.
+- **Bangsit** (rev 1.2): link ke halaman gambaran situasi; terlihat oleh `commander`, `super_admin`, `analyst`, dan oleh `viewer` bila sudah ada Bangsit yang didistribusikan.
+- Chip klaster tim pengguna yang sedang login (Timsus / Penggalangan / Bantuan Teknologi) di kartu profil (rev 1.2)
 - Divider
 - Source filter checkboxes (6 sources)
 - Divider
@@ -697,13 +1388,26 @@ CREATE INDEX idx_file_attachments_resource ON file_attachments(resource_type, re
 - Toolbar: Add Waypoint, Draw Route, Heatmap Toggle, Geofence
 - Popup on waypoint click: timestamp, deskripsi, source, evidence link
 - Entity color coding per front
+- **Panel "Orang Dilacak" (rev 1.3).** Panel di sisi kiri peta, bisa diciutkan.
+  - **Daftar orang yang sedang dilacak.** Tiap baris berisi foto/inisial, nama, swatch warna rute, jumlah waypoint, waktu posisi terakhir, dan toggle tampil/sembunyi.
+  - **Tombol "+ Pilih dari Profiling".** Membuka dialog pencarian profil bertipe person (nama/alias, front, tingkat ancaman), bisa memilih lebih dari satu.
+  - **Tombol "+ Tambah Orang Baru".** Membuka form ringkas: nama (wajib), alias, front (wajib, default front aktif), tingkat ancaman, dan foto. Saat nama diketik, muncul kartu "Mungkin sudah ada" berisi profil mirip, dengan tombol "Pakai profil ini".
+  - **Klik baris orang.** Peta di-*fit* ke rute orang itu, dan daftar waypoint kronologisnya tampil di detail sidebar, dengan tautan "Buka profil".
+- **Tambah Waypoint (rev 1.3).** Sebelum klik di peta, pilih dulu orangnya (default: orang yang sedang dipilih di daftar). Mode ini tidak aktif bila belum ada orang yang dipilih.
+- **Gaya rute per orang (rev 1.3).**
+  - Rute aktual: garis solid berwarna orang tersebut.
+  - Prediksi jalur: garis putus-putus dengan warna yang sama.
+  - Posisi terakhir: penanda berdenyut dengan inisial.
+  - Penanda tetap bisa dibedakan saat beberapa orang ditampilkan sekaligus.
 
 **Panel 3 — Anteseden/Profiling**
 
 - Grid layout: entity cards (responsive, 3-4 columns)
 - Card: foto, nama, threat badge, alias count, last activity
 - Click card: expand ke full profile view
-- Profile view: tab system (Bio, Timeline, Relations, Documents, Tags)
+- Profile view: tab system (Bio, Timeline, Relations, **Pergerakan** (rev 1.3), Documents, Tags)
+- Tab Pergerakan (rev 1.3): peta mini rute orang + daftar waypoint + tombol "Buka di Mapping Pergerakan"
+- Badge "Profil perlu dilengkapi" (rev 1.3) pada kartu profil yang dibuat dari Mapping Pergerakan, dengan filter khusus
 - Mini network graph di tab Relations
 - Search + filter bar (threat level, front, source)
 
@@ -714,6 +1418,81 @@ CREATE INDEX idx_file_attachments_resource ON file_attachments(resource_type, re
 - Editor: rich text sections per front, attachment dropzone
 - Status bar: Draft → Review → Approved → Distributed (stepper)
 - Action buttons: Save Draft, Submit for Review, Approve, Export PDF
+- **Tab "Butir Laphar" (rev 1.2).** Tabel bergaya spreadsheet yang mengikuti kolom rekap manual:
+
+  | Kolom |
+  | --- |
+  | No |
+  | Tanggal |
+  | Petugas |
+  | Sumber |
+  | Tokoh YDM / Sasaran Antara |
+  | Klaster Substansi |
+  | Inti Laporan |
+  | Ket |
+  | Status / Diteruskan |
+
+  - **Pengelompokan per bulan.** Header bulan dibuat seperti contoh Excel ("SEPTEMBER").
+  - **Chip filter klaster substansi.** Setiap chip punya warna dan ikon sendiri, plus hitungan jumlah butir.
+  - **Filter lainnya.** Klaster tim, front, petugas, status diteruskan, dan rentang tanggal.
+  - **Form tambah butir.** Klaster substansi dipilih lewat multi-select chip, dengan satu substansi bertanda ★ utama. Field keterangan muncul wajib saat "Lainnya" dipilih.
+  - **Aksi baris:**
+    - Teruskan (khusus pimpinan, dengan dialog tujuan);
+    - Jadikan Kejadian Aksi Gangguan (bila substansi = aksi gangguan);
+    - Tautkan ke entitas.
+  - **Panel ringkas di atas tabel.** Bar distribusi substansi untuk periode terpilih, serta kartu KPI jumlah laporan dan jumlah diteruskan.
+  - **Impor Excel/CSV.** Ada langkah pemetaan kolom dan pratinjau sebelum data disimpan.
+
+**Panel 5 — Aksi Gangguan Keamanan (rev 1.2)**
+
+- **Header:** PageHeader dan filter bar, berisi rentang tanggal, kabupaten, metode, pelaku, dan klaster tim.
+- **Baris KPI kejadian:**
+  - total aksi, dengan Δ% terhadap periode sebelumnya;
+  - total korban;
+  - korban aparat;
+  - korban sipil (pendatang + OAP);
+  - kabupaten paling rawan.
+- **Area utama dua kolom:**
+  - Kiri: peta MapLibre dengan basemap Taktis Gelap/Satelit.
+    - Titik kejadian berwarna per metode, dengan ukuran sebanding total korban.
+    - Toggle heatmap.
+    - Toggle agregasi per kabupaten.
+  - Kanan: tumpukan grafik.
+    1. Tren aksi per bulan (garis, dengan opsi pembanding tahun lalu).
+    2. Korban per kategori dari waktu ke waktu (stacked bar: pendatang / OAP / aparat).
+    3. Sebaran wilayah, top-N kabupaten (bar horizontal; kabupaten teratas disorot merah seperti contoh).
+    4. Komposisi sasaran: hard target (aparat) vs soft target (sipil).
+- **Tabel daftar kejadian** di bawah. Kolomnya:
+
+  | Kolom |
+  | --- |
+  | Tanggal |
+  | Tempat (distrik, kabupaten) |
+  | Pelaku |
+  | Metode |
+  | Pendatang |
+  | OAP |
+  | Aparat |
+  | Total |
+  | Sumber |
+
+  - Klik baris akan memfokuskan peta ke kejadian itu dan membuka detail sidebar.
+- **Interaksi silang.**
+  - Klik bar kabupaten atau titik bulan pada grafik memfilter peta dan tabel.
+  - Brush rentang waktu pada grafik tren mengubah filter tanggal.
+- **Warna korban konsisten di semua grafik:** aparat = biru baja, pendatang = amber, OAP = teal. Selalu ada legenda dan angka di ujung bar, sehingga informasi tidak bergantung pada warna saja.
+
+**Bangsit — Bangun Situasi (rev 1.2)**
+
+- **Pemilih periode** (harian/mingguan/bulanan/kustom) dan cakupan front/klaster, lalu tombol "Susun Bangsit". Sistem kemudian membuat snapshot angka.
+- **Tata letak bergaya slide paparan**, mengikuti contoh poin 3. Setiap bagian adalah kartu ber-bingkai HUD:
+  1. KPI Pelaporan per klaster tim.
+  2. Indikator Eskalasi Ancaman: tren dan lonjakan.
+  3. Peta Kerawanan dan Pergeseran Sasaran.
+  4. Distribusi Substansi Laphar.
+  5. Entitas & Pergerakan Kunci.
+- **Kotak narasi** "Alarm Intelijen", "Kesimpulan", dan "Insight Box". Isinya teks bebas analis dan wajib diisi sebelum review.
+- **Stepper status** sama dengan laporan harian. Ekspor PDF ber-watermark dengan nomor halaman (n/N).
 
 ### 5.5 Component Hierarchy
 
@@ -733,14 +1512,23 @@ app/
 │   ├── profiling/
 │   │   └── [front]/page.tsx  # Anteseden/Profiling per front
 │   ├── reporting/
-│   │   └── [front]/page.tsx  # Pelaporan Harian per front
+│   │   └── [front]/page.tsx  # Pelaporan Harian per front (+ tab Butir Laphar, rev 1.2)
+│   ├── security-incidents/
+│   │   └── [front]/page.tsx  # Panel 5 — Aksi Gangguan Keamanan (rev 1.2)
+│   ├── bangsit/
+│   │   ├── page.tsx         # Daftar & penyusunan Bangsit (rev 1.2)
+│   │   └── [id]/page.tsx    # Tampilan/ekspor satu Bangsit
 │   └── admin/
 │       ├── users/page.tsx   # User management
 │       └── audit/page.tsx   # Audit log viewer
 └── api/
     ├── intel/route.ts       # Intel CRUD
     ├── reports/route.ts     # Report operations
-    └── export/route.ts      # PDF export
+    ├── laphar/route.ts      # Butir laphar CRUD, teruskan, impor (rev 1.2)
+    ├── incidents/route.ts   # Aksi Gangguan Keamanan CRUD + agregat grafik (rev 1.2)
+    ├── kpi/route.ts         # KPI pelaporan → kpi_laporan() (rev 1.2)
+    ├── bangsit/route.ts     # Susun snapshot, narasi, alur status (rev 1.2)
+    └── export/route.ts      # PDF export (laporan & Bangsit)
 
 components/
 ├── ui/                      # shadcn/ui primitives
@@ -753,17 +1541,32 @@ components/
 │   ├── NetworkGraph.tsx
 │   ├── MovementMap.tsx
 │   ├── EntityGrid.tsx
-│   └── ReportEditor.tsx
+│   ├── ReportEditor.tsx
+│   ├── TrackedPersonsPanel.tsx   # rev 1.3: daftar orang dilacak di Mapping Pergerakan
+│   ├── LapharTable.tsx           # rev 1.2
+│   ├── SecurityIncidents.tsx     # rev 1.2: peta + grafik + tabel
+│   └── BangsitBoard.tsx          # rev 1.2
+├── charts/                       # rev 1.2: SVG React kustom
+│   ├── TrendLine.tsx
+│   ├── StackedBars.tsx
+│   ├── RankedBars.tsx
+│   └── KpiCard.tsx
 ├── forms/
 │   ├── IntelEntryForm.tsx
 │   ├── NodeForm.tsx
 │   ├── WaypointForm.tsx
-│   └── ProfileForm.tsx
+│   ├── ProfileForm.tsx
+│   ├── QuickPersonForm.tsx       # rev 1.3: tambah orang baru dari Mapping Pergerakan
+│   ├── LapharItemForm.tsx        # rev 1.2
+│   ├── IncidentForm.tsx          # rev 1.2
+│   └── LapharImport.tsx          # rev 1.2
 └── shared/
     ├── SourceBadge.tsx
     ├── FrontBadge.tsx
     ├── ClassificationBadge.tsx
-    └── ThreatLevelBadge.tsx
+    ├── ThreatLevelBadge.tsx
+    ├── TeamClusterBadge.tsx      # rev 1.2
+    └── SubstanceChip.tsx         # rev 1.2
 ```
 
 ### 5.6 Responsive Strategy
@@ -908,6 +1711,36 @@ Helper functions: get\_user\_role(), get\_user\_clearance(), get\_clearance\_num
 
 Mulai dari Phase 1: setup project, buat Supabase schema lengkap (semua tabel, enums, RLS, functions, triggers, indexes), lalu implementasi auth flow dengan MFA dan base layout dashboard.
 
+**TAMBAHAN REVISI 1.2 (kerjakan sebagai Phase 6 setelah Phase 1–5):**
+
+1. **Klaster Tim.**
+   - Tambah enum `team_cluster` (`timsus`, `penggalangan`, `bantek`) dan kolom `user_profiles.team_cluster`. Kolom ini wajib kecuali untuk `commander`/`super_admin`.
+   - Setiap laporan (laphar, daily_reports, security_incidents) mewarisi klaster pembuat lewat trigger, bukan dari input klien.
+   - RLS: `field_operator`/`viewer` hanya membaca klasternya sendiri; `analyst` membaca lintas klaster; pimpinan membaca semua.
+   - Filter klaster ada di semua panel.
+2. **Butir Laphar.**
+   - Tabel `laphar_items` dengan kolom: tanggal, petugas, sumber (pgcrypto), tokoh YDM / sasaran antara (pgcrypto), inti laporan, keterangan.
+   - Klaster substansi multi-label (`laphar_substance`) dengan satu substansi utama. Nilainya: pergerakan, konsolidasi, pengadaan senamu, bahan makanan, pendanaan, aksi gangguan, provokasi media, lainnya (wajib keterangan).
+   - Tabel UI bergaya spreadsheet, dengan aksi Teruskan (khusus pimpinan) dan impor Excel/CSV.
+3. **KPI.**
+   - Fungsi `kpi_laporan(from, to, cluster, front)` (SECURITY INVOKER) menghasilkan jumlah laporan, jumlah diteruskan, dan rasio per klaster, termasuk baris total.
+   - Tampilkan sebagai kartu KPI di Overview dan Bangsit, dengan delta terhadap periode sebelumnya.
+4. **Panel 5 — Aksi Gangguan Keamanan.**
+   - Route `/dashboard/security-incidents/[front]`, dengan tabel `security_incidents`. Isinya: tanggal, tempat (lokasi, distrik, kabupaten, provinsi, koordinat), pelaku (teks + tautan node), metode (enum), korban pendatang, korban OAP, korban aparat (+ kolom generated: sipil & total).
+   - Peta sebaran MapLibre (titik + heatmap + agregasi kabupaten).
+   - Grafik SVG kustom: tren aksi per bulan, korban per kategori per waktu, top kabupaten, dan hard vs soft target.
+5. **Bangsit.**
+   - Route `/dashboard/bangsit` dengan tabel `situation_briefs`. Snapshot JSONB dibekukan saat disusun, ditambah narasi analis (Alarm Intelijen / Kesimpulan / Insight).
+   - Alur status sama dengan laporan harian. Ekspor PDF ber-watermark.
+6. Semua tabel baru: RLS enabled, audit trigger, index sesuai §4.5, dan unit test untuk KPI serta agregasi korban.
+7. **Mapping Pergerakan per orang (rev 1.3).**
+   - `movement_waypoints.person_id` wajib, merujuk `entity_profiles` bertipe person (trigger `waypoint_person_check_fn`).
+   - Panel "Orang Dilacak" punya dua aksi:
+     - **Pilih dari Profiling**: cari nama/alias, bisa memilih lebih dari satu;
+     - **Tambah Orang Baru**: fungsi `create_person_quick()` membuat node person dan profil ringkas `needs_completion = true` dalam satu transaksi, setelah menampilkan kandidat duplikat dari `find_similar_persons()` (pg_trgm).
+   - Setiap orang punya warna rute sendiri, dan rute otomatis mengikuti urutan waktu waypoint.
+   - Profil mendapat tab Pergerakan.
+
 ---
 
 ## 7. Google Stitch Prompt
@@ -951,6 +1784,7 @@ Aplikasi ini memiliki 4 panel utama dan 6 sumber input intelijen. Setiap panel m
 - Geofence alerts: definisikan area dan notifikasi jika ada waypoint masuk area tersebut
 - Setiap waypoint memiliki koordinat (lat/long), timestamp, deskripsi, source tag, dan front tag
 - Input manual: klik pada peta untuk tambah waypoint baru
+- **Per orang (rev 1.3).** Setiap waypoint milik satu orang. Panel kiri "Orang Dilacak" berisi daftar orang dengan warna rute masing-masing, plus tombol "Pilih dari Profiling" dan "Tambah Orang Baru". Orang baru otomatis tersimpan sebagai profil ringkas di Panel 3.
 
 **PANEL 3 — ANTESEDEN/PROFILING:** Panel untuk mengelola profil mendalam dari entitas yang dimonitor.
 
@@ -1005,8 +1839,8 @@ Koleksi/Tabel utama:
 - **intelEntries** — id, title, content, panelType, frontType, sourceType, classificationLevel, reliabilityRating, infoRating, locationName, latitude, longitude, reportedBy, createdAt, updatedAt
 - **networkNodes** — id, label, nodeType, frontType, description, metadata{}, posX, posY, intelEntryId, createdAt
 - **networkEdges** — id, sourceNodeId, targetNodeId, edgeType, frontType, label, weight, intelEntryId, createdAt
-- **movementWaypoints** — id, entityId, latitude, longitude, altitude, recordedAt, description, frontType, sourceType, intelEntryId, createdAt
-- **entityProfiles** — id, name, aliases\[\], photoUrl, bio, frontType, threatLevel, classificationLevel, riskScore, activityTimeline\[\], createdAt, updatedAt
+- **movementWaypoints** — id, personId (wajib, ref entityProfiles bertipe person — rev 1.3), latitude, longitude, altitude, recordedAt, description, frontType, sourceType, intelEntryId, createdAt
+- **entityProfiles** — id, name, aliases\[\], photoUrl, bio, frontType, threatLevel, classificationLevel, riskScore, activityTimeline\[\], origin ('profiling' | 'movement'), needsCompletion, createdAt, updatedAt
 - **dailyReports** — id, reportDate, title, frontType, content, status, authorId, reviewerId, approvedAt, version, previousVersionId, createdAt, updatedAt
 - **auditLogs** — id, userId, action, tableName, recordId, oldValues{}, newValues{}, ipAddress, timestamp
 - **fileAttachments** — id, fileName, filePath, fileSize, mimeType, uploadedBy, linkedTable, linkedRecordId, classificationLevel, createdAt
@@ -1033,3 +1867,19 @@ Security rules: user hanya bisa read data dimana classificationLevel <= user.cle
 - /dashboard/admin/audit — audit log viewer
 
 Mulai dari halaman login, layout dashboard dengan sidebar dan front tabs, kemudian Panel 1 (Peta Jaringan) sebagai panel pertama yang fungsional.
+
+**TAMBAHAN REVISI 1.2 (layar baru untuk Stitch):**
+
+- **Akun & laporan diklasterkan** menjadi Timsus, Penggalangan, dan Bantuan Teknologi. Tampilkan chip klaster pada profil user, filter klaster di setiap panel, dan kolom klaster di tabel laporan.
+- **Pelaporan Harian — tab "Butir Laphar".**
+  - Tabel bergaya spreadsheet dengan kolom: No, Tanggal, Petugas, Sumber, Tokoh YDM / Sasaran Antara, Klaster Substansi, Inti Laporan, Ket, Status/Diteruskan. Baris dikelompokkan per bulan.
+  - Chip filter substansi: Pergerakan, Konsolidasi/Pertemuan, Pengadaan Senamu, Bahan Makanan, Pendanaan, Aksi Gangguan Keamanan, Provokasi di Media, Lainnya.
+  - Kartu KPI "Jumlah Laporan" dan "Jumlah Laporan Diteruskan".
+- **Panel 5 — Aksi Gangguan Keamanan.**
+  - Baris KPI (total aksi, total korban, korban aparat, korban sipil).
+  - Peta sebaran kejadian (dark tactical map) di kiri, dan di kanan grafik: tren aksi per bulan, korban per kategori (pendatang / OAP / aparat), top kabupaten (bar horizontal), hard vs soft target.
+  - Tabel kejadian di bawah dengan kolom: tanggal, tempat, pelaku, metode, korban pendatang, korban OAP, korban aparat.
+- **Bangsit (Bangun Situasi).**
+  - Halaman paparan bergaya slide berbingkai HUD. Bagiannya: KPI pelaporan per klaster, indikator eskalasi ancaman, peta kerawanan & pergeseran sasaran, distribusi substansi laphar.
+  - Kotak "Alarm Intelijen" berbingkai merah dan "Insight Box".
+  - Tombol Ekspor PDF.

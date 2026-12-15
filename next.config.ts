@@ -33,6 +33,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Satu saklar: LENSA_BACKEND=1 → backend nyata. Selain itu mode UI (data fiktif di browser, tanpa /api).
+  env: { LENSA_UI_MODE: process.env.LENSA_BACKEND === "1" ? "0" : "1" },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

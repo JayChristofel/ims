@@ -4,7 +4,9 @@
  * Semua data di sini fiktif.
  */
 import type { CurrentUser, Front, IntelEntryRow, NetworkGraphDto, Source, WaypointDto } from "@/lib/domain";
-import { FRONTS, SOURCES } from "@/lib/domain";
+import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto } from "@/lib/domain";
+import type { AdminUserDto, AuditActionName, AuditPageDto, NotificationDto } from "@/lib/domain";
+import { FRONTS, NEEDS_COMPLETION_TAG, SOURCES } from "@/lib/domain";
 
 /** UI-only adalah DEFAULT: tanpa env apa pun, tanpa login/Supabase. Backend nyata baru aktif bila LENSA_BACKEND=1. */
 export const isUiPreview = (): boolean => process.env.LENSA_BACKEND !== "1";
@@ -16,6 +18,7 @@ export const PREVIEW_USER: CurrentUser = {
   role: "super_admin",
   clearance: "sangat_rahasia",
   frontAccess: [...FRONTS],
+  teamCluster: null,
 };
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -92,9 +95,11 @@ export function previewNetwork(front: Front): NetworkGraphDto {
   return { nodes, edges };
 }
 
-const POINTS: [number, number][] = [
-  [-6.2088, 106.8456], [-6.3, 107.1], [-6.55, 107.45], [-6.9, 107.6], [-7.25, 109.2],
-  [-7.8, 110.36], [-7.55, 110.8], [-7.3, 112.7], [-7.98, 112.63], [-8.65, 115.2],
+/** Jalur fiktif per orang (rev 1.3: Mapping Pergerakan per orang). Orang ke-4 sengaja tanpa jalur. */
+const TRACKS: [number, number][][] = [
+  [[-6.2088, 106.8456], [-6.3, 107.1], [-6.55, 107.45], [-6.9, 107.6], [-7.25, 109.2], [-7.8, 110.36]],
+  [[-7.25, 112.75], [-7.6, 113.2], [-7.9, 113.8], [-8.2, 114.37], [-8.65, 115.2]],
+  [[-6.91, 107.61], [-6.73, 108.55], [-6.87, 109.13], [-6.98, 110.42]],
 ];
 
 export function previewWaypoints(front: Front): WaypointDto[] {
@@ -102,25 +107,29 @@ export function previewWaypoints(front: Front): WaypointDto[] {
   const persons = net.nodes.filter((x) => x.nodeType === "person");
   const base = FRONTS.indexOf(front) * 100 + 70;
   const jitter = FRONTS.indexOf(front) * 0.35;
-  return POINTS.map(([lat, lng], i) => {
-    const ent = persons[i % 2 === 0 ? 0 : 1];
-    return {
-      id: uid(base + i),
-      front,
-      entityId: ent.id,
-      entityLabel: ent.label,
-      latitude: lat + jitter,
-      longitude: lng + jitter,
-      altitude: null,
-      timestamp: ago((POINTS.length - i) * 6),
-      description: `Titik pergerakan fiktif #${i + 1}.`,
-      evidenceUrl: i === 3 ? "https://example.com/bukti" : null,
-      source: i % 2 === 0 ? "surveilans_udara" : "men_on_street",
-      classification: "terbatas",
-      reliability: "B",
-      infoQuality: "2",
-    };
-  });
+  let k = 0;
+  return TRACKS.flatMap((track, t) =>
+    track.map(([lat, lng], i): WaypointDto => {
+      const ent = persons[t];
+      const n = k++;
+      return {
+        id: uid(base + n),
+        front,
+        entityId: ent.id,
+        entityLabel: ent.label,
+        latitude: lat + jitter,
+        longitude: lng + jitter,
+        altitude: null,
+        timestamp: ago((track.length - i) * 9 + t * 3),
+        description: `Titik pergerakan fiktif ${ent.label} #${i + 1}.`,
+        evidenceUrl: n === 3 ? "https://example.com/bukti" : null,
+        source: i % 2 === 0 ? "surveilans_udara" : "men_on_street",
+        classification: "terbatas",
+        reliability: "B",
+        infoQuality: "2",
+      };
+    }),
+  );
 }
 
 export function previewEntries(front: Front): IntelEntryRow[] {
@@ -149,14 +158,13 @@ export function previewEntries(front: Front): IntelEntryRow[] {
 }
 
 /* ───────── Phase 3 fixtures ───────── */
-import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto } from "@/lib/domain";
 
 export function previewProfiles(front: Front): ProfileDto[] {
   const net = previewNetwork(front);
   const threat = ["critical", "high", "medium", "low"] as const;
   return net.nodes
     .filter((n) => n.nodeType === "person" || n.nodeType === "organization")
-    .map((n, i) => ({
+    .map((n, i) => (i === 3 ? stubProfile(front, n, i) : {
       id: uid(FRONTS.indexOf(front) * 100 + 30 + i),
       nodeId: n.id,
       front,
@@ -177,6 +185,25 @@ export function previewProfiles(front: Front): ProfileDto[] {
     }));
 }
 
+/** Profil ringkas hasil "Tambah Orang Baru" di Mapping Pergerakan: belum lengkap, belum ada jalur. */
+function stubProfile(front: Front, n: NetworkGraphDto["nodes"][number], i: number): ProfileDto {
+  return {
+    id: uid(FRONTS.indexOf(front) * 100 + 30 + i),
+    nodeId: n.id,
+    front,
+    classification: n.classification,
+    fullName: n.label,
+    aliases: [],
+    bio: null,
+    threatLevel: "medium",
+    affiliations: [],
+    timeline: [],
+    tags: [NEEDS_COMPLETION_TAG],
+    createdAt: ago(30),
+    updatedAt: ago(30),
+  };
+}
+
 export function previewProfileDetail(front: Front, id: string): ProfileDetailDto | null {
   const p = previewProfiles(front).find((x) => x.id === id);
   if (!p) return null;
@@ -189,7 +216,7 @@ export function previewProfileDetail(front: Front, id: string): ProfileDetailDto
       return other ? { nodeId: other.id, label: other.label, nodeType: other.nodeType, edgeType: e.edgeType, direction: (out ? "out" : "in") as "out" | "in" } : null;
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
-  return { ...p, connections, waypointCount: 4 };
+  return { ...p, connections, waypointCount: previewWaypoints(front).filter((w) => w.entityId === p.nodeId).length };
 }
 
 const REPORT_TEXT: Record<Front, string> = {
@@ -224,7 +251,6 @@ export function previewReportDetail(front: Front, id: string): ReportDetailDto |
 }
 
 /* ───────── Phase 4 fixtures ───────── */
-import type { AdminUserDto, AuditActionName, AuditPageDto, NotificationDto } from "@/lib/domain";
 
 export function previewAudit(action?: AuditActionName, q?: string): AuditPageDto {
   const names = ["Mayor R. Pratama", "Siti Analis", "Budi Lapangan", "Kol. Hendra (Komandan)"];
@@ -245,11 +271,11 @@ export function previewAudit(action?: AuditActionName, q?: string): AuditPageDto
 
 export function previewUsers(): AdminUserDto[] {
   return [
-    { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true },
-    { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true },
-    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Tim Khusus", isActive: true },
-    { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true },
-    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false },
+    { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true, teamCluster: null },
+    { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true, teamCluster: "bantek" },
+    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Tim Khusus", isActive: true, teamCluster: "timsus" },
+    { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true, teamCluster: null },
+    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false, teamCluster: "penggalangan" },
   ];
 }
 

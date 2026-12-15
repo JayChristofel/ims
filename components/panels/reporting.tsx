@@ -7,9 +7,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Attachments } from "@/components/forms/attachments";
 import { ClassificationBadge } from "@/components/shared/badges";
 import { Modal } from "@/components/shared/modal";
+import { DownloadLink } from "@/components/shared/download-link";
 import { Skeleton } from "@/components/shared/skeleton";
 import { apiPatch, apiPost } from "@/lib/client-api";
-import { CLASSIFICATIONS, CLASSIFICATION_META, REPORT_STATUSES, REPORT_STATUS_META, clearanceNum, type Classification, type Front, type ReportDetailDto, type ReportStatus } from "@/lib/domain";
+import { CLASSIFICATIONS, CLASSIFICATION_META, REPORT_STATUSES, REPORT_STATUS_META, clearanceNum, type Classification, type Front, type ReportDetailDto, type ReportStatus, type TeamCluster } from "@/lib/domain";
+import { LapharBoard } from "@/components/panels/laphar";
 import { useReport, useReports } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -125,9 +127,9 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
             <ClassificationBadge level={report.classification} />
           </div>
         </div>
-        <a href={`/api/reports/${report.id}/pdf`} className={btnSecondary}>
+        <DownloadLink href={`/api/reports/${report.id}/pdf`} className={btnSecondary}>
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span> Ekspor PDF
-        </a>
+        </DownloadLink>
       </header>
 
       <div className="rounded-xl border border-white/[0.07] bg-black/20 px-gutter-lg py-gutter-md">
@@ -173,7 +175,33 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
   );
 }
 
-export function Reporting({ front, clearance, canWrite, canApprove }: { front: Front; clearance: Classification; canWrite: boolean; canApprove: boolean }) {
+type ReportTab = "daily" | "laphar";
+const TABS: { id: ReportTab; label: string; icon: string }[] = [
+  { id: "daily", label: "Laporan Harian", icon: "description" },
+  { id: "laphar", label: "Butir Laphar & KPI", icon: "table_rows" },
+];
+
+export function Reporting({ front, clearance, canWrite, canApprove, teamCluster }: { front: Front; clearance: Classification; canWrite: boolean; canApprove: boolean; teamCluster: TeamCluster | null }) {
+  const [tab, setTab] = useState<ReportTab>("daily");
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <div role="tablist" aria-label="Jenis pelaporan" className="flex w-fit gap-1 rounded-xl border border-white/10 bg-black/25 p-1">
+        {TABS.map((t) => (
+          <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`tabpanel-${t.id}`} onClick={() => setTab(t.id)}
+            className={cn("inline-flex items-center gap-gutter-xs rounded-lg px-gutter-lg py-2 font-label text-label-lg transition-colors", tab === t.id ? "bg-gradient-to-b from-cyan-400/20 to-cyan-400/5 text-cyan-100 shadow-[inset_0_0_0_1px_rgba(103,232,249,0.3)]" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{t.icon}</span>{t.label}
+          </button>
+        ))}
+      </div>
+      <div id={`tabpanel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === "daily" ? <DailyReports front={front} clearance={clearance} canWrite={canWrite} canApprove={canApprove} />
+          : <LapharBoard front={front} clearance={clearance} canWrite={canWrite} canApprove={canApprove} defaultCluster={teamCluster} />}
+      </div>
+    </div>
+  );
+}
+
+function DailyReports({ front, clearance, canWrite, canApprove }: { front: Front; clearance: Classification; canWrite: boolean; canApprove: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const list = useReports(front);

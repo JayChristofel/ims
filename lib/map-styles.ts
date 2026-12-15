@@ -13,7 +13,7 @@ export const OPENFREEMAP = "https://tiles.openfreemap.org";
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 
 /** Id sumber & layer overlay milik aplikasi; dipertahankan saat basemap diganti. */
-export const OVERLAY_SOURCES = ["waypoints", "routes", "fences", "draft"] as const;
+export const OVERLAY_SOURCES = ["waypoints", "routes", "fences", "draft", "last-pos", "incidents", "regencies"] as const;
 
 type Paint = Record<string, unknown>;
 type Layout = Record<string, unknown>;
@@ -142,3 +142,17 @@ export function keepOverlays(prev: StyleSpecification | undefined, next: StyleSp
   const overlays = prev.layers.filter((l) => "source" in l && typeof l.source === "string" && keep.has(l.source));
   return { ...next, sources, layers: [...next.layers, ...overlays] };
 }
+
+/** Titik penanda kota 11 px (@2x): inti cyan dengan tepi gelap, sebagai RGBA mentah untuk map.addImage. */
+export function cityDot(): { width: number; height: number; data: Uint8Array } {
+  const size = 22, c = size / 2, data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c), i = (y * size + x) * 4;
+      if (d > c) continue;
+      const core = d <= c - 3.5;
+      data.set(core ? [103, 232, 249, 255] : [4, 6, 12, 230], i);
+    }
+  return { width: size, height: size, data };
+}
+

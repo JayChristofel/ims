@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "loadtest/**", // skrip k6 (runtime k6, bukan Next)
+    "public/maplibre/**", // worker MapLibre (vendor, ter-minify) yang disalin otomatis; bukan kode proyek
   ]),
 ]);
 

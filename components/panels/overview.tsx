@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { KpiCard } from "@/components/charts/charts";
+import { TeamClusterBadge } from "@/components/shared/badges";
 import { btnSecondary } from "@/components/forms/fields";
 import { ClassificationBadge, FrontBadge, SourceBadge } from "@/components/shared/badges";
+import { DownloadLink } from "@/components/shared/download-link";
 import { Skeleton } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { FRONTS, FRONT_META, PANELS, PANEL_META, SOURCES, SOURCE_COLOR, SOURCE_META, type Front, type FrontStats, type IntelEntryRow } from "@/lib/domain";
-import { useFrontCounts, useIntelOverview } from "@/lib/queries";
+import { useFrontCounts, useIntelOverview, useKpi } from "@/lib/queries";
+import { pctDelta, totalRow } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -21,6 +26,7 @@ const PANEL_DESC: Record<(typeof PANELS)[number], string> = {
   movement: "Plot waypoint & rute satelit",
   profiling: "Dossier & tingkat ancaman",
   reporting: "Laporan harian & persetujuan",
+  "security-incidents": "Peta & grafik aksi gangguan",
 };
 
 export function Overview() {
@@ -35,16 +41,16 @@ export function Overview() {
         eyebrow={<>Ringkasan Operasi · {FRONT_META[front].label}</>}
         title={<span className="text-gradient">Pusat Komando Intelijen</span>}
         badge={<FrontBadge front={front} />}
-        description="Rekapitulasi entri lintas 4 panel dan 6 sumber input sesuai Clearance Level dan Front Access Anda."
+        description="Rekapitulasi entri lintas 5 panel dan 6 sumber input sesuai Clearance Level dan Front Access Anda."
         actions={
           <>
             <button type="button" onClick={() => refetch()} className={btnSecondary} disabled={isFetching}>
               <span className={cn("material-symbols-outlined text-[18px]", isFetching && "animate-spin")} aria-hidden="true">refresh</span>
               {isFetching ? "Memperbarui…" : "Perbarui"}
             </button>
-            <a href={`/api/export/intel?front=${front}`} className={btnSecondary}>
+            <DownloadLink href={`/api/export/intel?front=${front}`} className={btnSecondary}>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Ekspor CSV
-            </a>
+            </DownloadLink>
           </>
         }
       />
@@ -60,11 +66,55 @@ export function Overview() {
             <SourceDistribution stats={data?.stats} loading={isPending} className="xl:col-span-2" />
             <FrontPosture active={front} />
           </div>
+          <KpiSection />
           <QuickPanels front={front} />
           <EntriesTable entries={data?.entries} loading={isPending} refreshing={isFetching && !isPending} noSources={sources.length === 0} />
         </>
       )}
     </>
+  );
+}
+
+/** KPI pelaporan lintas front (rev 1.2): jumlah laporan & jumlah diteruskan, per klaster tim. */
+function KpiSection() {
+  const [days, setDays] = useState(30);
+  const kpi = useKpi({ days });
+  const k = kpi.data;
+  const cur = k ? totalRow(k.rows) : null, prev = k ? totalRow(k.prev) : null;
+  return (
+    <Panel
+      title="KPI Pelaporan"
+      eyebrow={k ? `${k.from} – ${k.to} · WIT · semua front` : "Memuat…"}
+      icon="monitoring"
+      actions={
+        <div role="group" aria-label="Periode KPI" className="flex gap-1 rounded-lg border border-white/10 bg-black/20 p-1">
+          {[7, 30, 90].map((d) => (
+            <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("rounded-md px-gutter-md py-1 font-label text-label-sm transition-colors", days === d ? "bg-cyan-400/15 text-cyan-100" : "text-dark-on-surface-variant hover:text-dark-on-surface")}>{d} hari</button>
+          ))}
+        </div>
+      }
+    >
+      {kpi.isError ? <p role="alert" className="text-body-sm text-red-300">{kpi.error.message}</p> : !k || !cur || !prev ? <Skeleton className="h-32" /> : (
+        <div className="grid gap-gutter-lg xl:grid-cols-[1fr_1fr_1.3fr]">
+          <KpiCard title="Jumlah Laporan" icon="summarize" hex="#22d3ee" value={cur.total} delta={pctDelta(cur.total, prev.total)} spark={k.daily.map((d) => d.total)} />
+          <KpiCard title="Laporan Diteruskan" icon="forward_to_inbox" hex="#34d399" value={cur.forwarded} delta={pctDelta(cur.forwarded, prev.forwarded)} spark={k.daily.map((d) => d.forwarded)} note={cur.ratio === null ? undefined : `rasio ${cur.ratio}%`} />
+          <table className="data-table self-start">
+            <caption className="sr-only">KPI per klaster tim</caption>
+            <thead><tr><th>Klaster</th><th className="text-right">Laporan</th><th className="text-right">Diteruskan</th><th className="text-right">Rasio</th></tr></thead>
+            <tbody>
+              {k.rows.filter((r) => r.teamCluster).map((r) => (
+                <tr key={r.teamCluster}>
+                  <td><TeamClusterBadge cluster={r.teamCluster} /></td>
+                  <td className="text-right font-mono tabular-nums">{r.total}</td>
+                  <td className="text-right font-mono tabular-nums text-emerald-300">{r.forwarded}</td>
+                  <td className="text-right font-mono tabular-nums text-dark-on-surface-variant">{r.ratio === null ? "—" : `${r.ratio}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -170,7 +220,7 @@ function FrontPosture({ active }: { active: Front }) {
 
 function QuickPanels({ front }: { front: Front }) {
   return (
-    <section aria-label="Akses cepat panel" className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Akses cepat panel" className="grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 xl:grid-cols-5">
       {PANELS.map((p, i) => (
         <Link key={p} href={`/dashboard/${p}/${front}`} className="surface surface-interactive animate-fade-up group flex items-center gap-gutter-md p-gutter-lg" style={{ animationDelay: `${120 + i * 50}ms` }}>
           <span className="icon-tile h-11 w-11 shrink-0" aria-hidden="true"><span className="material-symbols-outlined text-[22px]">{PANEL_META[p].icon}</span></span>

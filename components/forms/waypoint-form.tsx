@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiPost } from "@/lib/client-api";
-import type { Classification, Front, NetworkNodeDto } from "@/lib/domain";
+import type { Classification, Front } from "@/lib/domain";
 import { btnPrimary, btnSecondary, Field, FormError, inputCls, numOrUndef, SourceTagFields, str } from "./fields";
 
 /** Nilai default untuk <input type="datetime-local"> (zona waktu lokal browser). */
@@ -16,13 +16,14 @@ function nowLocal(): string {
 export function WaypointForm({
   front,
   clearance,
-  entities,
+  person,
   position,
   onDone,
 }: {
   front: Front;
   clearance: Classification;
-  entities: NetworkNodeDto[];
+  /** Orang pemilik waypoint (node person) — wajib sejak rev 1.3. */
+  person: { id: string; label: string; color: string };
   position: { lat: number; lng: number };
   onDone: () => void;
 }) {
@@ -34,7 +35,7 @@ export function WaypointForm({
       const local = str(fd, "timestamp");
       return apiPost("/api/movement/waypoints", {
         front,
-        entityId: str(fd, "entityId"),
+        entityId: person.id,
         latitude: numOrUndef(fd, "latitude"),
         longitude: numOrUndef(fd, "longitude"),
         altitude: numOrUndef(fd, "altitude"),
@@ -69,15 +70,12 @@ export function WaypointForm({
         <Field label="Longitude"><input name="longitude" type="number" step="any" min={-180} max={180} required defaultValue={position.lng.toFixed(6)} className={`${inputCls} font-mono`} /></Field>
         <Field label="Altitude (m)"><input name="altitude" type="number" step="any" className={`${inputCls} font-mono`} /></Field>
       </div>
-      <div className="grid grid-cols-2 gap-gutter-md">
-        <Field label="Waktu Kejadian"><input name="timestamp" type="datetime-local" required defaultValue={nowLocal()} className={`${inputCls} font-mono`} /></Field>
-        <Field label="Entitas (opsional)">
-          <select name="entityId" defaultValue="" className={inputCls}>
-            <option value="">— Tanpa entitas —</option>
-            {entities.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
-          </select>
-        </Field>
+      <div className="flex items-center gap-gutter-sm rounded-xl border px-gutter-md py-gutter-sm" style={{ borderColor: `${person.color}55`, background: `${person.color}12` }}>
+        <span className="h-3 w-3 rounded-full" style={{ background: person.color, boxShadow: `0 0 10px ${person.color}` }} aria-hidden="true" />
+        <span className="text-body-sm text-dark-on-surface-variant">Waypoint untuk</span>
+        <strong className="text-body-md text-dark-on-surface">{person.label}</strong>
       </div>
+      <Field label="Waktu Kejadian"><input name="timestamp" type="datetime-local" required defaultValue={nowLocal()} className={`${inputCls} font-mono`} /></Field>
       <Field label="Deskripsi"><textarea name="description" rows={2} maxLength={2000} className={inputCls} /></Field>
       <Field label="Tautan Bukti (http/https)"><input name="evidenceUrl" type="url" maxLength={2000} className={inputCls} placeholder="https://…" /></Field>
       <SourceTagFields clearance={clearance} defaultSource="surveilans_udara" />

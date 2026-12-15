@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WaypointForm } from "@/components/forms/waypoint-form";
 import { btnSecondary, btnTool, inputCls } from "@/components/forms/fields";
@@ -12,8 +13,9 @@ import { Skeleton } from "@/components/shared/skeleton";
 import { apiDelete } from "@/lib/client-api";
 import { SOURCE_META, type Classification, type Front, type WaypointDto } from "@/lib/domain";
 import { circleRing, fmtCoord, haversineKm } from "@/lib/geo";
-import { basemapStyle, keepOverlays, type Basemap } from "@/lib/map-styles";
-import { useNetwork, useWaypoints } from "@/lib/queries";
+import { basemapStyle, cityDot, keepOverlays, type Basemap } from "@/lib/map-styles";
+import { useNetwork, useProfiles, useWaypoints } from "@/lib/queries";
+import { PERSON_COLORS, PickFromProfiling, QuickPersonForm, TrackedPersonsPanel, type PersonEntry } from "@/components/panels/tracked-persons";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -32,7 +34,18 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   const qc = useQueryClient();
   const { data: waypoints, isPending, isError, refetch } = useWaypoints(front);
   const { data: graph } = useNetwork(front);
+  const { data: profiles } = useProfiles(front, "", "");
   const sources = useUiStore((s) => s.sources);
+  const searchParams = useSearchParams();
+  const initialPerson = searchParams.get("person");
+
+  // Rev 1.3 — pelacakan per orang. Default: orang yang punya jalur; ditambah pilihan pengguna, dikurangi yang dilepas.
+  const [added, setAdded] = useState<string[]>(() => (initialPerson ? [initialPerson] : []));
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [focus, setFocus] = useState<string | null>(initialPerson);
+  const [dialog, setDialog] = useState<"pick" | "new" | null>(null);
+  const [now] = useState(() => Date.now());
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -50,8 +63,36 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   const [radius, setRadius] = useState(5);
   const [error, setError] = useState<string | null>(null);
 
+  // Semua orang (node person) di front ini, dengan profil & warna tetap per orang.
+  const allPersons = useMemo<PersonEntry[]>(() => {
+    const byNode = new Map((profiles ?? []).filter((p) => p.nodeId).map((p) => [p.nodeId!, p]));
+    return (graph?.nodes ?? [])
+      .filter((n) => n.nodeType === "person")
+      .map((n, i) => ({ nodeId: n.id, label: n.label, profile: byNode.get(n.id) ?? null, color: PERSON_COLORS[i % PERSON_COLORS.length] }));
+  }, [graph, profiles]);
+  const trackedIds = useMemo(() => {
+    const withTrack = new Set((waypoints ?? []).map((w) => w.entityId).filter((x): x is string => !!x));
+    const ids = new Set([...withTrack, ...added]);
+    for (const r of removed) ids.delete(r);
+    return ids;
+  }, [waypoints, added, removed]);
+  const tracked = allPersons.filter((p) => trackedIds.has(p.nodeId));
+  const colorOf = useMemo(() => new Map(allPersons.map((p) => [p.nodeId, p.color])), [allPersons]);
+  const focusPerson = tracked.find((p) => p.nodeId === focus) ?? null;
+
+  const track = (ids: string[]) => {
+    setAdded((a) => [...new Set([...a, ...ids])]);
+    setRemoved((r) => r.filter((x) => !ids.includes(x)));
+  };
+  const untrack = (id: string) => {
+    setRemoved((r) => [...r, id]);
+    setAdded((a) => a.filter((x) => x !== id));
+    if (focus === id) setFocus(null);
+  };
+
   const filtered = useMemo(() => (waypoints ?? []).filter((w) => sources.includes(w.source)), [waypoints, sources]);
-  const visible = filtered;
+  // Hanya waypoint milik orang yang dilacak & tidak disembunyikan.
+  const visible = useMemo(() => filtered.filter((w) => w.entityId && trackedIds.has(w.entityId) && !hidden.has(w.entityId)), [filtered, trackedIds, hidden]);
 
   const modeRef = useRef(mode);
   useEffect(() => {
@@ -101,17 +142,27 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       created = map;
       map.addControl(new ml.NavigationControl({ visualizePitch: false }), "top-right");
       map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
+      // Gaya "dark" OpenFreeMap memakai ikon "circle-11" (penanda kota) yang tidak ada di sprite-nya: sediakan titik cyan.
+      // MapLibre v6: listener "styleimagemissing" tidak bisa lagi menyuplai gambar; gunakan resolver.
+      map.setMissingStyleImageResolver((id) => {
+        if (id === "circle-11" && !map.hasImage(id)) map.addImage(id, cityDot(), { pixelRatio: 2 });
+      });
 
       map.on("load", () => {
-        for (const id of ["waypoints", "routes", "fences", "draft"]) map.addSource(id, { type: "geojson", data: emptyFc() });
+        for (const id of ["waypoints", "routes", "fences", "draft", "last-pos"]) map.addSource(id, { type: "geojson", data: emptyFc() });
         map.addLayer({ id: "heat", type: "heatmap", source: "waypoints", layout: { visibility: "none" }, paint: { "heatmap-radius": 28, "heatmap-intensity": 1.2, "heatmap-opacity": 0.8 } });
         map.addLayer({ id: "fence-fill", type: "fill", source: "fences", paint: { "fill-color": "#ef4444", "fill-opacity": 0.12 } });
         map.addLayer({ id: "fence-line", type: "line", source: "fences", paint: { "line-color": "#ef4444", "line-width": 2, "line-dasharray": [2, 2] } });
-        map.addLayer({ id: "routes-glow", type: "line", source: "routes", paint: { "line-color": "#22d3ee", "line-width": 8, "line-opacity": 0.18, "line-blur": 4 } });
-        map.addLayer({ id: "routes-line", type: "line", source: "routes", paint: { "line-color": "#67e8f9", "line-width": 2.2, "line-dasharray": [3, 2] } });
+        // Jalur aktual per orang (garis utuh, warna orang) dan rute prediksi manual (putus-putus).
+        const actual: ["==", ["get", string], string] = ["==", ["get", "kind"], "actual"];
+        map.addLayer({ id: "routes-glow", type: "line", source: "routes", filter: actual, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 9, "line-opacity": ["case", ["get", "dim"], 0.04, 0.2], "line-blur": 4 } });
+        map.addLayer({ id: "routes-line", type: "line", source: "routes", filter: actual, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 2.6, "line-opacity": ["case", ["get", "dim"], 0.22, 0.95] } });
+        map.addLayer({ id: "pred-line", type: "line", source: "routes", filter: ["==", ["get", "kind"], "predicted"], paint: { "line-color": "#e2e8f0", "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.85 } });
         map.addLayer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#22c55e", "line-width": 2.5 } });
         map.addLayer({ id: "wp-glow", type: "circle", source: "waypoints", paint: { "circle-radius": 16, "circle-color": ["get", "color"], "circle-opacity": 0.28, "circle-blur": 1 } });
-        map.addLayer({ id: "wp", type: "circle", source: "waypoints", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-width": ["case", ["get", "alert"], 3, 1.5], "circle-stroke-color": ["case", ["get", "alert"], "#ffffff", "#04060c"] } });
+        map.addLayer({ id: "wp", type: "circle", source: "waypoints", paint: { "circle-radius": 6, "circle-color": ["get", "color"], "circle-opacity": ["case", ["get", "dim"], 0.3, 1], "circle-stroke-opacity": ["case", ["get", "dim"], 0.3, 1], "circle-stroke-width": ["case", ["get", "alert"], 3, 1.5], "circle-stroke-color": ["case", ["get", "alert"], "#ffffff", "#04060c"] } });
+        // Posisi terakhir tiap orang: cincin besar berwarna orang.
+        map.addLayer({ id: "last-ring", type: "circle", source: "last-pos", paint: { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 2.5, "circle-stroke-color": ["get", "color"], "circle-stroke-opacity": ["case", ["get", "dim"], 0.25, 1] } });
 
         map.on("mouseenter", "wp", () => { if (modeRef.current === "view") map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "wp", () => { map.getCanvas().style.cursor = modeRef.current === "view" ? "" : "crosshair"; });
@@ -229,7 +280,8 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         geometry: { type: "Point", coordinates: [w.longitude, w.latitude] },
         properties: {
           id: w.id,
-          color: FRONT_COLOR[front],
+          color: (w.entityId && colorOf.get(w.entityId)) || FRONT_COLOR[front],
+          dim: !!focus && w.entityId !== focus,
           alert: alertIds.has(w.id),
           time: dtf.format(new Date(w.timestamp)),
           entity: w.entityLabel ?? "",
@@ -245,27 +297,36 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     const byEntity = new Map<string, WaypointDto[]>();
     for (const w of visible) if (w.entityId) byEntity.set(w.entityId, [...(byEntity.get(w.entityId) ?? []), w]);
     const lines: GeoJSON.Feature[] = [];
-    for (const list of byEntity.values()) {
+    const lastPos: GeoJSON.Feature[] = [];
+    for (const [id, unsorted] of byEntity) {
+      const list = [...unsorted].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      const props = { color: colorOf.get(id) ?? FRONT_COLOR[front], dim: !!focus && id !== focus };
+      const last = list[list.length - 1];
+      lastPos.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [last.longitude, last.latitude] } });
       if (list.length < 2) continue;
-      lines.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: list.map((w) => [w.longitude, w.latitude]) } });
+      lines.push({ type: "Feature", properties: { ...props, kind: "actual" }, geometry: { type: "LineString", coordinates: list.map((w) => [w.longitude, w.latitude]) } });
     }
-    for (const r of routes) lines.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r } });
+    for (const r of routes) lines.push({ type: "Feature", properties: { kind: "predicted" }, geometry: { type: "LineString", coordinates: r } });
     set("routes", { type: "FeatureCollection", features: lines });
+    set("last-pos", { type: "FeatureCollection", features: lastPos });
 
     set("fences", { type: "FeatureCollection", features: fences.map((f) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circleRing(f.center, f.radiusKm)] } })) });
     set("draft", { type: "FeatureCollection", features: draft.length >= 2 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } }] : [] });
-  }, [visible, routes, fences, draft, alertIds, front, ready, styleTick]);
+  }, [visible, routes, fences, draft, alertIds, front, ready, styleTick, colorOf, focus]);
 
-  // Fit ke data saat pertama kali dimuat.
-  const fitted = useRef(false);
+  // Fit ke data saat pertama kali dimuat, lalu ke jalur orang yang difokuskan.
+  const fittedFor = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || fitted.current || filtered.length === 0) return;
-    fitted.current = true;
-    const lngs = filtered.map((w) => w.longitude);
-    const lats = filtered.map((w) => w.latitude);
-    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 80, maxZoom: 12, duration: 0 });
-  }, [filtered, ready]);
+    if (!map || !ready || fittedFor.current === focus) return;
+    const pts = focus ? filtered.filter((w) => w.entityId === focus) : filtered;
+    if (pts.length === 0) return;
+    const first = fittedFor.current === undefined;
+    fittedFor.current = focus;
+    const lngs = pts.map((w) => w.longitude);
+    const lats = pts.map((w) => w.latitude);
+    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 90, maxZoom: 12, duration: first ? 0 : 700 });
+  }, [filtered, focus, ready]);
 
   const modes: { m: Mode; label: string; icon: string; write: boolean }[] = [
     { m: "view", label: "Jelajah", icon: "pan_tool", write: false },
@@ -282,10 +343,26 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-gutter-lg">
+    <div className="grid min-h-0 flex-1 gap-gutter-lg xl:grid-cols-[290px_minmax(0,1fr)]">
+      <TrackedPersonsPanel
+        front={front}
+        persons={tracked}
+        waypoints={filtered}
+        hidden={hidden}
+        focus={focus}
+        now={now}
+        canWrite={canWrite}
+        onFocus={(id) => { setFocus(id); if (!id && mode === "add") changeMode("view"); }}
+        onToggleHidden={(id) => setHidden((h) => { const n = new Set(h); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
+        onUntrack={untrack}
+        onPick={() => setDialog("pick")}
+        onCreate={() => setDialog("new")}
+      />
+    <div className="flex min-h-0 min-w-0 flex-col gap-gutter-lg">
       <div role="toolbar" aria-label="Toolbar peta" className="surface flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm">
         {modes.filter((x) => !x.write || canWrite).map((x) => (
-          <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={toolBtn}>
+          <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={toolBtn}
+            disabled={x.m === "add" && !focusPerson} title={x.m === "add" && !focusPerson ? "Pilih orang di panel kiri terlebih dahulu" : undefined}>
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{x.icon}</span>{x.label}
           </button>
         ))}
@@ -315,9 +392,11 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         )}
         <span aria-live="polite" className="ml-auto inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
           <span className="material-symbols-outlined text-[15px] text-dark-primary" aria-hidden="true">my_location</span>
-          {visible.length} waypoint
+          {visible.length} waypoint · {tracked.length - [...hidden].filter((h) => trackedIds.has(h)).length} orang
         </span>
       </div>
+
+      {mode === "add" && focusPerson && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="h-2.5 w-2.5 rounded-full" style={{ background: focusPerson.color }} aria-hidden="true" />Klik peta untuk menambah waypoint <strong className="text-dark-on-surface">{focusPerson.label}</strong>.</p>}
 
       {mode === "route" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik untuk menambah titik; klik dua kali atau “Selesai” untuk mengakhiri. Rute prediksi hanya tersimpan selama sesi ini.</p>}
       {mode === "geofence" && <p className="flex items-center gap-gutter-xs text-body-sm text-dark-on-surface-variant"><span className="material-symbols-outlined text-[16px] text-dark-primary" aria-hidden="true">info</span>Klik peta untuk menempatkan zona. Zona hanya berlaku selama sesi ini; peringatan muncul bila waypoint masuk zona.</p>}
@@ -354,13 +433,13 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         </summary>
         <div className="-mx-gutter-lg mt-gutter-md max-h-72 overflow-auto">
           <table className="data-table">
-            <thead><tr>{["Waktu (WIB)", "Koordinat", "Entitas", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{["Waktu (WIB)", "Koordinat", "Orang", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {visible.map((w) => (
                 <tr key={w.id}>
                   <td className="font-mono !text-[11.5px] tabular-nums">{dtf.format(new Date(w.timestamp))}</td>
                   <td className="font-mono !text-[11.5px] tabular-nums">{fmtCoord(w.latitude)}, {fmtCoord(w.longitude)}</td>
-                  <td className="!text-dark-on-surface-variant">{w.entityLabel ?? "—"}</td>
+                  <td><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: (w.entityId && colorOf.get(w.entityId)) || FRONT_COLOR[front] }} aria-hidden="true" />{w.entityLabel ?? "—"}</span></td>
                   <td className="!text-dark-on-surface-variant">{SOURCE_META[w.source].label}</td>
                   <td >{w.description ?? ""}</td>
                   <td className="text-right">
@@ -375,16 +454,32 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       </details>
 
       <Modal open={pending !== null} onClose={() => { setPending(null); changeMode("view"); }} title="Tambah Waypoint">
-        {pending && (
+        {pending && focusPerson && (
           <WaypointForm
             front={front}
             clearance={clearance}
-            entities={(graph?.nodes ?? []).filter((n) => n.nodeType === "person" || n.nodeType === "asset" || n.nodeType === "organization")}
+            person={{ id: focusPerson.nodeId, label: focusPerson.label, color: focusPerson.color }}
             position={pending}
             onDone={() => { setPending(null); changeMode("view"); }}
           />
         )}
       </Modal>
+      <Modal open={dialog === "pick"} title="Pilih Orang dari Profiling" onClose={() => setDialog(null)}>
+        {dialog === "pick" && <PickFromProfiling candidates={allPersons.filter((p) => !trackedIds.has(p.nodeId))} onDone={(ids) => { if (ids.length) { track(ids); setFocus(ids[0]); } setDialog(null); }} />}
+      </Modal>
+      <Modal open={dialog === "new"} title="Tambah Orang Baru" wide onClose={() => setDialog(null)}>
+        {dialog === "new" && (
+          <QuickPersonForm
+            front={front}
+            clearance={clearance}
+            existing={allPersons}
+            onTrackExisting={(id) => { track([id]); setFocus(id); setDialog(null); }}
+            onCreated={(id) => { track([id]); setFocus(id); setDialog(null); }}
+            onCancel={() => setDialog(null)}
+          />
+        )}
+      </Modal>
+    </div>
     </div>
   );
 }

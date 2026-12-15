@@ -35,9 +35,42 @@ Taruh di belakang reverse proxy ber-TLS (HSTS sudah dikirim aplikasi). Rate limi
 - **Injeksi/XSS**: input pada semua form (label, deskripsi, bio, timeline), popup peta, nama file; CSV/PDF export (formula injection).
 - **Header/CSP**: periksa `next.config.ts` (CSP, HSTS, frame, nosniff, Referrer-Policy).
 - **Mode UI-only**: pastikan `LENSA_BACKEND=1` terset di produksi; tanpa itu aplikasi terbuka tanpa login (data fiktif).
+- **Klaster tim (rev 1.2)**:
+  - `field_operator`/`viewer` klaster Timsus tidak boleh membaca butir laphar milik Penggalangan/Bantek, baik lewat API maupun PostgREST.
+  - Kirim `team_cluster` palsu saat INSERT; trigger harus menimpanya dengan klaster pembuat.
+  - Coba `UPDATE ... SET team_cluster` atau `forwarded_at` sebagai non-pimpinan; harus ditolak.
+- **KPI (rev 1.2)**: `kpi_laporan()` yang dipanggil user berklaster terbatas hanya boleh menghitung baris yang boleh ia baca, karena fungsinya SECURITY INVOKER.
+- **Aksi Gangguan & Bangsit (rev 1.2)**:
+  - Korban negatif atau metode "lainnya" tanpa keterangan harus ditolak constraint.
+  - `viewer` tidak boleh membaca Bangsit berstatus draft.
+  - Ekspor PDF Bangsit tercatat sebagai EXPORT di audit log.
+- **Mapping per orang (rev 1.3)**:
+  - Waypoint tanpa `person_id`, atau dengan `person_id` milik entitas organisasi/lokasi, harus ditolak.
+  - Waypoint orang yang profilnya tidak boleh dibaca user (clearance/front lain) tidak boleh terlihat, termasuk lewat PostgREST.
+  - `find_similar_persons()` tidak boleh membocorkan nama profil di luar hak baca pemanggil.
 
 ## 6. UAT (oleh pengguna)
 Skenario per peran: viewer (hanya baca), field_operator (input + sumber), analyst (graf/profil/laporan), commander (approve/distribute), super_admin (user & audit). Terima bila: tag sumber wajib ada pada setiap input, laporan melewati alur penuh, PDF ber-watermark, audit mencatat LOGIN/CREATE/UPDATE/EXPORT/READ-lampiran.
+
+Tambahan rev 1.2. Ulangi skenario di atas untuk tiap klaster tim (Timsus, Penggalangan, Bantuan Teknologi). Kriteria penerimaan:
+
+- **Butir laphar:**
+  - Tidak bisa disimpan tanpa klaster substansi.
+  - Pilihan "Lainnya" wajib disertai keterangan.
+  - Impor rekap Excel lama menghasilkan jumlah baris yang sama dengan file sumber.
+- **KPI:** "Jumlah Laporan" dan "Jumlah Laporan Diteruskan" di Overview dan Bangsit sama dengan hitungan manual dari rekap untuk periode uji yang sama.
+- **Aksi Gangguan Keamanan:**
+  - Kejadian contoh tampil di peta sesuai koordinat.
+  - Total korban per kategori di grafik sama dengan jumlah di tabel.
+  - Butir laphar yang dipromosikan tidak terhitung dua kali.
+- **Bangsit:**
+  - Bisa disusun, diberi narasi, di-review, di-approve, dan diekspor.
+  - Angka di PDF tetap sama walau data berubah setelah Bangsit disusun (snapshot).
+- **Mapping Pergerakan per orang (rev 1.3):**
+  - Orang dari Profiling bisa ditambahkan ke peta, dengan seluruh waypoint-nya.
+  - Orang baru yang ditambahkan dari peta muncul di Profiling dan Peta Jaringan.
+  - Peringatan duplikat muncul untuk nama/alias yang mirip.
+  - Rute tiap orang bisa dibedakan saat beberapa orang ditampilkan sekaligus.
 
 ## 7. Load test
 `k6 run -e BASE=https://staging... -e COOKIE='...' loadtest/k6.js` — **hanya staging**. Target awal: p95 < 800 ms, error < 1% pada 50 VU. Catatan: limiter 100 req/menit/user akan memberi 429 pada satu akun; gunakan beberapa akun uji untuk beban realistis. Pantau koneksi pooler (`max: 5` per instance di `lib/db`).

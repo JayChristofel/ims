@@ -24,8 +24,8 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 /** Tag wajib setiap input: sumber (1–6), klasifikasi, rating reliabilitas (A–F) & informasi (1–6). */
-export function SourceTagFields({ clearance, defaultSource = "tim_khusus" }: { clearance: Classification; defaultSource?: string }) {
-  const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
+export function SourceTagFields({ clearance, defaultSource = "tim_khusus", minLevel = 1, defaultClassification }: { clearance: Classification; defaultSource?: string; minLevel?: number; defaultClassification?: Classification }) {
+  const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance) && clearanceNum(c) >= minLevel);
   return (
     <fieldset className="flex flex-col gap-gutter-md rounded-xl border border-dark-primary/15 bg-dark-primary/[0.03] p-gutter-lg">
       <legend className="eyebrow px-gutter-xs !text-dark-primary">Tag Intelijen · wajib</legend>
@@ -36,7 +36,7 @@ export function SourceTagFields({ clearance, defaultSource = "tim_khusus" }: { c
           </select>
         </Field>
         <Field label="Klasifikasi">
-          <select name="classification" required defaultValue={allowed.includes("terbatas") ? "terbatas" : allowed[0]} className={inputCls}>
+          <select name="classification" required defaultValue={defaultClassification && allowed.includes(defaultClassification) ? defaultClassification : allowed.includes("terbatas") ? "terbatas" : allowed[0]} className={inputCls}>
             {allowed.map((c) => <option key={c} value={c}>{CLASSIFICATION_META[c].label} ({CLASSIFICATION_META[c].level})</option>)}
           </select>
         </Field>

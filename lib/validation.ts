@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { CLASSIFICATIONS, FRONTS, SOURCES } from "@/lib/domain";
+import { INCIDENT_METHODS, LAPHAR_SUBSTANCES, TEAM_CLUSTERS } from "@/lib/domain";
+import { CLASSIFICATIONS as CLS, THREAT_LEVELS, REPORT_STATUSES } from "@/lib/domain";
+import { AUDIT_ACTIONS, ROLES } from "@/lib/domain";
 
 export const NODE_TYPES = ["person", "organization", "location", "event", "asset"] as const;
 export const EDGE_TYPES = ["affiliation", "communication", "financial", "kinship", "command"] as const;
@@ -61,7 +64,8 @@ const httpUrl = z.preprocess(
 );
 
 export const waypointCreateSchema = tagSchema.extend({
-  entityId: z.preprocess(blankToUndef, z.uuid().optional()),
+  // Rev 1.3: setiap waypoint milik satu orang (node person) — Mapping Pergerakan per orang.
+  entityId: z.preprocess(blankToUndef, z.uuid({ error: "Pilih orang yang dilacak." })),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   altitude: z.number().finite().optional(),
@@ -74,7 +78,6 @@ export type WaypointCreateInput = z.infer<typeof waypointCreateSchema>;
 export const frontQuery = z.object({ front: z.enum(FRONTS) });
 
 /* ───────── Phase 3 ───────── */
-import { CLASSIFICATIONS as CLS, THREAT_LEVELS, REPORT_STATUSES } from "@/lib/domain";
 
 const strList = (maxItems: number, maxLen: number) =>
   z.array(z.string().trim().min(1).max(maxLen)).max(maxItems).default([]);
@@ -122,7 +125,6 @@ export const reportTransition = z.object({ to: z.enum(REPORT_STATUSES) });
 export const reportQuery = z.object({ front: z.enum(FRONTS) });
 
 /* ───────── Phase 4 ───────── */
-import { AUDIT_ACTIONS, ROLES } from "@/lib/domain";
 
 export const auditQuery = z.object({
   action: z.enum(AUDIT_ACTIONS).optional(),
@@ -141,6 +143,7 @@ export const userUpdate = z
     frontAccess: z.array(z.enum(FRONTS)).max(3),
     unit: optText(120).nullable(),
     isActive: z.boolean(),
+    teamCluster: z.enum(TEAM_CLUSTERS).nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Tidak ada perubahan.");
@@ -155,3 +158,85 @@ export const attachmentMeta = z.object({
 /** Allowlist tipe file; nama file di storage selalu UUID (nama asli hanya metadata) → tidak ada path traversal. */
 export const ALLOWED_MIME = ["application/pdf", "image/png", "image/jpeg", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"] as const;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/* ───────── Revisi 1.2–1.3 ───────── */
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus YYYY-MM-DD.");
+const csvOf = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((v) => (typeof v === "string" && v !== "" ? v.split(",") : undefined), z.array(z.enum(values)).min(1).optional());
+
+export const periodQuery = z
+  .object({ from: ymd.optional(), to: ymd.optional(), days: z.coerce.number().int().min(1).max(366).optional() })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, "Tanggal awal harus sebelum tanggal akhir.");
+
+export const lapharQuery = z.object({ front: z.enum(FRONTS) });
+
+export const lapharCreate = tagSchema
+  .extend({
+    reportDate: ymd,
+    officerCode: z.string().trim().min(1, "Petugas wajib diisi.").max(40),
+    informant: optText(200),
+    keyFigure: optText(200),
+    substancePrimary: z.enum(LAPHAR_SUBSTANCES),
+    substances: z.array(z.enum(LAPHAR_SUBSTANCES)).min(1, "Pilih minimal satu klaster substansi.").max(LAPHAR_SUBSTANCES.length),
+    substanceNote: optText(500),
+    summary: z.string().trim().min(1, "Inti laporan wajib diisi.").max(4000),
+    remarks: optText(1000),
+    locationName: optText(160),
+    submit: z.boolean().default(false),
+  })
+  .refine((v) => v.classification !== "biasa", { message: "Klasifikasi butir laphar minimal Terbatas.", path: ["classification"] })
+  .refine((v) => v.substances.includes(v.substancePrimary), { message: "Substansi utama harus termasuk dalam pilihan substansi.", path: ["substancePrimary"] })
+  .refine((v) => !v.substances.includes("lainnya") || !!v.substanceNote, { message: "Substansi \"Lainnya\" wajib disertai keterangan.", path: ["substanceNote"] });
+export type LapharCreateInput = z.infer<typeof lapharCreate>;
+
+export const lapharForward = z.object({ forwardedTo: z.string().trim().min(1, "Tujuan penerusan wajib diisi.").max(160) });
+
+export const lapharImport = z.object({ front: z.enum(FRONTS), rows: z.array(z.record(z.string(), z.unknown())).min(1).max(2000) });
+
+export const incidentQuery = z.object({ front: z.enum(FRONTS) });
+
+const victims = z.coerce.number().int().min(0, "Jumlah korban tidak boleh negatif.").max(10_000);
+export const incidentCreate = tagSchema
+  .extend({
+    occurredAt: z.iso.datetime({ offset: true }),
+    locationName: z.string().trim().min(1, "Nama lokasi wajib diisi.").max(160),
+    district: optText(120),
+    regency: z.string().trim().min(1, "Kabupaten wajib diisi.").max(120),
+    province: z.string().trim().min(1, "Provinsi wajib diisi.").max(120),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    perpetrator: z.string().trim().min(1, "Pelaku wajib diisi.").max(200),
+    method: z.enum(INCIDENT_METHODS),
+    methodNote: optText(300),
+    victimsMigrant: victims,
+    victimsOap: victims,
+    victimsSecurity: victims,
+    chronology: optText(4000),
+    lapharItemId: z.preprocess(blankToUndef, z.uuid().optional()),
+  })
+  .refine((v) => v.method !== "lainnya" || !!v.methodNote, { message: "Metode \"Lainnya\" wajib disertai keterangan.", path: ["methodNote"] });
+export type IncidentCreateInput = z.infer<typeof incidentCreate>;
+
+export const kpiQuery = z.object({ fronts: csvOf(FRONTS), clusters: csvOf(TEAM_CLUSTERS) });
+
+export const bangsitSave = z.object({
+  title: z.string().trim().min(1, "Judul wajib diisi.").max(200),
+  from: ymd,
+  to: ymd,
+  fronts: z.array(z.enum(FRONTS)).min(1),
+  clusters: z.array(z.enum(TEAM_CLUSTERS)).min(1),
+  narrative: z.object({
+    alarm: z.string().trim().min(1, "Alarm Intelijen wajib diisi sebelum review.").max(2000),
+    kesimpulan: z.string().trim().min(1, "Kesimpulan wajib diisi.").max(2000),
+    insight: z.array(z.string().trim().min(1).max(600)).min(1, "Isi minimal satu insight.").max(8),
+  }),
+  submit: z.boolean().default(false),
+});
+
+export const personQuick = tagSchema.extend({
+  fullName: z.string().trim().min(2, "Nama wajib diisi.").max(160),
+  aliases: strList(20, 80),
+  threatLevel: z.enum(THREAT_LEVELS).default("medium"),
+});
+export type PersonQuickInput = z.infer<typeof personQuick>;

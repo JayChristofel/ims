@@ -7,6 +7,7 @@ import {
   type Source,
   type ThreatLevel,
 } from "@/lib/domain";
+import { LAPHAR_STATUS_META, SUBSTANCE_META, TEAM_CLUSTER_META, type LapharStatus, type LapharSubstance, type TeamCluster } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
 const pill = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-label text-label-sm";
@@ -64,6 +65,53 @@ export function ThreatLevelBadge({ level, className }: { level: ThreatLevel; cla
         ))}
       </span>
       {t.label}
+    </span>
+  );
+}
+
+/* ───────── Revisi 1.2 ───────── */
+
+/** Klaster tim (Timsus / Penggalangan / Bantuan Teknologi). null = pimpinan lintas klaster. */
+export function TeamClusterBadge({ cluster, className, compact = false }: { cluster: TeamCluster | null; className?: string; compact?: boolean }) {
+  if (!cluster) {
+    return (
+      <span className={cn(pill, "border-white/10 bg-white/[0.04] text-dark-on-surface-variant", className)}>
+        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">hub</span>
+        {compact ? "LINTAS" : "Lintas klaster"}
+      </span>
+    );
+  }
+  const m = TEAM_CLUSTER_META[cluster];
+  return (
+    <span className={cn(pill, className)} style={{ borderColor: `${m.hex}55`, background: `${m.hex}17`, color: m.hex }}>
+      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{m.icon}</span>
+      {compact ? m.short : m.label}
+    </span>
+  );
+}
+
+/** Chip klaster substansi laphar; `primary` menampilkan bintang substansi utama. */
+export function SubstanceChip({ substance, primary = false, className }: { substance: LapharSubstance; primary?: boolean; className?: string }) {
+  const m = SUBSTANCE_META[substance];
+  return (
+    <span className={cn(pill, "!px-2", className)} style={{ borderColor: `${m.hex}50`, background: `${m.hex}14`, color: m.hex }} title={m.label}>
+      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{primary ? "star" : m.icon}</span>
+      {m.short}
+    </span>
+  );
+}
+
+const LAPHAR_STATUS_STYLE: Record<LapharStatus, string> = {
+  draft: "border-slate-400/25 bg-slate-500/10 text-slate-300",
+  submitted: "border-amber-400/30 bg-amber-500/10 text-amber-200",
+  forwarded: "border-cyan-300/40 bg-cyan-400/15 text-cyan-100",
+};
+
+export function LapharStatusChip({ status, className }: { status: LapharStatus; className?: string }) {
+  return (
+    <span className={cn(pill, LAPHAR_STATUS_STYLE[status], className)}>
+      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">{LAPHAR_STATUS_META[status].icon}</span>
+      {LAPHAR_STATUS_META[status].label}
     </span>
   );
 }

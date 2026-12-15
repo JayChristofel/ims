@@ -7,6 +7,7 @@ import { MovementMap } from "@/components/panels/movement-map";
 import { NetworkGraph } from "@/components/panels/network-graph";
 import { Profiling } from "@/components/panels/profiling";
 import { Reporting } from "@/components/panels/reporting";
+import { SecurityIncidents } from "@/components/panels/security-incidents";
 import { PhasePlaceholder } from "@/components/panels/phase-placeholder";
 import { FRONTS, PANELS, PANEL_META, isFront, isPanel } from "@/lib/domain";
 import { getCurrentUser } from "@/lib/auth/user";
@@ -16,12 +17,14 @@ const PANEL_EYEBROW: Record<(typeof PANELS)[number], string> = {
   movement: "Geospasial",
   profiling: "Dossier Entitas",
   reporting: "Produk Intelijen",
+  "security-incidents": "Kerawanan Wilayah",
 };
 const PANEL_DESC: Record<(typeof PANELS)[number], string> = {
   "network-map": "Power map 3D: ukuran node mencerminkan skor pengaruh (derajat berbobot per tipe relasi), partikel menunjukkan arah aliran komando, dana, dan komunikasi.",
   movement: "Plot waypoint dan rute pergerakan entitas di atas peta MapLibre (taktis gelap, satelit, jalan), lengkap dengan heatmap dan geofence.",
   profiling: "Kartu profil entitas lengkap dengan tingkat ancaman, alias, afiliasi, dan lampiran dokumen terenkripsi.",
-  reporting: "Laporan harian per front dengan alur persetujuan Draft → Review → Approved → Distributed dan ekspor PDF bertanda air.",
+  reporting: "Laporan harian per front dengan alur persetujuan Draft → Review → Approved → Distributed, butir laphar berklaster substansi, dan KPI pelaporan.",
+  "security-incidents": "Daftar aksi gangguan keamanan — tanggal, tempat, pelaku, metode, dan korban (pendatang, OAP, aparat) — dalam peta sebaran dan grafik waktu & korban.",
 };
 
 export function generateStaticParams() {
@@ -66,7 +69,8 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
           {panel === "network-map" && <NetworkGraph front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "movement" && <MovementMap front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "profiling" && <Profiling front={front} clearance={user.clearance} canWrite={canWrite} />}
-          {panel === "reporting" && <Reporting front={front} clearance={user.clearance} canWrite={canWrite} canApprove={canApprove} />}
+          {panel === "reporting" && <Reporting front={front} clearance={user.clearance} canWrite={canWrite} canApprove={canApprove} teamCluster={user.teamCluster} />}
+          {panel === "security-incidents" && <SecurityIncidents front={front} clearance={user.clearance} canWrite={canWrite || canApprove} />}
         </>
       ) : (
         <PhasePlaceholder panel={panel} front={front} allowed={allowed} />

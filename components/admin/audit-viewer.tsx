@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { inputCls, btnSecondary } from "@/components/forms/fields";
+import { DownloadLink } from "@/components/shared/download-link";
 import { Skeleton } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AUDIT_ACTIONS, type AuditActionName } from "@/lib/domain";
@@ -41,9 +42,9 @@ export function AuditViewer() {
           <span className="eyebrow">Pengguna</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} placeholder="Nama pengguna…" className={inputCls} />
         </label>
-        <a href={`/api/admin/audit/export?${exportQs}`} className={cn(btnSecondary, "ml-auto")}>
+        <DownloadLink href={`/api/admin/audit/export?${exportQs}`} className={cn(btnSecondary, "ml-auto")}>
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span> Ekspor CSV
-        </a>
+        </DownloadLink>
       </div>
 
       {audit.isPending ? <Skeleton className="h-72" /> : audit.isError ? (

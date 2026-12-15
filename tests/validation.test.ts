@@ -18,8 +18,11 @@ describe("validasi input", () => {
     expect(edgeCreateSchema.safeParse({ ...tag, sourceNode: uuid, targetNode: uuid, edgeType: "command" }).success).toBe(false);
   });
   it("waypoint: rentang koordinat dan hanya URL http(s)", () => {
-    const base = { ...tag, latitude: -6.2, longitude: 106.8, timestamp: "2026-12-15T10:00:00Z" };
+    const base = { ...tag, entityId: uuid, latitude: -6.2, longitude: 106.8, timestamp: "2026-12-15T10:00:00Z" };
     expect(waypointCreateSchema.safeParse(base).success).toBe(true);
+    // Rev 1.3: waypoint wajib terikat ke satu orang.
+    expect(waypointCreateSchema.safeParse({ ...base, entityId: undefined }).success).toBe(false);
+    expect(waypointCreateSchema.safeParse({ ...base, entityId: "" }).success).toBe(false);
     expect(waypointCreateSchema.safeParse({ ...base, latitude: 91 }).success).toBe(false);
     expect(waypointCreateSchema.safeParse({ ...base, longitude: -181 }).success).toBe(false);
     expect(waypointCreateSchema.safeParse({ ...base, evidenceUrl: "javascript:alert(1)" }).success).toBe(false);

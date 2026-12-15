@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { apiDelete } from "@/lib/client-api";
+import { mockWrite, UI_MODE } from "@/lib/mock-api";
 import { useAttachments } from "@/lib/queries";
 import type { Classification, Front } from "@/lib/domain";
 import { btnSecondary, FormError } from "./fields";
@@ -18,6 +19,7 @@ export function Attachments({ resourceType, resourceId, front, classification, c
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
+      if (UI_MODE) return mockWrite();
       const fd = new FormData();
       fd.set("file", file);
       fd.set("resourceType", resourceType);
