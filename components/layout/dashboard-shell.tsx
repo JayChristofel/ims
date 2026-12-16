@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import { TargetBanner } from "@/components/targets/target-banner";
 import type { CurrentUser } from "@/lib/domain";
 import { FrontTabs } from "./front-tabs";
 import { Sidebar } from "./sidebar";
@@ -24,6 +25,7 @@ export function DashboardShell({ user, preview = false, children }: { user: Curr
               </div>
             )}
             <FrontTabs user={user} />
+            <TargetBanner />
           </div>
           {children}
         </main>

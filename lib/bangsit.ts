@@ -17,6 +17,8 @@ export interface BangsitInput {
   networks: NetworkGraphDto[];
   waypoints: WaypointDto[];
   now?: Date;
+  /** Batasi daftar aktor pada node terpilih (per front); front tanpa entri tidak dibatasi. */
+  actors?: Partial<Record<Front, string[]>>;
 }
 
 /** 12 bulan terakhir sampai bulan akhir periode (untuk tren & pembanding tahun lalu). */
@@ -44,7 +46,7 @@ export function buildBangsitSnapshot(input: BangsitInput): BangsitSnapshotDto {
   for (const g of input.networks) {
     const scores = powerScores(g.nodes.map((n) => n.id), g.edges);
     // Aktor = orang & organisasi; lokasi/peristiwa/aset tidak dihitung sebagai aktor.
-    for (const n of g.nodes) if (fronts.has(n.front) && (n.nodeType === "person" || n.nodeType === "organization")) top.push({ label: n.label, front: n.front, nodeType: n.nodeType, score: Math.round((scores.get(n.id) ?? 0) * 100) / 100 });
+    for (const n of g.nodes) if (fronts.has(n.front) && (n.nodeType === "person" || n.nodeType === "organization") && (input.actors?.[n.front]?.includes(n.id) ?? true)) top.push({ label: n.label, front: n.front, nodeType: n.nodeType, score: Math.round((scores.get(n.id) ?? 0) * 100) / 100 });
   }
   top.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 

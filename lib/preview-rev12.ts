@@ -19,6 +19,7 @@ import {
   type TeamCluster,
 } from "@/lib/domain";
 import { addDays, opsDate, OPS_TZ } from "@/lib/metrics";
+import { LABELS } from "@/lib/preview";
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -45,10 +46,10 @@ const FRONT_SEED: Record<Front, number> = { politik: 11, bersenjata: 23, clandes
 
 /* ───────── Butir laporan harian ───────── */
 
-const GROUPS = ["Pok Elang Hitam", "Pok Rajawali", "Pok Kasuari", "Pok Cenderawasih", "Pok Maleo", "Pok Kakatua"];
 const PLACES = ["Kampung Wamo", "Kampung Seli", "Kampung Doga", "Kampung Yalim", "Kampung Ewer", "Kampung Tomi"];
 const TOWNS = ["Dekai", "Ilaga", "Timika", "Sugapa", "Wamena", "Kenyam"];
-const FIGURES = ["TE", "MK", "YW", "DG", "SA"];
+/** Pelaku & tokoh memakai nama yang sama dengan Peta Jaringan agar filter sasaran prioritas menemukannya. */
+const groupsOf = (front: Front): string[] => [...LABELS[front].orgs, ...(front === "bersenjata" ? ["Pok Elang Hitam", "Pok Rajawali", "Pok Kasuari"] : [])];
 const INFORMANTS = [
   "Simpatisan kelompok (S-07)",
   "Warga kampung (S-12)",
@@ -71,8 +72,8 @@ const SUBSTANCE_WEIGHT: Record<Front, Record<LapharSubstance, number>> = {
   clandestine: { pergerakan: 20, konsolidasi: 15, pengadaan_senamu: 15, bahan_makanan: 8, pendanaan: 25, aksi_gangguan: 4, provokasi_media: 8, lainnya: 5 },
 };
 
-function summaryFor(r: Rand, s: LapharSubstance): string {
-  const g = pick(r, GROUPS), p = pick(r, PLACES), p2 = pick(r, PLACES.filter((x) => x !== p)), t = pick(r, TOWNS), f = pick(r, FIGURES);
+function summaryFor(r: Rand, s: LapharSubstance, front: Front): string {
+  const g = pick(r, groupsOf(front)), p = pick(r, PLACES), p2 = pick(r, PLACES.filter((x) => x !== p)), t = pick(r, TOWNS), f = pick(r, LABELS[front].people);
   switch (s) {
     case "pergerakan":
       return `${g} (pimpinan ${f}) terpantau berada di sekitar ${p} dan merencanakan untuk bergeser ke ${p2}.`;
@@ -127,11 +128,11 @@ export function previewLaphar(front: Front, today = opsDate(new Date())): Laphar
       teamCluster,
       officerCode: pick(r, OFFICERS[teamCluster]),
       informant: r() < 0.9 ? pick(r, INFORMANTS) : null,
-      keyFigure: r() < 0.8 ? (r() < 0.5 ? pick(r, FIGURES) : pick(r, GROUPS)) : null,
+      keyFigure: r() < 0.8 ? (r() < 0.5 ? pick(r, LABELS[front].people) : pick(r, groupsOf(front))) : null,
       substancePrimary: primary,
       substances,
       substanceNote: substances.includes("lainnya") ? "Kegiatan sosial, dicatat untuk konteks." : null,
-      summary: summaryFor(r, primary),
+      summary: summaryFor(r, primary, front),
       remarks: r() < 0.2 ? pick(r, ["Perlu konfirmasi sumber kedua", "Ditindaklanjuti Timsus", "Sudah dilaporkan lisan"]) : null,
       locationName: r() < 0.7 ? pick(r, PLACES) : null,
       source: teamCluster,
@@ -203,7 +204,7 @@ export function previewIncidents(front: Front, today = opsDate(new Date())): Sec
       province: reg.province,
       latitude: Math.round((reg.lat + (r() - 0.5) * 0.36) * 1e5) / 1e5,
       longitude: Math.round((reg.lng + (r() - 0.5) * 0.36) * 1e5) / 1e5,
-      perpetrator: pick(r, GROUPS),
+      perpetrator: pick(r, groupsOf(front)),
       method,
       methodNote: null,
       // Pergeseran sasaran: 2026 lebih banyak korban sipil (pendatang), korban aparat menurun.

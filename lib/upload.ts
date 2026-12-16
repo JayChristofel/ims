@@ -1,15 +1,14 @@
 "use client";
 
 import type { Classification, Front } from "@/lib/domain";
-import { mockWrite, UI_MODE } from "@/lib/mock-api";
+import { UI_MODE } from "@/lib/mock-api";
 import { addSessionFile } from "@/lib/session-store";
 
 export interface AttachmentTarget { resourceType: "daily_reports" | "entity_profiles" | "laphar_items"; resourceId: string; front: Front; classification: Classification }
 
 export async function uploadAttachment(file: File, target: AttachmentTarget): Promise<void> {
   if (UI_MODE) {
-    // Profil di mode UI tetap ditolak; media laporan disimpan sementara di memori.
-    if (target.resourceType === "entity_profiles") return void (await mockWrite());
+    // Lampiran disimpan sementara di memori tab (hilang saat dimuat ulang).
     return addSessionFile(target.resourceType, target.resourceId, file, target.classification);
   }
   const fd = new FormData();

@@ -162,7 +162,7 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
         {canApprove && report.status === "approved" && <button type="button" disabled={busy} onClick={() => { setError(null); go.mutate("distributed"); }} className={btnPrimary}>Distribusikan</button>}
       </div>
 
-      <Attachments resourceType="daily_reports" resourceId={report.id} front={report.front} classification={report.classification} canWrite={canWrite && report.status === "draft"} media />
+      <Attachments resourceType="daily_reports" resourceId={report.id} front={report.front} classification={report.classification} canWrite={canWrite} />
 
       <section aria-label="Riwayat versi" className="flex flex-col gap-gutter-sm">
         <h3 className="eyebrow">Riwayat Versi</h3>

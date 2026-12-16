@@ -5,7 +5,7 @@
  * penerusan ke pimpinan, dan impor rekap manual (CSV). Menggantikan rekap Excel manual (dokumen §2.8).
  */
 import { MediaField } from "@/components/forms/media-field";
-import { isMediaAttachment, MediaGallery } from "@/components/shared/media-gallery";
+import { Attachments } from "@/components/forms/attachments";
 import { UI_MODE } from "@/lib/mock-api";
 import { mediaCount } from "@/lib/session-store";
 import { uploadAttachment } from "@/lib/upload";
@@ -36,7 +36,7 @@ import {
 } from "@/lib/domain";
 import { guessMapping, IMPORT_FIELDS, mapSubstance, parseDateId, type ImportField } from "@/lib/laphar-import";
 import { addDays, dailySeries, kpiRows, officerRanking, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
-import { useAttachments, useLaphar } from "@/lib/queries";
+import { useLaphar } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { Button, SegmentedControl, ToolbarActions } from "@/components/ui";
 import { Icon } from "@/components/ui/icon";
@@ -452,7 +452,7 @@ function LapharRow({ it, no, canApprove, onForward, onView }: { it: LapharItemDt
         </td>
         <td className="min-w-[280px]">
           <button type="button" onClick={() => onView(it)} className="line-clamp-2 text-left text-body-sm text-dark-on-surface hover:text-dark-primary">{it.summary}</button>
-          {attached > 0 && <span className="mt-1 flex items-center gap-1 text-body-sm text-dark-on-surface-variant"><Icon name="attach_file" className="text-[16px]" />{attached} media</span>}
+          {attached > 0 && <span className="mt-1 flex items-center gap-1 text-body-sm text-dark-on-surface-variant"><Icon name="attach_file" className="text-[16px]" />{attached} lampiran</span>}
         </td>
         <td className="whitespace-nowrap"><LapharStatusChip status={it.status} /></td>
         <td className="whitespace-nowrap text-right">
@@ -469,8 +469,7 @@ function LapharRow({ it, no, canApprove, onForward, onView }: { it: LapharItemDt
   );
 }
 
-function LapharDetail({ item: it }: { item: LapharItemDto }) {
-  const attachments = useAttachments("laphar_items", it.id);
+function LapharDetail({ item: it, canWrite }: { item: LapharItemDto; canWrite: boolean }) {
   const rows: [string, ReactNode][] = [
     ["Tanggal", dayLabel(it.reportDate)],
     ["Petugas", it.officerCode],
@@ -502,10 +501,7 @@ function LapharDetail({ item: it }: { item: LapharItemDto }) {
           </div>
         ))}
       </dl>
-      <section className="flex flex-col gap-gutter-sm">
-        <h3 className="eyebrow">Foto &amp; Video</h3>
-        {attachments.isPending ? <Skeleton className="h-28" /> : attachments.isError ? <FormError message="Lampiran belum tersedia." /> : <MediaGallery items={attachments.data.filter(isMediaAttachment)} />}
-      </section>
+      <Attachments resourceType="laphar_items" resourceId={it.id} front={it.front} classification={it.classification} canWrite={canWrite} />
     </div>
   );
 }
@@ -617,7 +613,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
         <ImportForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setImporting(false)} />
       </Modal>
       <Modal open={viewing !== null} title="Detail Butir Laporan Harian" wide onClose={() => setViewing(null)}>
-        {viewing && <LapharDetail item={viewing} />}
+        {viewing && <LapharDetail item={viewing} canWrite={canWrite} />}
       </Modal>
       <Modal open={forwarding !== null} title="Teruskan Butir Laporan Harian" onClose={() => setForwarding(null)}>
         {forwarding && <ForwardForm item={forwarding} onDone={() => setForwarding(null)} />}

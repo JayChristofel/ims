@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { isVideo, MAX_MEDIA_FILES, mediaError, PHOTO_MIME, VIDEO_MIME } from "@/lib/media";
+import { ACCEPT, fileError, isPhoto, isVideo, MAX_FILES } from "@/lib/media";
 import { FormError } from "./fields";
 
 const keyOf = (f: File) => `${f.name}-${f.size}-${f.lastModified}`;
@@ -16,8 +16,8 @@ const preview = (file: File) => (el: HTMLImageElement | HTMLVideoElement | null)
   return () => URL.revokeObjectURL(url);
 };
 
-/** Pilih banyak foto & video dengan pratinjau. Terkontrol: pemanggil menyimpan daftar file. */
-export function MediaField({ files, onChange, label = "Foto & video" }: { files: File[]; onChange: (files: File[]) => void; label?: string }) {
+/** Pilih banyak foto, video & dokumen (seret atau klik) dengan pratinjau. Terkontrol: pemanggil menyimpan daftar file. */
+export function MediaField({ files, onChange, label = "Lampiran", maxBytes }: { files: File[]; onChange: (files: File[]) => void; label?: string; maxBytes?: number }) {
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -32,12 +32,12 @@ export function MediaField({ files, onChange, label = "Foto & video" }: { files:
   function add(picked: File[]) {
     const known = new Set(files.map(keyOf));
     const fresh = picked.filter((f) => !known.has(keyOf(f)));
-    const valid = fresh.filter((f) => !mediaError(f));
+    const valid = fresh.filter((f) => !fileError(f, maxBytes));
     const next = [...files, ...valid];
-    const rejected = fresh.map(mediaError).filter(Boolean);
-    if (next.length > MAX_MEDIA_FILES) rejected.push(`Maksimal ${MAX_MEDIA_FILES} file.`);
+    const rejected = fresh.map((f) => fileError(f, maxBytes)).filter(Boolean);
+    if (next.length > MAX_FILES) rejected.push(`Maksimal ${MAX_FILES} file.`);
     setError(rejected.join(" ") || null);
-    onChange(next.slice(0, MAX_MEDIA_FILES));
+    onChange(next.slice(0, MAX_FILES));
   }
 
   return (
@@ -49,9 +49,11 @@ export function MediaField({ files, onChange, label = "Foto & video" }: { files:
             <li key={keyOf(f)} className="relative overflow-hidden rounded-xl border border-white/10 bg-black/30">
               {isVideo(f.type) ? (
                 <video ref={preview(f)} controls playsInline preload="metadata" aria-label={f.name} className="aspect-square w-full object-cover" />
-              ) : (
+              ) : isPhoto(f.type) ? (
                 // eslint-disable-next-line @next/next/no-img-element -- pratinjau blob lokal
                 <img ref={preview(f)} alt={f.name} className="aspect-square w-full object-cover" />
+              ) : (
+                <span className="flex aspect-square w-full items-center justify-center text-dark-primary" aria-hidden="true"><Icon name="description" className="text-[32px]" /></span>
               )}
               <p className="truncate px-gutter-sm py-1 text-body-sm text-dark-on-surface-variant">{f.name}</p>
               <button type="button" aria-label={`Buang ${f.name}`} onClick={() => { setError(null); onChange(files.filter((x) => x !== f)); }} className="absolute right-1 top-1 rounded-lg bg-black/70 p-1.5 text-dark-on-surface hover:bg-red-500/80">
@@ -71,9 +73,9 @@ export function MediaField({ files, onChange, label = "Foto & video" }: { files:
         )}
       >
         <Icon name="upload_file" className="text-[32px] text-dark-primary" />
-        <span className="text-body-md text-dark-on-surface">{dragging ? "Lepaskan untuk menambahkan" : "Seret foto/video ke sini atau klik untuk memilih"}</span>
-        <span className="text-body-sm text-dark-on-surface-variant">Maks. {MAX_MEDIA_FILES} file · foto 10 MB · video 50 MB</span>
-        <input type="file" multiple accept={[...PHOTO_MIME, ...VIDEO_MIME].join(",")} className="sr-only" onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        <span className="text-body-md text-dark-on-surface">{dragging ? "Lepaskan untuk menambahkan" : "Seret foto, video, atau dokumen ke sini atau klik untuk memilih"}</span>
+        <span className="text-body-sm text-dark-on-surface-variant">Maks. {MAX_FILES} file · {maxBytes ? `${maxBytes / 1024 / 1024} MB per file` : "foto & dokumen 10 MB · video 50 MB"}</span>
+        <input type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </label>
       <FormError message={error} />
     </fieldset>

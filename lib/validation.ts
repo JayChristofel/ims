@@ -1,4 +1,4 @@
-import { PHOTO_MIME, VIDEO_MIME } from "./media";
+import { DOCUMENT_MIME, PHOTO_MIME, VIDEO_MIME } from "./media";
 import { z } from "zod";
 import { CLASSIFICATIONS, FRONTS, SOURCES } from "@/lib/domain";
 import { INCIDENT_METHODS, LAPHAR_SUBSTANCES, TEAM_CLUSTERS } from "@/lib/domain";
@@ -176,8 +176,7 @@ export const attachmentMeta = z.object({
 });
 
 /** Allowlist tipe file; nama file di storage selalu UUID (nama asli hanya metadata) → tidak ada path traversal. */
-export const ALLOWED_MIME = ["application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ...PHOTO_MIME, ...VIDEO_MIME] as const;
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const ALLOWED_MIME = [...DOCUMENT_MIME, ...PHOTO_MIME, ...VIDEO_MIME] as const;
 
 /* ───────── Revisi 1.2–1.3 ───────── */
 

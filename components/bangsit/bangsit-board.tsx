@@ -14,7 +14,12 @@ import { btnPrimary, btnSecondary, btnTool, FormError, inputCls } from "@/compon
 import { FrontBadge, TeamClusterBadge } from "@/components/shared/badges";
 import { Skeleton } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { bangsitSheets } from "@/lib/bangsit-xlsx";
 import { apiPost } from "@/lib/client-api";
+import { downloadBlob } from "@/lib/mock-api";
+import { buildXlsx, XLSX_MIME } from "@/lib/xlsx";
+import { useTargetStore } from "@/stores/target-store";
+import { toast } from "@/stores/toast-store";
 import {
   FRONTS,
   FRONT_META,
@@ -121,6 +126,18 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
   const draft = s ? autoDraft(s) : { alarm: "", kesimpulan: "", insight: "" };
   const TOTAL = 7;
   const readOnly = !canEdit;
+  const selected = useTargetStore((st) => st.selected);
+
+  // Dibuat di browser dari snapshot yang sedang tampil, jadi angkanya sama dengan layar.
+  function downloadExcel() {
+    if (!s) return;
+    // Narasi yang belum diisi analis memakai draf otomatis yang terlihat sebagai placeholder.
+    const narrative = { alarm: nar.alarm || draft.alarm, kesimpulan: nar.kesimpulan || draft.kesimpulan, insight: nar.insight || draft.insight };
+    const targets = s.fronts.flatMap((f) => selected[f].map((t) => t.label));
+    const sheets = bangsitSheets(s, { title, narrative, targets, exporter: userName, exportedAt: new Date().toLocaleString("id-ID") });
+    downloadBlob(buildXlsx(sheets) as BlobPart, XLSX_MIME, `bangsit-${s.from}-${s.to}.xlsx`);
+    toast("success", "File Excel Bangsit diunduh.");
+  }
 
   return (
     <div className="grid grid-cols-1 gap-gutter-lg 2xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -154,7 +171,10 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
               {TEAM_CLUSTERS.map((c) => <button key={c} type="button" aria-pressed={clusters.includes(c)} onClick={() => toggle(clusters, c, setClusters)} className={btnTool}>{TEAM_CLUSTER_META[c].short}</button>)}
             </div>
           </fieldset>
-          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID")); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")} disabled={!s}>
+          <button type="button" onClick={downloadExcel} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")} disabled={!s}>
+            <Icon name="table_rows" className="text-[18px]" /> Unduh Excel
+          </button>
+          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID")); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "w-full sm:w-auto")} disabled={!s}>
             <Icon name="print" className="text-[18px]" /> Cetak / PDF
           </button>
         </div>

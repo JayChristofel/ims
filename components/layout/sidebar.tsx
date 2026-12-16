@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TargetPicker } from "@/components/targets/target-picker";
 import { Icon } from "@/components/ui/icon";
 import { useZoneLabel } from "@/lib/time";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
@@ -140,11 +141,14 @@ export function Sidebar({ user }: { user: CurrentUser }) {
                 collapsed={collapsed}
               />
             ))}
+            <NavItem href="/dashboard/compare" icon="compare_arrows" label="Perbandingan" active={pathname === "/dashboard/compare"} collapsed={collapsed} />
             {user.role !== "field_operator" && (
               <NavItem href="/dashboard/bangsit" icon="dashboard_customize" label="Bangsit" active={pathname === "/dashboard/bangsit"} collapsed={collapsed} />
             )}
           </nav>
         </div>
+
+          <TargetPicker front={activeFront} className={hide()} />
 
           <fieldset className={hide("flex flex-col gap-gutter-sm")}>
             <legend className="sr-only">Filter sumber input</legend>

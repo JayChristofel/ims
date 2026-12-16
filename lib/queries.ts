@@ -1,12 +1,15 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import type { Front, IntelOverview, Source } from "@/lib/domain";
 import type { BangsitDto, BangsitSnapshotDto, KpiDto, LapharItemDto, SecurityIncidentDto, TeamCluster } from "@/lib/domain";
 import type { NetworkGraphDto, WaypointDto } from "@/lib/domain";
 import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto, ThreatLevel } from "@/lib/domain";
 import type { AdminUserDto, AttachmentDto, AuditActionName, AuditPageDto, NotificationDto } from "@/lib/domain";
 import { mockGet, UI_MODE } from "@/lib/mock-api";
+import { buildTargets, filterIncidents, filterLaphar, filterNetwork, filterProfiles, filterWaypoints, toScope, type Scope } from "@/lib/targets";
+import { useTargetStore } from "@/stores/target-store";
 
 async function getJson<T>(url: string): Promise<T> {
   // Mode UI: data fiktif dibaca langsung di browser — tidak bergantung pada server API.
@@ -14,6 +17,12 @@ async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Permintaan gagal (${res.status})`);
   return (await res.json()) as T;
+}
+
+/** Saring hasil query dengan sasaran prioritas yang dipilih pada front tersebut. */
+function useTargetSelect<T>(front: Front, filter: (data: T, scope: Scope) => T) {
+  const picked = useTargetStore((s) => s.selected[front]);
+  return useCallback((data: T) => (picked.length ? filter(data, toScope(picked)) : data), [picked, filter]);
 }
 
 /** Backend nyata: semua pembacaan melalui Route Handler — client tidak pernah berbicara langsung ke Supabase. */
@@ -37,28 +46,34 @@ export function useFrontCounts() {
   });
 }
 
-export function useNetwork(front: Front) {
+export function useNetwork(front: Front, { all = false } = {}) {
+  const select = useTargetSelect(front, filterNetwork);
   return useQuery({
     queryKey: ["network", front],
+    select: all ? undefined : select,
     refetchInterval: 30_000,
     queryFn: () => getJson<NetworkGraphDto>(`/api/network?front=${front}`),
   });
 }
 
-export function useWaypoints(front: Front) {
+export function useWaypoints(front: Front, { all = false } = {}) {
+  const select = useTargetSelect(front, filterWaypoints);
   return useQuery({
     queryKey: ["waypoints", front],
+    select: all ? undefined : select,
     refetchInterval: 30_000,
     queryFn: () => getJson<WaypointDto[]>(`/api/movement/waypoints?front=${front}`),
   });
 }
 
-export function useProfiles(front: Front, q: string, threat: ThreatLevel | "") {
+export function useProfiles(front: Front, q: string, threat: ThreatLevel | "", { all = false } = {}) {
+  const select = useTargetSelect(front, filterProfiles);
   const p = new URLSearchParams({ front });
   if (q.trim()) p.set("q", q.trim());
   if (threat) p.set("threat", threat);
   return useQuery({
     queryKey: ["profiles", front, q.trim(), threat],
+    select: all ? undefined : select,
     refetchInterval: 30_000,
     queryFn: () => getJson<ProfileDto[]>(`/api/profiling?${p}`),
     placeholderData: (prev) => prev,
@@ -116,18 +131,29 @@ export function useAttachments(resourceType: string, resourceId: string) {
 
 /* ───────── Revisi 1.2–1.3 ───────── */
 
-export function useLaphar(front: Front) {
-  return useQuery({ queryKey: ["laphar", front], refetchInterval: 60_000, queryFn: () => getJson<LapharItemDto[]>(`/api/laphar?front=${front}`) });
+export function useLaphar(front: Front, { all = false } = {}) {
+  const select = useTargetSelect(front, filterLaphar);
+  return useQuery({ queryKey: ["laphar", front], refetchInterval: 60_000, queryFn: () => getJson<LapharItemDto[]>(`/api/laphar?front=${front}`), select: all ? undefined : select });
 }
 
-export function useIncidents(front: Front) {
-  return useQuery({ queryKey: ["incidents", front], refetchInterval: 60_000, queryFn: () => getJson<SecurityIncidentDto[]>(`/api/incidents?front=${front}`) });
+export function useIncidents(front: Front, { all = false } = {}) {
+  const select = useTargetSelect(front, filterIncidents);
+  return useQuery({ queryKey: ["incidents", front], refetchInterval: 60_000, queryFn: () => getJson<SecurityIncidentDto[]>(`/api/incidents?front=${front}`), select: all ? undefined : select });
+}
+
+/** Seluruh sasaran (orang & organisasi) pada satu front, tanpa filter. */
+export function useTargets(front: Front) {
+  const network = useNetwork(front, { all: true });
+  const incidents = useIncidents(front, { all: true });
+  return { targets: network.data ? buildTargets(network.data, incidents.data) : [], isPending: network.isPending };
 }
 
 export interface PeriodScope { days?: number; from?: string; to?: string; fronts?: Front[]; clusters?: TeamCluster[] }
 
-function scopeParams(s: PeriodScope) {
+function scopeParams(s: PeriodScope, selected: ReturnType<typeof useTargetStore.getState>["selected"]) {
   const p = new URLSearchParams();
+  const targets = Object.fromEntries(Object.entries(selected).filter(([, list]) => list.length).map(([f, list]) => [f, toScope(list)]));
+  if (Object.keys(targets).length) p.set("targets", JSON.stringify(targets));
   if (s.from && s.to) { p.set("from", s.from); p.set("to", s.to); } else if (s.days) p.set("days", String(s.days));
   if (s.fronts?.length) p.set("fronts", s.fronts.join(","));
   if (s.clusters?.length) p.set("clusters", s.clusters.join(","));
@@ -135,12 +161,12 @@ function scopeParams(s: PeriodScope) {
 }
 
 export function useKpi(scope: PeriodScope) {
-  const p = scopeParams(scope);
+  const p = scopeParams(scope, useTargetStore((s) => s.selected));
   return useQuery({ queryKey: ["kpi", p.toString()], queryFn: () => getJson<KpiDto>(`/api/kpi?${p}`), placeholderData: (prev) => prev });
 }
 
 export function useBangsitSnapshot(scope: PeriodScope) {
-  const p = scopeParams(scope);
+  const p = scopeParams(scope, useTargetStore((s) => s.selected));
   return useQuery({ queryKey: ["bangsit-snapshot", p.toString()], queryFn: () => getJson<BangsitSnapshotDto>(`/api/bangsit/snapshot?${p}`), placeholderData: (prev) => prev });
 }
 

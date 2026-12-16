@@ -30,8 +30,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Proxy memotong body di atas 10 MB; video lampiran boleh sampai 50 MB.
-  experimental: { proxyClientMaxBodySize: "51mb" },
+  // Proxy memotong body di atas 10 MB; lampiran Anteseden boleh sampai 100 MB.
+  experimental: { proxyClientMaxBodySize: "101mb" },
   // Satu saklar: LENSA_BACKEND=1 → backend nyata. Selain itu mode UI (data fiktif di browser, tanpa /api).
   env: { LENSA_UI_MODE: process.env.LENSA_BACKEND === "1" ? "0" : "1" },
   cacheComponents: true,

@@ -6,11 +6,11 @@ import { badRequest } from "@/lib/auth/api";
 import { json, secured } from "@/lib/api";
 import { encryptFile } from "@/lib/crypto/files";
 import { withRls } from "@/lib/db";
-import { isVideo, MAX_VIDEO_BYTES } from "@/lib/media";
+import { isVideo, MAX_DOCUMENT_BYTES, MAX_PROFILE_BYTES, MAX_VIDEO_BYTES } from "@/lib/media";
 import type { AttachmentDto } from "@/lib/domain";
 import { isUiPreview } from "@/lib/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ALLOWED_MIME, attachmentMeta, MAX_UPLOAD_BYTES } from "@/lib/validation";
+import { ALLOWED_MIME, attachmentMeta } from "@/lib/validation";
 import { z } from "zod";
 
 const listQuery = z.object({ resourceType: z.enum(["daily_reports", "entity_profiles", "intel_entries"]), resourceId: z.uuid() });
@@ -32,11 +32,11 @@ export function GET(request: NextRequest) {
 }
 
 /** Verifikasi tipe nyata via magic bytes — Content-Type dari klien tidak dipercaya. */
-function sniff(buf: Buffer): (typeof ALLOWED_MIME)[number] | null {
+function sniff(buf: Buffer, name: string): (typeof ALLOWED_MIME)[number] | null {
   if (buf.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
-  if (buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return /\.xlsx$/i.test(name) ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   if (buf.subarray(0, 4).toString("latin1") === "RIFF" && buf.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
   if (buf.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return "video/webm";
   if (buf.subarray(4, 8).toString("latin1") === "ftyp") {
@@ -52,12 +52,12 @@ function sniff(buf: Buffer): (typeof ALLOWED_MIME)[number] | null {
 export function POST(request: NextRequest) {
   return secured({ write: true }, async (user) => {
     const len = Number(request.headers.get("content-length") ?? 0);
-    if (len > MAX_VIDEO_BYTES + 64 * 1024) return json({ error: "Ukuran file melebihi 50 MB." }, 413);
+    if (len > MAX_PROFILE_BYTES + 64 * 1024) return json({ error: "Ukuran file melebihi 100 MB." }, 413);
 
     const form = await request.formData().catch(() => null);
     const file = form?.get("file");
     if (!form || !(file instanceof File)) return badRequest("File wajib diunggah.");
-    if (file.size === 0 || file.size > MAX_VIDEO_BYTES) return badRequest("Ukuran file harus 1 B – 50 MB.");
+    if (file.size === 0 || file.size > MAX_PROFILE_BYTES) return badRequest("Ukuran file harus 1 B – 100 MB.");
     const meta = attachmentMeta.safeParse({
       resourceType: form.get("resourceType"),
       resourceId: form.get("resourceId"),
@@ -68,9 +68,10 @@ export function POST(request: NextRequest) {
     const m = meta.data;
 
     const plain = Buffer.from(await file.arrayBuffer());
-    const mime = sniff(plain);
-    if (!mime) return badRequest("Tipe file tidak diizinkan (PDF, DOCX, teks, foto JPG/PNG/WebP, atau video MP4/WebM/MOV).");
-    if (!isVideo(mime) && plain.length > MAX_UPLOAD_BYTES) return badRequest("Ukuran file selain video maksimal 10 MB.");
+    const mime = sniff(plain, file.name);
+    if (!mime) return badRequest("Tipe file tidak diizinkan (PDF, DOCX, XLSX, teks, foto JPG/PNG/WebP, atau video MP4/WebM/MOV).");
+    const max = m.resourceType === "entity_profiles" ? MAX_PROFILE_BYTES : isVideo(mime) ? MAX_VIDEO_BYTES : MAX_DOCUMENT_BYTES;
+    if (plain.length > max) return badRequest(`Ukuran file melebihi ${max / 1024 / 1024} MB.`);
 
     const safeName = file.name.replace(/[^\w.\- ()]/g, "_").slice(0, 120) || "file";
     const enc = encryptFile(plain);

@@ -25,7 +25,7 @@ export const PREVIEW_USER: CurrentUser = {
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
-const LABELS: Record<Front, { people: string[]; orgs: string[]; places: string[]; events: string[]; assets: string[] }> = {
+export const LABELS: Record<Front, { people: string[]; orgs: string[]; places: string[]; events: string[]; assets: string[] }> = {
   politik: {
     people: ["Ahmad Wirawan", "Siti Rahmawati", "Bambang Hartono", "Dewi Lestari"],
     orgs: ["Koalisi Nusantara", "Yayasan Cakrawala", "Forum Pemuda Timur"],

@@ -3,6 +3,7 @@
  * dan oleh lapisan mock di browser (lib/mock-api.ts), sehingga keduanya selalu menghasilkan angka yang sama.
  * Murni: tanpa DB, tanpa API server, aman diimpor di client.
  */
+import { filterIncidents, filterLaphar, filterWaypoints, type Scope } from "@/lib/targets";
 import { buildBangsitSnapshot } from "@/lib/bangsit";
 import { CLASSIFICATION_META, FRONTS, FRONT_META, REPORT_STATUS_META, SOURCES, TEAM_CLUSTERS } from "@/lib/domain";
 import type { BangsitSnapshotDto, Front, IntelOverview, KpiDto, ReportDto, Source } from "@/lib/domain";
@@ -32,6 +33,16 @@ export function previewIntelOverview(front: Front, sources: readonly Source[], q
   };
 }
 
+/** Cakupan sasaran per front dari parameter `targets` (JSON). */
+function targetScopes(params: Record<string, string>): Partial<Record<Front, Scope>> {
+  try {
+    return JSON.parse(params.targets ?? "{}") as Partial<Record<Front, Scope>>;
+  } catch {
+    return {};
+  }
+}
+const narrow = <T,>(list: T, scope: Scope | undefined, filter: (list: T, scope: Scope) => T) => (scope ? filter(list, scope) : list);
+
 /** null = parameter tidak valid. */
 export function previewKpi(params: Record<string, string>): KpiDto | null {
   const period = periodQuery.safeParse(params);
@@ -41,7 +52,8 @@ export function previewKpi(params: Record<string, string>): KpiDto | null {
   const p = period.data.from && period.data.to ? withPrevious(period.data.from, period.data.to) : lastDays(period.data.days ?? 30, today);
   const fronts = scope.data.fronts ?? [...FRONTS];
   const clusters = scope.data.clusters ?? [...TEAM_CLUSTERS];
-  const items = fronts.flatMap((f) => previewLaphar(f, today)).filter((i) => clusters.includes(i.teamCluster));
+  const scoped = targetScopes(params);
+  const items = fronts.flatMap((f) => narrow(previewLaphar(f, today), scoped[f], filterLaphar)).filter((i) => clusters.includes(i.teamCluster));
   return { ...p, rows: kpiRows(items, p.from, p.to, clusters), prev: kpiRows(items, p.prevFrom, p.prevTo, clusters), daily: dailySeries(items, p.from, p.to) };
 }
 
@@ -54,15 +66,17 @@ export function previewBangsitSnapshot(params: Record<string, string>): BangsitS
   const to = period.data.to ?? today;
   const from = period.data.from ?? addDays(to, -((period.data.days ?? 7) - 1));
   const fronts = scope.data.fronts ?? [...FRONTS];
+  const scoped = targetScopes(params);
   return buildBangsitSnapshot({
     from,
     to,
     fronts,
     clusters: scope.data.clusters ?? [...TEAM_CLUSTERS],
-    laphar: fronts.flatMap((f) => previewLaphar(f, today)),
-    incidents: fronts.flatMap((f) => previewIncidents(f, today)),
+    laphar: fronts.flatMap((f) => narrow(previewLaphar(f, today), scoped[f], filterLaphar)),
+    incidents: fronts.flatMap((f) => narrow(previewIncidents(f, today), scoped[f], filterIncidents)),
     networks: fronts.map((f) => previewNetwork(f)),
-    waypoints: fronts.flatMap((f) => previewWaypoints(f)),
+    waypoints: fronts.flatMap((f) => narrow(previewWaypoints(f), scoped[f], filterWaypoints)),
+    actors: Object.fromEntries(Object.entries(scoped).map(([f, s]) => [f, s.ids])),
   });
 }
 
