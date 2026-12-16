@@ -3,6 +3,7 @@
  * Aktif secara default; dimatikan dengan LENSA_BACKEND=1 (auth, Supabase, DB, Storage nyata).
  * Semua data di sini fiktif.
  */
+import { opsDate } from "@/lib/metrics";
 import type { CurrentUser, Front, IntelEntryRow, NetworkGraphDto, Source, WaypointDto } from "@/lib/domain";
 import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto } from "@/lib/domain";
 import type { AdminUserDto, AuditActionName, AuditPageDto, NotificationDto } from "@/lib/domain";
@@ -247,7 +248,7 @@ export function previewReports(front: Front): ReportDto[] {
   const statuses = ["review", "draft", "distributed", "approved"] as const;
   return statuses.map((status, i) => ({
     id: uid(FRONTS.indexOf(front) * 100 + 10 + i),
-    reportDate: new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10),
+    reportDate: opsDate(new Date(Date.now() - i * 86_400_000)),
     front,
     classification: "rahasia",
     status,

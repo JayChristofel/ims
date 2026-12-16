@@ -53,7 +53,7 @@ export function PhotoField({ value, onChange, label = "Foto Profil" }: { value: 
             <img src={value} alt="Pratinjau foto profil" className="h-full w-full object-cover" />
           ) : (
             <span className="flex flex-col items-center gap-1 text-dark-on-surface-variant">
-              <Icon name="add_a_photo" className="text-[26px]" />
+              <Icon name="add_a_photo" className="text-[24px]" />
               <span className="text-[11px]">Pilih foto</span>
             </span>
           )}

@@ -12,7 +12,7 @@ export default async function Page() {
 
   return (
     <>
-      <PageHeader icon="manage_accounts" eyebrow="Administrasi · Akses" title="Manajemen User" description="Atur peran, clearance, dan akses front. Perubahan tercatat di audit log." />
+      <PageHeader icon="manage_accounts" eyebrow="Administrasi · Akses" title="Manajemen User" description="Atur pengguna, peran & izin, clearance, dan akses front." />
       <UserAdmin selfId={user.id} />
     </>
   );

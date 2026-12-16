@@ -53,7 +53,7 @@ export function LoginFlow() {
           <label className="flex w-full flex-col gap-gutter-xs">
             <span className="eyebrow">Email Operasional</span>
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
+              <span className="msym pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
                 badge
               </span>
               <input
@@ -130,7 +130,7 @@ function PasswordField() {
     <label className="flex w-full flex-col gap-gutter-xs">
       <span className="eyebrow">Kata Sandi</span>
       <div className="relative flex items-center">
-        <span className="material-symbols-outlined pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
+        <span className="msym pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
           lock
         </span>
         <input
@@ -146,7 +146,7 @@ function PasswordField() {
           aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
           className="absolute right-gutter-sm p-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface"
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className="msym text-[20px]" aria-hidden="true">
             {visible ? "visibility_off" : "visibility"}
           </span>
         </button>

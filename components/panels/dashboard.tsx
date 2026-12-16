@@ -7,6 +7,7 @@
  * Pelaporan Harian, Aksi Gangguan Keamanan, Bangsit). Angka dihitung dengan query & helper yang sama dengan
  * halaman modulnya sehingga selalu konsisten, dan filter sumber input di sidebar ikut berlaku.
  */
+import { useZoneLabel } from "@/lib/time";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -316,8 +317,9 @@ function IncidentTrend({ front, q, list, today, cur30, className }: { front: Fro
   const methodCount = new Map<SecurityIncidentDto["method"], number>();
   for (const i of cur30) methodCount.set(i.method, (methodCount.get(i.method) ?? 0) + 1);
   const topMethod = [...methodCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const zone = useZoneLabel();
   return (
-    <Panel title="Tren Aksi Gangguan" icon="crisis_alert" eyebrow="Per bulan (WIT)" className={className} actions={<OpenLink href={`/dashboard/security-incidents/${front}`} />}>
+    <Panel title="Tren Aksi Gangguan" icon="crisis_alert" eyebrow={`Per bulan (${zone})`} className={className} actions={<OpenLink href={`/dashboard/security-incidents/${front}`} />}>
       {q.isError ? <ErrorLine message={q.error.message} /> : q.isPending ? <Skeleton className="h-56" /> : (
         <div className="flex flex-col gap-gutter-md">
           <Legend items={series.map((s) => ({ label: s.label, hex: s.hex, dashed: s.dashed }))} />
@@ -516,7 +518,7 @@ function IssuePanel({ front, q, items, today }: { front: Front; q: ReturnType<ty
           ariaLabel={`Substansi laporan harian terbanyak 30 hari terakhir: ${rows.map((r) => `${SUBSTANCE_META[r.s].short} ${r.v}`).join(", ")}`}
           items={rows.map((r) => {
             const d = pctDelta(r.v, prev[r.s]);
-            return { label: SUBSTANCE_META[r.s].short, value: r.v, sub: d === null ? "baru" : `${d > 0 ? "+" : ""}${d}%`, detail: `${SUBSTANCE_META[r.s].label} · 30 hari sebelumnya ${prev[r.s]} butir` };
+            return { label: SUBSTANCE_META[r.s].short, value: r.v, sub: d === null ? "baru" : `${d > 0 ? "+" : ""}${nf.format(d)}%`, detail: `${SUBSTANCE_META[r.s].label} · 30 hari sebelumnya ${prev[r.s]} butir` };
           })}
         />
       )}
@@ -573,8 +575,9 @@ function ReportingPanel({ q, reports, items, today }: { q: ReturnType<typeof use
   const series = dailySeries(items, p.from, p.to);
   const docs = (reports.data ?? []).filter((r) => r.reportDate >= p.from && r.reportDate <= p.to);
   const byStatus = (s: ReportDto["status"]) => docs.filter((r) => r.status === s).length;
+  const zone = useZoneLabel();
   return (
-    <Panel title="Kinerja Pelaporan" icon="monitoring" eyebrow={`${dayShort(p.from)} – ${dayShort(p.to)} · WIT`}
+    <Panel title="Kinerja Pelaporan" icon="monitoring" eyebrow={`${dayShort(p.from)} – ${dayShort(p.to)} · ${zone}`}
       actions={<SegmentedControl label="Periode" value={days} onChange={setDays} options={KPI_PERIODS} />}>
       {q.isError ? <ErrorLine message={q.error.message} /> : q.isPending ? <Skeleton className="h-56" /> : (
         <div className="flex flex-col gap-gutter-md">

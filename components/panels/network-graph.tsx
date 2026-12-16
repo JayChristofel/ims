@@ -526,10 +526,10 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
         {canWrite && (
           <>
             <button type="button" className={cn(btnPrimary, "h-9 py-0")} onClick={() => setModal({ kind: "node" })}>
-              <Icon name="add_circle" className="text-[19px]" />Node
+              <Icon name="add_circle" className="text-[18px]" />Node
             </button>
             <button type="button" className={btnTool} disabled={nodes.length < 2} onClick={() => setModal({ kind: "edge" })}>
-              <Icon name="share" className="text-[19px]" />Relasi
+              <Icon name="share" className="text-[18px]" />Relasi
             </button>
             <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
           </>
@@ -542,23 +542,23 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
           ))}
         </div>
         <button type="button" className={btnTool} aria-pressed={clustered} onClick={() => setClustered((v) => !v)}>
-          <Icon name="bubble_chart" className="text-[19px]" />Klaster
+          <Icon name="bubble_chart" className="text-[18px]" />Klaster
         </button>
         <button type="button" className={btnTool} aria-pressed={autoRotate} disabled={dims === 2} onClick={() => setAutoRotate((v) => !v)}>
-          <Icon name="360" className="text-[19px]" />Orbit
+          <Icon name="360" className="text-[18px]" />Orbit
         </button>
         <button type="button" className={btnTool} aria-pressed={bloomOn} onClick={() => setBloomOn((v) => !v)}>
-          <Icon name="flare" className="text-[19px]" />Glow
+          <Icon name="flare" className="text-[18px]" />Glow
         </button>
         <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
-        <button type="button" className={btnTool} aria-label="Perbesar" onClick={() => zoom(0.7)}><Icon name="zoom_in" className="text-[19px]" /></button>
-        <button type="button" className={btnTool} aria-label="Perkecil" onClick={() => zoom(1.4)}><Icon name="zoom_out" className="text-[19px]" /></button>
-        <button type="button" className={btnTool} onClick={() => graphRef.current?.zoomToFit(800, 50)}><Icon name="fit_screen" className="text-[19px]" />Fit</button>
-        <button type="button" className={btnTool} onClick={unpinAll} title="Lepas semua node yang dipaku lalu susun ulang"><Icon name="restart_alt" className="text-[19px]" />Susun</button>
+        <button type="button" className={btnTool} aria-label="Perbesar" onClick={() => zoom(0.7)}><Icon name="zoom_in" className="text-[18px]" /></button>
+        <button type="button" className={btnTool} aria-label="Perkecil" onClick={() => zoom(1.4)}><Icon name="zoom_out" className="text-[18px]" /></button>
+        <button type="button" className={btnTool} onClick={() => graphRef.current?.zoomToFit(800, 50)}><Icon name="fit_screen" className="text-[18px]" />Fit</button>
+        <button type="button" className={btnTool} onClick={unpinAll} title="Lepas semua node yang dipaku lalu susun ulang"><Icon name="restart_alt" className="text-[18px]" />Susun</button>
         <div className="ml-auto flex items-center gap-gutter-sm">
-          <button type="button" className={btnTool} onClick={exportPng}><Icon name="image" className="text-[19px]" />PNG</button>
-          <button type="button" className={btnTool} onClick={exportSvg}><Icon name="polyline" className="text-[19px]" />SVG</button>
-          <button type="button" className={btnTool} aria-label="Layar penuh" onClick={fullscreen}><Icon name="fullscreen" className="text-[19px]" /></button>
+          <button type="button" className={btnTool} onClick={exportPng}><Icon name="image" className="text-[18px]" />PNG</button>
+          <button type="button" className={btnTool} onClick={exportSvg}><Icon name="polyline" className="text-[18px]" />SVG</button>
+          <button type="button" className={btnTool} aria-label="Layar penuh" onClick={fullscreen}><Icon name="fullscreen" className="text-[18px]" /></button>
         </div>
       </Toolbar>
 

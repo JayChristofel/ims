@@ -17,7 +17,7 @@ export function DashboardShell({ user, preview = false, children }: { user: Curr
           <div className="flex flex-col gap-gutter-sm print:hidden">
             {preview && (
               <div role="status" className="flex items-center gap-gutter-sm self-start rounded-full border border-amber-400/25 bg-amber-500/[0.08] px-3 py-1 font-mono text-[10.5px] tracking-[0.1em] text-amber-200">
-                <Icon name="science" className="text-[15px]" />
+                <Icon name="science" className="text-[16px]" />
                 <span>
                   MODE UI · data fiktif<span className="hidden sm:inline">, tanpa login &amp; database, perubahan tidak disimpan</span>
                 </span>

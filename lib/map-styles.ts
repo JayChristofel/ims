@@ -12,6 +12,14 @@ export type Basemap = "dark" | "satellite" | "street" | "hybrid";
 export const OPENFREEMAP = "https://tiles.openfreemap.org";
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 
+/** Alamat penyedia → jalur penerus di origin aplikasi (app/map-tiles). Semua permintaan peta lewat sini. */
+export function proxyUrl(url: string): string {
+  const origin = window.location.origin;
+  return url.replace(OPENFREEMAP, `${origin}/map-tiles/ofm`).replace(ESRI, `${origin}/map-tiles/esri`);
+}
+/** Opsi `transformRequest` MapLibre: gaya, TileJSON, tile, sprite, dan glyph. */
+export const transformRequest = (url: string) => ({ url: proxyUrl(url) });
+
 /** Id sumber & layer overlay milik aplikasi; dipertahankan saat basemap diganti. */
 export const OVERLAY_SOURCES = ["waypoints", "routes", "fences", "draft", "last-pos", "incidents", "regencies"] as const;
 
@@ -100,7 +108,7 @@ const cache = new Map<string, Promise<StyleSpecification>>();
 function fetchStyle(name: string): Promise<StyleSpecification> {
   let p = cache.get(name);
   if (!p) {
-    p = fetch(`${OPENFREEMAP}/styles/${name}`).then((r) => {
+    p = fetch(proxyUrl(`${OPENFREEMAP}/styles/${name}`)).then((r) => {
       if (!r.ok) throw new Error(`Gaya peta ${name} gagal dimuat (${r.status})`);
       return r.json() as Promise<StyleSpecification>;
     });

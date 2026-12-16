@@ -223,7 +223,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                     <ClassificationBadge level={p.classification} />
                     {p.tags.includes(NEEDS_COMPLETION_TAG) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/10 px-2.5 py-0.5 font-label text-label-sm text-amber-200">
-                        <Icon name="edit_note" className="text-[14px]" />Profil perlu dilengkapi
+                        <Icon name="edit_note" className="text-[16px]" />Profil perlu dilengkapi
                       </span>
                     )}
                     {p.tags.filter((t) => t !== NEEDS_COMPLETION_TAG).map((t) => <span key={t} className="inline-flex h-[18px] items-center rounded-full border border-white/10 bg-white/[0.03] px-1.5 font-mono text-[10px] leading-none text-dark-on-surface-variant">#{t}</span>)}
@@ -245,7 +245,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                 { l: "Afiliasi", v: p.affiliations.length, icon: "groups" },
               ].map((s) => (
                 <div key={s.l} className="flex flex-col items-start gap-gutter-xs px-gutter-md py-gutter-md sm:flex-row sm:items-center sm:gap-gutter-md sm:px-gutter-xl">
-                  <Icon name={s.icon} className="text-[20px] text-dark-primary sm:text-[22px]" />
+                  <Icon name={s.icon} className="text-[20px] text-dark-primary sm:text-[20px]" />
                   <span className="flex flex-col">
                     <span className="font-display text-[22px] font-semibold tabular-nums text-dark-on-surface">{s.v}</span>
                     <span className="eyebrow !text-[9.5px]">{s.l}</span>

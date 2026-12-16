@@ -54,7 +54,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
               <span className={cn("h-2 w-2 rounded-full", FRONT_META[f].dot, selected && "shadow-[0_0_10px_currentColor]")} aria-hidden="true" />
               <span>{FRONT_META[f].label}</span>
               {disabled ? (
-                <Icon name="lock" className="text-[15px]" />
+                <Icon name="lock" className="text-[16px]" />
               ) : n ? (
                 <span title="Entri baru 24 jam terakhir" className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10.5px] tabular-nums", selected ? "bg-white/15 text-white" : "bg-white/[0.06] text-dark-on-surface-variant")}>
                   {n}
@@ -66,7 +66,7 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
       </div>
 
       <div className="hidden items-center gap-gutter-sm rounded-full border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 sm:flex">
-        <Icon name="verified_user" className="text-[15px] text-dark-primary" />
+        <Icon name="verified_user" className="text-[16px] text-dark-primary" />
         <span className="font-mono text-[10.5px] tracking-[0.14em] text-dark-on-surface-variant">HAK AKSES</span>
         <span className="font-mono text-[10.5px] tracking-[0.1em] text-dark-on-surface">
           {all ? "SEMUA FRONT" : user.frontAccess.length > 0 ? user.frontAccess.map((f) => f.toUpperCase()).join(" · ") : "BELUM DITUGASKAN"}

@@ -16,7 +16,7 @@ import { Icon } from "@/components/ui/icon";
  * Ikon di dalamnya memakai `pillIcon` (11px, leading-none) supaya tidak menambah tinggi badge.
  */
 export const pill = "inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 font-label text-[10px] font-semibold leading-none tracking-[0.03em]";
-export const pillIcon = "text-[11px] leading-none";
+export const pillIcon = "text-[12px] leading-none";
 
 const FRONT_PILL: Record<Front, string> = {
   politik: "border-violet-400/30 bg-violet-500/10 text-violet-200",

@@ -315,7 +315,7 @@ export function DeltaPill({ delta, goodWhenUp = true, label = "vs periode lalu",
   const good = flat ? null : up === goodWhenUp;
   return (
     <span className={cn("inline-flex items-center gap-0.5 font-mono text-[10.5px] tabular-nums", good === null ? "text-dark-on-surface-variant" : good ? "text-emerald-300" : "text-red-300")}>
-      <Icon name={flat ? "trending_flat" : up ? "trending_up" : "trending_down"} className="text-[14px]" />
+      <Icon name={flat ? "trending_flat" : up ? "trending_up" : "trending_down"} className="text-[16px]" />
       {up ? "+" : ""}{nf.format(delta)}{unit} <span className="text-dark-on-surface-variant">{label}</span>
     </span>
   );

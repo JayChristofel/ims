@@ -5,19 +5,20 @@
  * Titik diwarnai per metode dan diperbesar sesuai jumlah korban; mode heatmap dan agregat per kabupaten.
  * Tidak memakai layer teks (raster satelit tidak punya glyph), jadi jumlah dibaca lewat ukuran + popup + daftar.
  */
+import { zoneLabel } from "@/lib/time";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { inputCls } from "@/components/forms/fields";
 import { Skeleton } from "@/components/shared/skeleton";
 import { METHOD_META, type SecurityIncidentDto } from "@/lib/domain";
-import { basemapStyle, cityDot, keepOverlays, type Basemap } from "@/lib/map-styles";
+import { basemapStyle, cityDot, keepOverlays, transformRequest, type Basemap } from "@/lib/map-styles";
 import { byRegency, sumVictims, victimsOf } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
 
 export type IncidentLayer = "points" | "heat" | "regency";
 
-const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jayapura" });
+const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 const emptyFc = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
 
 function popupContent(rows: [string, string][], title: string) {
@@ -88,7 +89,7 @@ export function IncidentMap({
       });
       if (cancelled || !containerRef.current) return;
       appliedBase.current = initial;
-      const map = new ml.Map({ container: containerRef.current, center: [138.2, -4.2], zoom: 6, attributionControl: { compact: true }, style });
+      const map = new ml.Map({ container: containerRef.current, center: [138.2, -4.2], zoom: 6, attributionControl: { compact: true }, style, transformRequest });
       created = map;
       map.addControl(new ml.NavigationControl({ visualizePitch: false }), "top-right");
       map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
@@ -150,7 +151,7 @@ export function IncidentMap({
               .setDOMContent(
                 popupContent(
                   [
-                    ["Waktu", `${dtf.format(new Date(it.occurredAt))} WIT`],
+                    ["Waktu", `${dtf.format(new Date(it.occurredAt))} ${zoneLabel(new Date(it.occurredAt))}`],
                     ["Tempat", `${it.locationName}, Kab. ${it.regency}`],
                     ["Pelaku", it.perpetrator],
                     ["Korban", `Pendatang ${it.victimsMigrant} · OAP ${it.victimsOap} · Aparat ${it.victimsSecurity}`],

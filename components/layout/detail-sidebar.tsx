@@ -34,7 +34,7 @@ export function DetailSidebar({ title = "Detail", children }: { title?: string; 
           aria-label="Tutup panel detail"
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface"
         >
-          <Icon name="close" className="text-headline-md" />
+          <Icon name="close" className="text-[20px]" />
         </button>
       </header>
       <div className="flex-1 overflow-y-auto p-gutter-lg text-body-sm sm:p-gutter-xl text-dark-on-surface-variant">{children}</div>

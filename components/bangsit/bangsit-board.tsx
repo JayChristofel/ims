@@ -6,6 +6,7 @@
  * dalam format slide bernomor, ditambah narasi analis (Alarm Intelijen, Kesimpulan, Insight), alur persetujuan,
  * dan cetak/PDF bertanda air.
  */
+import { zoneLabel } from "@/lib/time";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { DeltaPill, KpiCard, Legend, monthLabel, RankedBars, StackedBars, TrendChart } from "@/components/charts/charts";
@@ -34,8 +35,8 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 import { TableScroll } from "@/components/ui/table-scroll";
 
-const dLong = (ymd: string) => new Date(`${ymd}T12:00:00+09:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jayapura" });
-const dShort = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jayapura" });
+const dLong = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+const dShort = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const NODE_ICON = { person: "person", organization: "corporate_fare", location: "location_on", event: "event", asset: "inventory_2" } as const;
 
 interface Narrative { alarm: string; kesimpulan: string; insight: string }
@@ -152,7 +153,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
               {TEAM_CLUSTERS.map((c) => <button key={c} type="button" aria-pressed={clusters.includes(c)} onClick={() => toggle(clusters, c, setClusters)} className={btnTool}>{TEAM_CLUSTER_META[c].short}</button>)}
             </div>
           </fieldset>
-          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID", { timeZone: "Asia/Jayapura" })); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")} disabled={!s}>
+          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString("id-ID")); requestAnimationFrame(() => window.print()); }} className={cn(btnSecondary, "w-full sm:ml-auto sm:w-auto")} disabled={!s}>
             <Icon name="print" className="text-[18px]" /> Cetak / PDF
           </button>
         </div>
@@ -176,7 +177,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
                 {s.fronts.map((f) => <FrontBadge key={f} front={f} />)}
                 <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
                 {s.clusters.map((c) => <TeamClusterBadge key={c} cluster={c} compact />)}
-                <span className="w-full font-mono text-[11px] text-dark-on-surface-variant sm:ml-auto sm:w-auto">Data dibekukan {dShort(s.generatedAt)} WIT</span>
+                <span className="w-full font-mono text-[11px] text-dark-on-surface-variant sm:ml-auto sm:w-auto">Data dibekukan {dShort(s.generatedAt)} {zoneLabel(new Date(s.generatedAt))}</span>
               </div>
             </section>
 
@@ -324,7 +325,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
               return (
                 <li key={st} aria-current={active ? "step" : undefined} className={cn("flex items-center gap-gutter-sm rounded-lg px-gutter-sm py-1.5", active && "bg-cyan-400/10")}>
                   <span className={cn("flex h-7 w-7 items-center justify-center rounded-full border", active ? "border-cyan-300 text-cyan-200 shadow-[0_0_12px_-2px_#22d3ee]" : done ? "border-cyan-400 bg-cyan-400 text-[#04060c]" : "border-white/15 text-dark-outline")}>
-                    <Icon name={done ? "check" : REPORT_STATUS_META[st].icon} className="text-[15px]" />
+                    <Icon name={done ? "check" : REPORT_STATUS_META[st].icon} className="text-[16px]" />
                   </span>
                   <span className={cn("font-label text-label-lg", active ? "text-dark-on-surface" : done ? "text-dark-primary" : "text-dark-outline")}>{REPORT_STATUS_META[st].label}</span>
                 </li>

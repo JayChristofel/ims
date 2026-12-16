@@ -62,18 +62,18 @@ export function TrackedPersonsPanel({
       <header className="flex flex-col gap-gutter-sm border-b border-white/[0.06] p-gutter-md">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-gutter-xs font-display text-[15px] font-semibold text-dark-on-surface">
-            <Icon name="person_pin_circle" className="text-[19px] text-dark-primary" />
+            <Icon name="person_pin_circle" className="text-[18px] text-dark-primary" />
             Orang Dilacak
           </h2>
           <span className="font-mono text-mono-sm text-dark-on-surface-variant">{persons.length}</span>
         </div>
         <div className="grid grid-cols-2 gap-gutter-xs">
           <button type="button" onClick={onPick} className={cn(btnTool, "justify-center px-gutter-sm text-[12px]")}>
-            <Icon name="badge" className="text-[17px]" /> Dari Profiling
+            <Icon name="badge" className="text-[16px]" /> Dari Profiling
           </button>
           {canWrite && (
             <button type="button" onClick={onCreate} className={cn(btnTool, "justify-center px-gutter-sm text-[12px]")}>
-              <Icon name="person_add" className="text-[17px]" /> Orang Baru
+              <Icon name="person_add" className="text-[16px]" /> Orang Baru
             </button>
           )}
         </div>
@@ -117,15 +117,15 @@ export function TrackedPersonsPanel({
                   </button>
                   <span className="flex shrink-0 items-center gap-0.5">
                     <button type="button" onClick={() => onToggleHidden(p.nodeId)} aria-pressed={!isHidden} aria-label={`${isHidden ? "Tampilkan" : "Sembunyikan"} jalur ${p.label}`} title={isHidden ? "Tampilkan" : "Sembunyikan"} className="rounded-md p-1 text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface">
-                      <Icon name={isHidden ? "visibility_off" : "visibility"} className="text-[17px]" />
+                      <Icon name={isHidden ? "visibility_off" : "visibility"} className="text-[16px]" />
                     </button>
                     {p.profile && (
                       <Link href={`/dashboard/profiling/${front}?id=${p.profile.id}`} aria-label={`Buka profil ${p.label}`} title="Buka profil" className="rounded-md p-1 text-dark-on-surface-variant hover:bg-white/10 hover:text-dark-on-surface">
-                        <Icon name="badge" className="text-[17px]" />
+                        <Icon name="badge" className="text-[16px]" />
                       </Link>
                     )}
                     <button type="button" onClick={() => onUntrack(p.nodeId)} aria-label={`Berhenti melacak ${p.label}`} title="Berhenti melacak" className="rounded-md p-1 text-dark-on-surface-variant hover:bg-red-500/10 hover:text-red-200">
-                      <Icon name="close" className="text-[17px]" />
+                      <Icon name="close" className="text-[16px]" />
                     </button>
                   </span>
                 </div>
@@ -225,7 +225,7 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
       </Field>
       {similar.length > 0 && (
         <section aria-live="polite" className="flex flex-col gap-gutter-xs rounded-xl border border-white/10 bg-black/25 p-gutter-md">
-          <h3 className="flex items-center gap-1 text-body-sm font-medium text-amber-200"><Icon name="warning" className="text-[17px]" />Mungkin orang yang sama:</h3>
+          <h3 className="flex items-center gap-1 text-body-sm font-medium text-amber-200"><Icon name="warning" className="text-[16px]" />Mungkin orang yang sama:</h3>
           <ul className="flex flex-col gap-1">
             {similar.map(({ item, score }) => (
               <li key={item.nodeId} className="flex items-center justify-between gap-gutter-sm rounded-lg bg-white/[0.03] px-gutter-sm py-1.5">

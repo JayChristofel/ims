@@ -6,7 +6,7 @@ export function EmptyState({ icon = "inbox", title, description, action, classNa
   return (
     <div className={cn("flex flex-col items-center justify-center gap-gutter-sm px-gutter-lg py-section text-center sm:px-gutter-xl", className)}>
       <span className="icon-tile h-12 w-12" aria-hidden="true">
-        <Icon name={icon} className="text-[26px]" />
+        <Icon name={icon} className="text-[24px]" />
       </span>
       <p className="font-display text-[15px] font-semibold text-dark-on-surface">{title}</p>
       {description && <p className="max-w-sm text-body-sm text-dark-on-surface-variant">{description}</p>}

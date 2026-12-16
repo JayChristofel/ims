@@ -55,7 +55,13 @@ export function MetricTile({ label, icon, hex, value, suffix, delta, deltaUnit, 
         {!loading && !error && spark && spark.length > 1 && <Sparkline values={spark} labels={sparkLabels} name={label} hex={hex} className="h-7 w-16 shrink sm:w-20" />}
       </div>
       <div className="flex min-h-[18px] flex-col gap-0.5">
-        {!loading && !error && delta !== undefined && <DeltaPill delta={delta} goodWhenUp={goodWhenUp} label={deltaLabel} unit={deltaUnit} />}
+        {!loading && !error && delta !== undefined && (
+          <span className="flex flex-wrap items-center gap-x-1">
+            <DeltaPill delta={delta} goodWhenUp={goodWhenUp} label="" unit={deltaUnit} />
+            {/* Label pembanding disembunyikan di ponsel supaya delta tidak terpotong dua baris. */}
+            <span className="hidden font-mono text-[10.5px] text-dark-on-surface-variant sm:inline">{deltaLabel}</span>
+          </span>
+        )}
         <p className="line-clamp-2 text-[11.5px] leading-snug text-dark-on-surface-variant">{error ? "Gagal memuat" : loading ? "Memuat…" : hint}</p>
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[2px] opacity-60" style={{ background: `linear-gradient(90deg, transparent, ${hex}, transparent)` }} aria-hidden="true" />

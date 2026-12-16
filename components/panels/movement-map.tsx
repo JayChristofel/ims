@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/shared/skeleton";
 import { apiDelete } from "@/lib/client-api";
 import { SOURCE_META, type Classification, type Front, type WaypointDto } from "@/lib/domain";
 import { circleRing, fmtCoord, haversineKm } from "@/lib/geo";
-import { basemapStyle, cityDot, keepOverlays, type Basemap } from "@/lib/map-styles";
+import { basemapStyle, cityDot, keepOverlays, transformRequest, type Basemap } from "@/lib/map-styles";
 import { useNetwork, useProfiles, useWaypoints } from "@/lib/queries";
 import { PERSON_COLORS, PickFromProfiling, QuickPersonForm, TrackedPersonsPanel, type PersonEntry } from "@/components/panels/tracked-persons";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ type Base = Basemap;
 interface Geofence { id: number; center: { lat: number; lng: number }; radiusKm: number }
 
 const FRONT_COLOR: Record<Front, string> = { politik: "#8b5cf6", bersenjata: "#ef4444", clandestine: "#f59e0b" };
-const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" });
+const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
 const toolBtn = btnTool;
 
@@ -140,6 +140,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         zoom: 4,
         attributionControl: { compact: true },
         style: initialStyle,
+        transformRequest,
       });
       created = map;
       map.addControl(new ml.NavigationControl({ visualizePitch: false }), "top-right");
@@ -365,11 +366,11 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         {modes.filter((x) => !x.write || canWrite).map((x) => (
           <button key={x.m} type="button" aria-pressed={mode === x.m} onClick={() => changeMode(x.m)} className={toolBtn}
             disabled={x.m === "add" && !focusPerson} title={x.m === "add" && !focusPerson ? "Pilih orang di panel kiri terlebih dahulu" : undefined}>
-            <Icon name={x.icon} className="text-[19px]" />{x.label}
+            <Icon name={x.icon} className="text-[18px]" />{x.label}
           </button>
         ))}
         <button type="button" aria-pressed={heat} onClick={() => setHeat((v) => !v)} className={toolBtn}>
-          <Icon name="blur_on" className="text-[19px]" />Heatmap
+          <Icon name="blur_on" className="text-[18px]" />Heatmap
         </button>
         <label className="flex items-center gap-gutter-sm">
           <span className="sr-only">Layer peta</span>
@@ -393,7 +394,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
           <button type="button" className={toolBtn} onClick={() => { setRoutes([]); setFences([]); setDraft([]); }}>Bersihkan rute &amp; zona</button>
         )}
         <span aria-live="polite" className="inline-flex sm:ml-auto items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
-          <Icon name="my_location" className="text-[15px] text-dark-primary" />
+          <Icon name="my_location" className="text-[16px] text-dark-primary" />
           {visible.length} waypoint · {tracked.length - [...hidden].filter((h) => trackedIds.has(h)).length} orang
         </span>
       </Toolbar>

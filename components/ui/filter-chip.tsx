@@ -11,7 +11,7 @@ const TONE = {
 export function FilterChip({ label, removeLabel, onRemove, tone = "cyan" }: { label: string; removeLabel: string; onRemove: () => void; tone?: keyof typeof TONE }) {
   return (
     <button type="button" onClick={onRemove} className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-body-sm", TONE[tone])}>
-      {label} <Icon name="close" className="text-[15px]" />
+      {label} <Icon name="close" className="text-[16px]" />
       <span className="sr-only">{removeLabel}</span>
     </button>
   );

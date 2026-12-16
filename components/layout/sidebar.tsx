@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import { useZoneLabel } from "@/lib/time";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { PANELS, PANEL_META, SOURCES, SOURCE_COLOR, SOURCE_META, type CurrentUser } from "@/lib/domain";
 import { cn } from "@/lib/utils";
@@ -17,9 +18,11 @@ function Clock() {
     const id = setInterval(tick, 15_000);
     return () => clearInterval(id);
   }, []);
-  const fmt = (tz: string) =>
+  // Jam & tanggal mengikuti zona waktu perangkat pengguna; UTC sebagai rujukan lintas zona.
+  const zone = useZoneLabel();
+  const fmt = (tz?: string) =>
     now ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(now).replace(".", ":") : "--:--";
-  const date = now ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "2-digit", month: "short", timeZone: "Asia/Jakarta" }).format(now) : "—";
+  const date = now ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "2-digit", month: "short" }).format(now) : "—";
   return (
     <div className="surface flex flex-col gap-gutter-sm p-gutter-md">
       <div className="flex items-center justify-between">
@@ -28,7 +31,7 @@ function Clock() {
       </div>
       <div className="grid grid-cols-2 gap-gutter-sm">
         {[
-          { l: "WIB", tz: "Asia/Jakarta" },
+          { l: zone || "LOKAL", tz: undefined },
           { l: "UTC", tz: "UTC" },
         ].map((c) => (
           <div key={c.l} className="flex flex-col rounded-lg bg-black/25 px-gutter-sm py-gutter-xs">
@@ -38,7 +41,7 @@ function Clock() {
         ))}
       </div>
       <div className="flex items-center gap-gutter-sm font-mono text-[10.5px] tracking-[0.12em] text-emerald-300">
-        <Icon name="encrypted" className="text-[15px]" /> KANAL TERENKRIPSI
+        <Icon name="encrypted" className="text-[16px]" /> KANAL TERENKRIPSI
       </div>
     </div>
   );
@@ -69,7 +72,7 @@ function NavItem({ href, icon, label, active, collapsed, index }: { href: string
         )}
         aria-hidden="true"
       >
-        <Icon name={icon} className="text-[19px]" />
+        <Icon name={icon} className="text-[18px]" />
       </span>
       <span className={cn("truncate", collapsed && "lg:hidden")}>{label}</span>
       {index && <span className={cn("ml-auto font-mono text-[10px] text-dark-outline", collapsed && "lg:hidden")}>{index}</span>}

@@ -42,12 +42,12 @@ export function Attachments({ resourceType, resourceId, front, classification, c
 
   return (
     <section aria-label="Lampiran" className="flex flex-col gap-gutter-sm">
-      <h3 className="eyebrow flex items-center gap-gutter-xs"><Icon name="lock" className="text-[15px] text-emerald-300" />Lampiran · AES-256-GCM</h3>
+      <h3 className="eyebrow flex items-center gap-gutter-xs"><Icon name="lock" className="text-[16px] text-emerald-300" />Lampiran · AES-256-GCM</h3>
       <ul className="grid gap-1.5 sm:grid-cols-2">
         {q.data?.length === 0 && <li className="text-body-sm text-dark-on-surface-variant">Tidak ada lampiran.</li>}
         {q.data?.map((a) => (
           <li key={a.id} className="flex items-center gap-gutter-sm rounded-xl border border-white/[0.07] bg-white/[0.02] px-gutter-sm py-gutter-sm transition-colors hover:bg-white/[0.04]">
-            <span className="icon-tile h-8 w-8 shrink-0" aria-hidden="true"><Icon name="description" className="text-[17px]" /></span>
+            <span className="icon-tile h-8 w-8 shrink-0" aria-hidden="true"><Icon name="description" className="text-[16px]" /></span>
             <a href={`/api/attachments/${a.id}`} className="min-w-0 flex-1 truncate text-body-sm text-dark-on-surface hover:text-dark-primary">{a.fileName}</a>
             <span className="flex items-center gap-gutter-sm">
               <span className="font-mono text-mono-sm text-dark-on-surface-variant">{fmt(a.fileSize)}</span>

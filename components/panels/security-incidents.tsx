@@ -5,6 +5,7 @@
  * Daftar aksi (tanggal, tempat, pelaku, metode, korban pendatang/OAP/aparat) dalam peta sebaran dan grafik
  * berdasarkan waktu serta korban. Grafik, peta, dan tabel saling memfilter (klik bulan / kabupaten / titik).
  */
+import { localInputValue, zoneLabel } from "@/lib/time";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChartFrame, KpiCard, Legend, monthLabel, RankedBars, StackedBars, TrendChart, useChartTooltip } from "@/components/charts/charts";
@@ -21,8 +22,8 @@ import { useIncidents } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const nf = new Intl.NumberFormat("id-ID");
-const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jayapura" });
-const tf = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jayapura" });
+const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const tf = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false });
 const PROVINCES = ["Papua Pegunungan", "Papua Tengah", "Papua", "Papua Selatan", "Papua Barat", "Papua Barat Daya"];
 
 type PeriodKey = "12m" | "ytd" | "prev-year" | "all";
@@ -52,8 +53,8 @@ function IncidentForm({ front, clearance, position, regencies, onDone }: { front
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["incidents", front] }); onDone(); },
     onError: (e: Error) => setErr(e.message),
   });
-  // Waktu sekarang dalam WIT untuk input datetime-local (diambil sekali saat form dibuka).
-  const [now] = useState(() => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16));
+  // Waktu perangkat untuk input datetime-local (diambil sekali saat form dibuka).
+  const [now] = useState(() => localInputValue());
 
   return (
     <form
@@ -65,7 +66,7 @@ function IncidentForm({ front, clearance, position, regencies, onDone }: { front
         setErr(null);
         m.mutate({
           front,
-          occurredAt: at ? `${at}:00+09:00` : undefined,
+          occurredAt: at ? new Date(at).toISOString() : undefined,
           locationName: str(f, "locationName"),
           district: str(f, "district"),
           regency: str(f, "regency"),
@@ -87,7 +88,7 @@ function IncidentForm({ front, clearance, position, regencies, onDone }: { front
       }}
     >
       <div className="grid gap-gutter-md sm:grid-cols-2">
-        <Field label="Tanggal & jam (WIT)"><input name="occurredAt" type="datetime-local" required defaultValue={now} className={inputCls} /></Field>
+        <Field label={`Tanggal & jam (${zoneLabel()})`}><input name="occurredAt" type="datetime-local" required defaultValue={now} className={inputCls} /></Field>
         <Field label="Pelaku"><input name="perpetrator" required maxLength={200} placeholder="Kelompok / individu" className={inputCls} /></Field>
         <Field label="Tempat"><input name="locationName" required maxLength={160} placeholder="mis. Ruas jalan Dekai–Seradala" className={inputCls} /></Field>
         <Field label="Distrik"><input name="district" maxLength={120} className={inputCls} /></Field>
@@ -215,7 +216,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
         {VICTIM_KINDS.map((k) => (
           <KpiCard key={k} title={VICTIM_META[k].label} icon={k === "security" ? "local_police" : k === "migrant" ? "luggage" : "diversity_3"} hex={VICTIM_META[k].hex} value={v[k]} delta={cmp(v[k], vp[k])} goodWhenUp={false} note="jiwa" />
         ))}
-        <KpiCard className="col-span-2 sm:col-span-1" title="Lonjakan Harian" icon="bolt" hex="#f59e0b" value={peak?.count ?? null} suffix="aksi" note={peak ? dtf.format(new Date(`${peak.date}T12:00:00+09:00`)) : "—"} />
+        <KpiCard className="col-span-2 sm:col-span-1" title="Lonjakan Harian" icon="bolt" hex="#f59e0b" value={peak?.count ?? null} suffix="aksi" note={peak ? dtf.format(new Date(`${peak.date}T12:00:00`)) : "—"} />
       </section>
 
       {/* Peta + wilayah */}
@@ -294,7 +295,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
               <tbody>
                 {visible.slice(0, limit).map((i) => (
                   <tr key={i.id} aria-selected={i.id === selected} onClick={() => setSelected(i.id)} className={cn("cursor-pointer", i.id === selected && "bg-red-500/[0.08]")}>
-                    <td className="whitespace-nowrap"><span className="font-mono text-mono-sm tabular-nums">{dtf.format(new Date(i.occurredAt))}</span><span className="block font-mono text-[10.5px] text-dark-on-surface-variant">{tf.format(new Date(i.occurredAt))} WIT</span></td>
+                    <td className="whitespace-nowrap"><span className="font-mono text-mono-sm tabular-nums">{dtf.format(new Date(i.occurredAt))}</span><span className="block font-mono text-[10.5px] text-dark-on-surface-variant">{tf.format(new Date(i.occurredAt))} {zoneLabel(new Date(i.occurredAt))}</span></td>
                     <td><span className="text-dark-on-surface">{i.locationName}</span><span className="block text-body-sm text-dark-on-surface-variant">Kab. {i.regency} · {i.province}</span></td>
                     <td className="text-body-sm">{i.perpetrator}</td>
                     <td><span className="inline-flex items-center gap-1.5 text-body-sm"><span className="h-2 w-2 rounded-full" style={{ background: METHOD_META[i.method].hex }} aria-hidden="true" />{METHOD_META[i.method].label}</span></td>

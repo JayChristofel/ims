@@ -19,7 +19,7 @@ import {
   type Source,
   type TeamCluster,
 } from "@/lib/domain";
-import { addDays, opsDate } from "@/lib/metrics";
+import { addDays, opsDate, OPS_TZ } from "@/lib/metrics";
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -97,6 +97,9 @@ function summaryFor(r: Rand, s: LapharSubstance): string {
 const lapharCache = new Map<string, LapharItemDto[]>();
 
 /** ±90 butir laporan harian per front selama 120 hari terakhir (zona waktu operasi). */
+/** Jam fiktif dibaca sebagai waktu perangkat; di server/uji dipakai WIT agar tanggalnya selaras dengan opsDate. */
+const ZONE = OPS_TZ ? "+09:00" : "";
+
 export function previewLaphar(front: Front, today = opsDate(new Date())): LapharItemDto[] {
   const key = `${front}:${today}`;
   const hit = lapharCache.get(key);
@@ -115,7 +118,7 @@ export function previewLaphar(front: Front, today = opsDate(new Date())): Laphar
     let forwardedAt: string | null = null, forwardedTo: string | null = null;
     if (status === "submitted" && r() < (offset <= 2 ? 0.25 : 0.66)) {
       status = "forwarded";
-      forwardedAt = new Date(Date.parse(`${reportDate}T09:00:00+09:00`) + Math.floor(r() * 30) * 3_600_000).toISOString();
+      forwardedAt = new Date(Date.parse(`${reportDate}T09:00:00${ZONE}`) + Math.floor(r() * 30) * 3_600_000).toISOString();
       forwardedTo = pick(r, ["Pimpinan Satgas", "Komando Atas", "Distribusi laporan harian"]);
     }
     items.push({
@@ -137,7 +140,7 @@ export function previewLaphar(front: Front, today = opsDate(new Date())): Laphar
       status,
       forwardedAt,
       forwardedTo,
-      createdAt: new Date(Date.parse(`${reportDate}T07:00:00+09:00`) + Math.floor(r() * 10) * 3_600_000).toISOString(),
+      createdAt: new Date(Date.parse(`${reportDate}T07:00:00${ZONE}`) + Math.floor(r() * 10) * 3_600_000).toISOString(),
     });
   }
   items.sort((a, b) => b.reportDate.localeCompare(a.reportDate) || b.createdAt.localeCompare(a.createdAt));
@@ -191,7 +194,7 @@ export function previewIncidents(front: Front, today = opsDate(new Date())): Sec
     const hour = 5 + Math.floor(r() * 15);
     return {
       id: uid(300 + FRONTS.indexOf(front), i + 1),
-      occurredAt: new Date(Date.parse(`${date}T${String(hour).padStart(2, "0")}:${String(Math.floor(r() * 60)).padStart(2, "0")}:00+09:00`)).toISOString(),
+      occurredAt: new Date(Date.parse(`${date}T${String(hour).padStart(2, "0")}:${String(Math.floor(r() * 60)).padStart(2, "0")}:00${ZONE}`)).toISOString(),
       front,
       teamCluster: pick(r, [...TEAM_CLUSTERS, null]),
       locationName: `${pick(r, SITES)} ${reg.capital}`,
@@ -207,7 +210,7 @@ export function previewIncidents(front: Front, today = opsDate(new Date())): Sec
       victimsSecurity: n(2, later ? 0.18 : 0.38),
       victimsMigrant: n(3, later ? 0.33 : 0.12),
       victimsOap: n(2, later ? 0.12 : 0.08),
-      chronology: `Pukul ${String(hour).padStart(2, "0")}.00 WIT terjadi ${method.replace(/_/g, " ")} di ${reg.capital}. Data kejadian fiktif untuk pratinjau UI.`,
+      chronology: `Pukul ${String(hour).padStart(2, "0")}.00 terjadi ${method.replace(/_/g, " ")} di ${reg.capital}. Data kejadian fiktif untuk pratinjau UI.`,
       source: pick(r, ["tim_khusus", "galangan", "galangan", "bantuan_teknologi"] as const),
       classification: r() < 0.8 ? "rahasia" : "sangat_rahasia",
       lapharItemId: null,
@@ -229,7 +232,7 @@ export function previewBangsitList(today = opsDate(new Date())): BangsitDto[] {
     status,
     version,
     classification: "rahasia",
-    updatedAt: new Date(Date.parse(`${to}T18:00:00+09:00`)).toISOString(),
+    updatedAt: new Date(Date.parse(`${to}T18:00:00${ZONE}`)).toISOString(),
   });
   return [
     mk(3, addDays(today, -6), today, "Bangsit Mingguan — pekan berjalan", "draft", 1),

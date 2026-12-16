@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function Icon({ name, className, style }: { name: string; className?: string; style?: CSSProperties }) {
   return (
-    <span className={cn("material-symbols-outlined", className)} style={style} aria-hidden="true">
+    <span className={cn("msym", className)} style={style} aria-hidden="true">
       {name}
     </span>
   );

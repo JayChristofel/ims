@@ -62,7 +62,7 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
             actions={
               !canWrite && !(panel === "reporting" && canApprove) ? (
                 <span className="inline-flex items-center gap-gutter-xs rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[10.5px] tracking-[0.12em] text-dark-on-surface-variant">
-                  <Icon name="visibility" className="text-[15px]" />MODE BACA
+                  <Icon name="visibility" className="text-[16px]" />MODE BACA
                 </span>
               ) : undefined
             }

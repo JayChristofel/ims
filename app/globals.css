@@ -344,22 +344,39 @@ body {
   animation: radar-sweep 6s linear infinite;
   transform-origin: 50% 50%;
 }
-/* Material Symbols (ikon desain Stitch) */
-.material-symbols-outlined {
+/* Material Symbols (ikon desain Stitch).
+ * Font disimpan lokal (public/fonts, Apache 2.0): tidak bergantung pada Google Fonts, yang bisa terblokir seperti host tile.
+ * Memakai kelas sendiri `.msym`: kelas bawaan Google Fonts (.material-symbols-outlined) menetapkan font-size 24px di luar
+ * cascade layer sehingga mengalahkan semua utility ukuran. Skala ikon: 12 (badge) · 16 · 18 · 20 (default) · 24 · 32. */
+@font-face {
   font-family: "Material Symbols Outlined";
-  font-weight: normal;
   font-style: normal;
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  line-height: 1 !important;
-  box-sizing: content-box;
-  overflow: hidden;
-  white-space: nowrap;
-  direction: ltr;
-  vertical-align: middle;
-  font-feature-settings: "liga";
-  -webkit-font-smoothing: antialiased;
+  font-weight: 400;
+  /* block: cegah ligature ikon tampil sebagai teks mentah. */
+  font-display: block;
+  src: url("/fonts/material-symbols.woff2") format("woff2");
+}
+@layer components {
+  .msym {
+    font-family: "Material Symbols Outlined";
+    font-size: 20px;
+    font-weight: normal;
+    font-style: normal;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+    font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+  }
 }
 
 .tactical-grid {

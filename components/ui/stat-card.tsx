@@ -40,7 +40,7 @@ export function StatCard({ title, icon, value, note, tone, accent, warn, loading
       </header>
       {loading ? <Skeleton className="mt-gutter-md h-10 w-20" /> : <p className="mt-gutter-sm font-display text-[32px] font-semibold leading-none tabular-nums text-dark-on-surface sm:text-[36px]">{nf.format(value ?? 0)}</p>}
       <p className={cn("mt-gutter-md flex items-start gap-gutter-xs text-body-sm", warn ? "text-amber-300" : "text-dark-on-surface-variant")}>
-        {warn && <Icon name="priority_high" className="mt-0.5 shrink-0 text-[15px]" />}
+        {warn && <Icon name="priority_high" className="mt-0.5 shrink-0 text-[16px]" />}
         <span className="min-w-0">{loading ? "Memuat…" : note}</span>
       </p>
       {href && <Icon name="arrow_forward" className="absolute bottom-gutter-md right-gutter-md text-[18px] text-dark-outline opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-dark-primary group-hover:opacity-100" />}

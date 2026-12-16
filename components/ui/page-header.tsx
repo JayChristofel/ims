@@ -25,7 +25,7 @@ export function PageHeader({
       <div className="flex min-w-0 items-start gap-gutter-md">
         {icon && (
           <span className="icon-tile mt-1 h-10 w-10 shrink-0 sm:h-11 sm:w-11" aria-hidden="true">
-            <Icon name={icon} className="text-[22px] sm:text-[24px]" />
+            <Icon name={icon} className="text-[20px] sm:text-[24px]" />
           </span>
         )}
         <div className="flex min-w-0 flex-col gap-gutter-xs">

@@ -1,5 +1,6 @@
 "use client";
 
+import { opsDate } from "@/lib/metrics";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { btnPrimary, btnSecondary, Field, FormError, inputCls, FormActions } from "@/components/forms/fields";
@@ -44,7 +45,7 @@ function StatusStepper({ status }: { status: ReportStatus }) {
   );
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => opsDate(new Date());
 
 function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: Classification; onDone: (id?: string) => void }) {
   const qc = useQueryClient();

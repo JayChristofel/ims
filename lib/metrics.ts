@@ -15,7 +15,8 @@ import {
 } from "@/lib/domain";
 
 /** Zona waktu acuan periode (usulan dokumen §2.9; menunggu konfirmasi §2.10 no. 6). */
-export const OPS_TZ = "Asia/Jayapura";
+/** Browser memakai zona perangkat pengguna (undefined). Di server (tanpa perangkat) dipakai WIT, zona wilayah operasi. */
+export const OPS_TZ = typeof window === "undefined" ? "Asia/Jayapura" : undefined;
 
 const ymdFmt = new Intl.DateTimeFormat("en-CA", { timeZone: OPS_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 

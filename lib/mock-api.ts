@@ -5,6 +5,7 @@
  * dari data fiktif di lib/preview*.ts, dan setiap penulisan ditolak di client. UI tetap tampil penuh walau
  * server API sedang bermasalah. Backend nyata (LENSA_BACKEND=1) memakai fetch ke Route Handler seperti biasa.
  */
+import { opsDate } from "@/lib/metrics";
 import type { Front, Source } from "@/lib/domain";
 import { FRONTS, SOURCES, THREAT_LEVELS } from "@/lib/domain";
 import { toCsv } from "@/lib/csv";
@@ -123,7 +124,7 @@ export function downloadBlob(data: BlobPart, type: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => opsDate(new Date());
 
 /** Unduhan `/api/...` (CSV/PDF) dibuat di browser dari data fiktif. */
 export async function mockDownload(url: string): Promise<void> {

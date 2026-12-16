@@ -26,6 +26,7 @@ lamanya menghasilkan tampilan yang sama persis. Semuanya **mobile-first**: gaya 
 | `FilterChip` | Chip filter aktif yang bisa dihapus | `<FilterChip label="Bulan Agu" removeLabel="hapus filter" onRemove={…} />` |
 | `TableScroll` | Tabel data yang digulir horizontal di layar sempit | `<TableScroll minWidth={900}><thead>…</thead></TableScroll>` |
 | `EmptyState` | Keadaan kosong/galat dengan aksi | `<EmptyState icon="inbox" title="Belum ada data" />` |
+| `MetricTile` | Indikator ringkas: label, angka, delta, sparkline, tautan | `<MetricTile label="Aksi · 30 hari" icon="crisis_alert" hex="#ef4444" value={12} delta={-8} goodWhenUp={false} />` |
 | `StatCard` | Kartu angka besar + catatan (opsional tautan ke modul) | `<StatCard title="Profil" icon="folder_shared" value={7} tone="from-rose-400 to-pink-500" accent="#f43f5e" href="/…" />` |
 
 ## Grafik (`@/components/charts/charts`)
@@ -48,7 +49,7 @@ Untuk panel sempit di desktop, atur sendiri lewat prop `width`.
 ## Komponen bersama lain
 
 - `@/components/shared/profile-avatar`: `ProfileAvatar` menampilkan foto atau inisial, dengan cincin tingkat ancaman (`level`) atau warna tertentu (`ring`).
-- `@/components/shared/badges`: `ReportStatusChip` dan `REPORT_STATUS_HEX` untuk status Draft/Review/Disetujui/Terdistribusi.
+- `@/components/shared/badges`: semua badge memakai ukuran `pill` yang sama (tinggi 18px, teks 10px); `ReportStatusChip` dan `REPORT_STATUS_HEX` untuk status Draft/Review/Disetujui/Terdistribusi.
 - `@/components/forms/photo-field`: `PhotoField` untuk input foto profil. Foto diunggah atau diseret-lepas, lalu dipotong persegi 480px. EXIF dibuang lewat `lib/photo.ts`.
 
 Komponen form ada di `@/components/forms/fields`: `Field`, `SourceTagFields`, `FormError`, dan
@@ -66,3 +67,8 @@ Hook yang terkait responsif ada di `@/lib/hooks`:
 - **Ponsel/tablet (<1024px):** sidebar menjadi laci yang dibuka tombol menu. Laci tertutup dengan Esc,
   dengan ketukan di luar laci, atau setelah memilih menu.
 - **Pencarian:** di bawah 768px menjadi tombol ikon yang membuka baris pencarian di bawah topbar.
+
+## Ikon & waktu
+
+- `Icon` memakai font lokal `public/fonts/material-symbols.woff2` (kelas `.msym`). Skala: 12 (badge) · 16 · 18 · 20 (default) · 24 · 32.
+- Waktu ditampilkan dalam zona perangkat pengguna; pakai `zoneLabel`/`useZoneLabel` dari `lib/time.ts`, jangan menulis "WIT" langsung.

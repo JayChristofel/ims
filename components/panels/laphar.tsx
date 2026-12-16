@@ -4,6 +4,7 @@
  * Butir Laporan Harian (rev 1.2): rekap laporan harian berklaster substansi & klaster tim, KPI jumlah/diteruskan,
  * penerusan ke pimpinan, dan impor rekap manual (CSV). Menggantikan rekap Excel manual (dokumen §2.8).
  */
+import { useZoneLabel } from "@/lib/time";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChartFrame, KpiCard, useChartTooltip } from "@/components/charts/charts";
@@ -58,11 +59,12 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
   const total = Math.max(1, inPeriod.length);
   const tt = useChartTooltip();
 
+  const zone = useZoneLabel();
   return (
     <section aria-label="KPI pelaporan" className="flex flex-col gap-gutter-md">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <p className="text-body-sm text-dark-on-surface-variant">
-          Periode <span className="font-mono text-dark-on-surface">{p.from} – {p.to}</span> (WIT) · dibandingkan {p.prevFrom} – {p.prevTo}
+          Periode <span className="font-mono text-dark-on-surface">{p.from} – {p.to}</span> ({zone}) · dibandingkan {p.prevFrom} – {p.prevTo}
         </p>
         <SegmentedControl label="Periode KPI" value={days} onChange={setDays} options={PERIODS.map((d) => ({ value: d, label: `${d} hari` }))} />
       </div>
@@ -141,12 +143,12 @@ function SubstancePicker({ value, primary, onChange }: { value: LapharSubstance[
           return (
             <span key={s} className={cn("inline-flex items-center overflow-hidden rounded-full border transition-colors", on ? "" : "border-white/10 bg-white/[0.03]")} style={on ? { borderColor: `${m.hex}88`, background: `${m.hex}1c` } : undefined}>
               <button type="button" aria-pressed={on} onClick={() => toggle(s)} className="flex items-center gap-1 py-1 pl-2.5 pr-2 text-body-sm" style={{ color: on ? m.hex : undefined }}>
-                <Icon name={m.icon} className="text-[15px]" />
+                <Icon name={m.icon} className="text-[16px]" />
                 {m.label}
               </button>
               {on && (
                 <button type="button" aria-pressed={main} aria-label={`Jadikan ${m.label} substansi utama`} onClick={() => onChange(value, s)} className="border-l px-1.5 py-1" style={{ borderColor: `${m.hex}55`, color: main ? m.hex : "#64748b" }}>
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true" style={main ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
+                  <span className="msym text-[16px]" aria-hidden="true" style={main ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
                 </button>
               )}
             </span>
@@ -399,7 +401,7 @@ function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: n
         <td className="w-10 text-right">
           {canApprove && it.status === "submitted" && (
             <button type="button" onClick={() => onForward(it)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20" aria-label="Teruskan butir ini" title="Teruskan">
-              <Icon name="forward_to_inbox" className="text-[17px]" />
+              <Icon name="forward_to_inbox" className="text-[16px]" />
             </button>
           )}
         </td>
@@ -479,9 +481,10 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
             </select>
           </div>
           {canWrite && (
-            <ToolbarActions>
-              <Button variant="tool" icon="upload_file" onClick={() => setImporting(true)} className="justify-center"> Impor CSV</Button>
-              <Button variant="primary" icon="add" onClick={() => setCreating(true)}> Butir Laporan Harian</Button>
+            <ToolbarActions className="flex-wrap [&>*]:flex-auto">
+              {/* flex-auto + wrap: label panjang tidak terlipat; bila tak muat, tombol utama turun ke baris sendiri. */}
+              <Button variant="tool" icon="upload_file" onClick={() => setImporting(true)} className="justify-center whitespace-nowrap"> Impor CSV</Button>
+              <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="justify-center whitespace-nowrap"> Butir Laporan Harian</Button>
             </ToolbarActions>
           )}
         </header>

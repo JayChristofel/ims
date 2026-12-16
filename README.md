@@ -82,8 +82,8 @@ where id = '<uuid user>';
 
 - Rute prediksi manual & geofence hanya hidup selama sesi browser (belum ada tabelnya di schema dokumen).
 - Peta Jaringan: tanpa minimap (vis-network tidak menyediakannya); alternatif aksesibel berupa daftar entitas.
-- Tile satelit/street memakai Esri & OSM publik; untuk produksi/jaringan tertutup gunakan tile server sendiri
-  (ubah `TILE_HOSTS` di `next.config.ts` dan sumber di `movement-map.tsx`).
+- Peta memakai OpenFreeMap & Esri publik, diteruskan lewat `app/map-tiles` (browser tidak menghubungi penyedia langsung).
+  Untuk produksi/jaringan tertutup gunakan tile server sendiri (ubah `UPSTREAM` di route tersebut dan `lib/map-styles.ts`).
 - Belum ada pengujian otomatis; verifikasi UI/RLS terhadap Supabase asli masih harus dilakukan.
 
 - Rate limiter in-memory (per-instance); ganti dengan store terpusat untuk multi-instance.
