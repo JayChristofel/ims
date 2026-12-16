@@ -10,6 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
   `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
@@ -29,6 +30,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Proxy memotong body di atas 10 MB; video lampiran boleh sampai 50 MB.
+  experimental: { proxyClientMaxBodySize: "51mb" },
   // Satu saklar: LENSA_BACKEND=1 → backend nyata. Selain itu mode UI (data fiktif di browser, tanpa /api).
   env: { LENSA_UI_MODE: process.env.LENSA_BACKEND === "1" ? "0" : "1" },
   cacheComponents: true,

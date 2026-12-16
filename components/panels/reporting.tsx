@@ -1,5 +1,8 @@
 "use client";
 
+import { MediaField } from "@/components/forms/media-field";
+import { uploadAttachment } from "@/lib/upload";
+import { toast } from "@/stores/toast-store";
 import { opsDate } from "@/lib/metrics";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -51,9 +54,18 @@ function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: 
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
+  const [media, setMedia] = useState<File[]>([]);
   const m = useMutation({
     meta: { success: "Laporan dibuat." },
-    mutationFn: (fd: FormData) => apiPost<{ id: string }>("/api/reports", { front, reportDate: fd.get("reportDate"), classification: fd.get("classification") }),
+    mutationFn: async (fd: FormData) => {
+      const classification = fd.get("classification") as Classification;
+      const created = await apiPost<{ id: string }>("/api/reports", { front, reportDate: fd.get("reportDate"), classification });
+      // Laporan sudah jadi: kegagalan unggah tidak boleh membuat pengguna mengirim form (dan laporan) dua kali.
+      for (const file of media) {
+        await uploadAttachment(file, { resourceType: "daily_reports", resourceId: created.id, front, classification }).catch((e: Error) => toast("error", e.message));
+      }
+      return created;
+    },
     onSuccess: async ({ id }) => {
       await qc.invalidateQueries({ queryKey: ["reports"] });
       onDone(id);
@@ -69,6 +81,7 @@ function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: 
           {allowed.map((c) => <option key={c} value={c}>{CLASSIFICATION_META[c].label} ({CLASSIFICATION_META[c].level})</option>)}
         </select>
       </Field>
+      <MediaField files={media} onChange={setMedia} />
       <FormError message={error} />
       <FormActions>
         <button type="button" onClick={() => onDone()} className={btnSecondary}>Batal</button>
@@ -149,7 +162,7 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
         {canApprove && report.status === "approved" && <button type="button" disabled={busy} onClick={() => { setError(null); go.mutate("distributed"); }} className={btnPrimary}>Distribusikan</button>}
       </div>
 
-      <Attachments resourceType="daily_reports" resourceId={report.id} front={report.front} classification={report.classification} canWrite={canWrite && report.status === "draft"} />
+      <Attachments resourceType="daily_reports" resourceId={report.id} front={report.front} classification={report.classification} canWrite={canWrite && report.status === "draft"} media />
 
       <section aria-label="Riwayat versi" className="flex flex-col gap-gutter-sm">
         <h3 className="eyebrow">Riwayat Versi</h3>

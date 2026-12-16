@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { LensaMark } from "@/components/ui/logo";
 import { FRONTS, FRONT_META } from "@/lib/domain";
-import { Icon } from "@/components/ui/icon";
+import { SecurityPoints } from "./security-points";
 
 /** Radar dekoratif: cincin, sapuan berputar, dan blip per front. */
 function Radar() {
@@ -81,21 +81,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <div className="relative aspect-square w-72 shrink-0">
               <Radar />
             </div>
-            <ul className="flex flex-col gap-gutter-md">
-              {[
-                { icon: "encrypted", t: "Enkripsi AES-256", d: "Lampiran & kanal data" },
-                { icon: "verified_user", t: "MFA wajib", d: "TOTP untuk seluruh akun" },
-                { icon: "policy", t: "Audit penuh", d: "Setiap akses tercatat" },
-              ].map((x) => (
-                <li key={x.t} className="flex items-center gap-gutter-md">
-                  <span className="icon-tile h-10 w-10 shrink-0"><Icon name={x.icon} className="text-[20px]" /></span>
-                  <span className="flex flex-col">
-                    <span className="font-label text-label-lg text-dark-on-surface">{x.t}</span>
-                    <span className="text-body-sm text-dark-on-surface-variant">{x.d}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <SecurityPoints />
           </div>
         </section>
         <div className="mx-auto w-full max-w-md">{children}</div>

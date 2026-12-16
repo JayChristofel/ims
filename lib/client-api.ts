@@ -4,7 +4,7 @@ import { mockWrite, UI_MODE } from "@/lib/mock-api";
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   // Mode UI: tidak ada database — penulisan ditolak di browser, tanpa memanggil server.
-  if (UI_MODE) return mockWrite();
+  if (UI_MODE) return mockWrite(method, url, body) as Promise<T>;
   const res = await fetch(url, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,

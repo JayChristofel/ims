@@ -51,7 +51,13 @@ describe("mode UI: data fiktif di browser", () => {
   });
 
   it("penulisan ditolak di client dengan pesan mode UI", async () => {
-    await expect(apiPost("/api/laphar", {})).rejects.toThrow(UI_MODE_WRITE_MESSAGE);
+    await expect(apiPost("/api/incidents", {})).rejects.toThrow(UI_MODE_WRITE_MESSAGE);
+  });
+
+  it("laporan harian & butir baru disimpan sementara; butir tidak valid ditolak", async () => {
+    await expect(apiPost("/api/laphar", {})).rejects.toMatchObject({ status: 400 });
+    const { id } = await apiPost<{ id: string }>("/api/reports", { front: "politik", reportDate: "2026-12-16", classification: "rahasia" });
+    await expect(mockGet(`/api/reports/${id}`)).resolves.toMatchObject({ id, status: "draft" });
   });
 
   it("tidak satu pun memanggil fetch", () => expect(fetchSpy).not.toHaveBeenCalled());

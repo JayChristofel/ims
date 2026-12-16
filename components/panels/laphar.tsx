@@ -4,9 +4,14 @@
  * Butir Laporan Harian (rev 1.2): rekap laporan harian berklaster substansi & klaster tim, KPI jumlah/diteruskan,
  * penerusan ke pimpinan, dan impor rekap manual (CSV). Menggantikan rekap Excel manual (dokumen §2.8).
  */
+import { MediaField } from "@/components/forms/media-field";
+import { isMediaAttachment, MediaGallery } from "@/components/shared/media-gallery";
+import { UI_MODE } from "@/lib/mock-api";
+import { mediaCount } from "@/lib/session-store";
+import { uploadAttachment } from "@/lib/upload";
 import { useZoneLabel } from "@/lib/time";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChartFrame, KpiCard, useChartTooltip } from "@/components/charts/charts";
 import { btnPrimary, btnSecondary, Field, FormError, inputCls, SourceTagFields, str, FormActions } from "@/components/forms/fields";
 import { ClassificationBadge, LapharStatusChip, SourceBadge, SubstanceChip, TeamClusterBadge } from "@/components/shared/badges";
@@ -31,7 +36,7 @@ import {
 } from "@/lib/domain";
 import { guessMapping, IMPORT_FIELDS, mapSubstance, parseDateId, type ImportField } from "@/lib/laphar-import";
 import { addDays, dailySeries, kpiRows, officerRanking, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
-import { useLaphar } from "@/lib/queries";
+import { useAttachments, useLaphar } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { Button, SegmentedControl, ToolbarActions } from "@/components/ui";
 import { Icon } from "@/components/ui/icon";
@@ -206,9 +211,16 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
   const [primary, setPrimary] = useState<LapharSubstance | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [today] = useState(() => opsDate(new Date()));
+  const [media, setMedia] = useState<File[]>([]);
   const m = useMutation({
     meta: { success: (v) => ((v as { submit: boolean }).submit ? "Butir laporan dikirim." : "Draft butir laporan disimpan.") },
-    mutationFn: (body: unknown) => apiPost("/api/laphar", body),
+    mutationFn: async (body: unknown) => {
+      // Backend butir laporan belum ada: tolak lampiran daripada membuangnya diam-diam.
+      if (!UI_MODE && media.length) throw new Error("Lampiran butir laporan belum didukung server.");
+      const { id } = await apiPost<{ id: string }>("/api/laphar", body);
+      const classification = (body as { classification: Classification }).classification;
+      for (const file of media) await uploadAttachment(file, { resourceType: "laphar_items", resourceId: id, front, classification });
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["laphar", front] }); qc.invalidateQueries({ queryKey: ["kpi"] }); onDone(); },
     onError: (e: Error) => setErr(e.message),
   });
@@ -259,6 +271,7 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
       {subs.includes("lainnya") && <Field label="Keterangan substansi Lainnya"><input name="substanceNote" required maxLength={500} className={inputCls} /></Field>}
       <Field label="Inti Laporan"><textarea name="summary" required rows={4} maxLength={4000} className={inputCls} /></Field>
       <Field label="Keterangan"><input name="remarks" maxLength={1000} className={inputCls} /></Field>
+      <MediaField files={media} onChange={setMedia} />
       <SourceTagFields clearance={clearance} hideSource minLevel={2} />
       <FormError message={err} />
       <FormActions>
@@ -422,10 +435,9 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
 
 /* ───────── Tabel per bulan ───────── */
 
-function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: number; canApprove: boolean; onForward: (it: LapharItemDto) => void }) {
-  const [open, setOpen] = useState(false);
+function LapharRow({ it, no, canApprove, onForward, onView }: { it: LapharItemDto; no: number; canApprove: boolean; onForward: (it: LapharItemDto) => void; onView: (it: LapharItemDto) => void }) {
+  const attached = UI_MODE ? mediaCount("laphar_items", it.id) : 0;
   return (
-    <>
       <tr className={cn("align-top", it.status === "draft" && "opacity-70")}>
         <td className="w-10 font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">{no}</td>
         <td className="whitespace-nowrap font-mono text-mono-sm tabular-nums">{dayLabel(it.reportDate)}</td>
@@ -439,10 +451,14 @@ function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: n
           </div>
         </td>
         <td className="min-w-[280px]">
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={cn("text-left text-body-sm text-dark-on-surface", !open && "line-clamp-2")}>{it.summary}</button>
+          <button type="button" onClick={() => onView(it)} className="line-clamp-2 text-left text-body-sm text-dark-on-surface hover:text-dark-primary">{it.summary}</button>
+          {attached > 0 && <span className="mt-1 flex items-center gap-1 text-body-sm text-dark-on-surface-variant"><Icon name="attach_file" className="text-[16px]" />{attached} media</span>}
         </td>
         <td className="whitespace-nowrap"><LapharStatusChip status={it.status} /></td>
-        <td className="w-10 text-right">
+        <td className="whitespace-nowrap text-right">
+          <button type="button" onClick={() => onView(it)} className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-dark-on-surface-variant hover:bg-white/[0.06] hover:text-dark-on-surface" aria-label="Lihat detail" title="Lihat detail">
+            <Icon name="visibility" className="text-[16px]" />
+          </button>
           {canApprove && it.status === "submitted" && (
             <button type="button" onClick={() => onForward(it)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-300/25 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20" aria-label="Teruskan butir ini" title="Teruskan">
               <Icon name="forward_to_inbox" className="text-[16px]" />
@@ -450,21 +466,47 @@ function LapharRow({ it, no, canApprove, onForward }: { it: LapharItemDto; no: n
           )}
         </td>
       </tr>
-      {open && (
-        <tr className="bg-white/[0.02]">
-          <td />
-          <td colSpan={8} className="pb-gutter-md">
-            <dl className="grid gap-x-gutter-xl gap-y-1 text-body-sm sm:grid-cols-[auto_1fr_auto_1fr]">
-              <dt className="text-dark-on-surface-variant">Lokasi</dt><dd>{it.locationName ?? "—"}</dd>
-              <dt className="text-dark-on-surface-variant">Keterangan</dt><dd>{it.remarks ?? "—"}</dd>
-              <dt className="text-dark-on-surface-variant">Tag</dt><dd className="flex flex-wrap gap-1"><SourceBadge source={it.source} /><ClassificationBadge level={it.classification} /></dd>
-              <dt className="text-dark-on-surface-variant">Diteruskan</dt><dd>{it.forwardedAt ? `${it.forwardedTo} · ${new Date(it.forwardedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}` : "—"}</dd>
-              {it.substanceNote && <><dt className="text-dark-on-surface-variant">Catatan substansi</dt><dd className="sm:col-span-3">{it.substanceNote}</dd></>}
-            </dl>
-          </td>
-        </tr>
-      )}
-    </>
+  );
+}
+
+function LapharDetail({ item: it }: { item: LapharItemDto }) {
+  const attachments = useAttachments("laphar_items", it.id);
+  const rows: [string, ReactNode][] = [
+    ["Tanggal", dayLabel(it.reportDate)],
+    ["Petugas", it.officerCode],
+    ["Tim", <TeamClusterBadge key="t" cluster={it.teamCluster} />],
+    ["Sumber / Informan", it.informant ?? "—"],
+    ["Tokoh YDM / Sas Antara", it.keyFigure ?? "—"],
+    ["Lokasi", it.locationName ?? "—"],
+    ["Keterangan", it.remarks ?? "—"],
+    ["Diteruskan", it.forwardedAt ? `${it.forwardedTo} · ${new Date(it.forwardedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}` : "—"],
+  ];
+  if (it.substanceNote) rows.push(["Catatan substansi", it.substanceNote]);
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <LapharStatusChip status={it.status} />
+        <SourceBadge source={it.source} />
+        <ClassificationBadge level={it.classification} />
+        {it.substances.map((s) => <SubstanceChip key={s} substance={s} primary={s === it.substancePrimary} />)}
+      </div>
+      <section className="flex flex-col gap-gutter-xs">
+        <h3 className="eyebrow">Inti Laporan</h3>
+        <p className="whitespace-pre-wrap break-words text-body-md text-dark-on-surface">{it.summary}</p>
+      </section>
+      <dl className="grid gap-gutter-md rounded-xl border border-white/[0.07] bg-white/[0.02] p-gutter-md sm:grid-cols-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col items-start gap-1">
+            <dt className="text-body-sm text-dark-on-surface-variant">{label}</dt>
+            <dd className="break-words text-body-md text-dark-on-surface">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="flex flex-col gap-gutter-sm">
+        <h3 className="eyebrow">Foto &amp; Video</h3>
+        {attachments.isPending ? <Skeleton className="h-28" /> : attachments.isError ? <FormError message="Lampiran belum tersedia." /> : <MediaGallery items={attachments.data.filter(isMediaAttachment)} />}
+      </section>
+    </div>
   );
 }
 
@@ -474,6 +516,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
   const [filters, setFilters] = useState<Filters>({ cluster: "all", substance: "all", status: "all", q: "" });
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [viewing, setViewing] = useState<LapharItemDto | null>(null);
   const [forwarding, setForwarding] = useState<LapharItemDto | null>(null);
 
   const visible = useMemo(() => {
@@ -557,7 +600,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
                       <tr><th>No</th><th>Tanggal</th><th>Petugas</th><th>Sumber</th><th>Tokoh YDM / Sas Antara</th><th>Klaster</th><th>Inti Laporan</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr>
                     </thead>
                     <tbody>
-                      {list.map((it, i) => <LapharRow key={it.id} it={it} no={i + 1} canApprove={canApprove} onForward={setForwarding} />)}
+                      {list.map((it, i) => <LapharRow key={it.id} it={it} no={i + 1} canApprove={canApprove} onForward={setForwarding} onView={setViewing} />)}
                     </tbody>
                   </table>
                 </section>
@@ -572,6 +615,9 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
       </Modal>
       <Modal open={importing} title="Impor Rekap Laporan Harian (CSV)" wide onClose={() => setImporting(false)}>
         <ImportForm front={front} clearance={clearance} defaultCluster={cluster} onDone={() => setImporting(false)} />
+      </Modal>
+      <Modal open={viewing !== null} title="Detail Butir Laporan Harian" wide onClose={() => setViewing(null)}>
+        {viewing && <LapharDetail item={viewing} />}
       </Modal>
       <Modal open={forwarding !== null} title="Teruskan Butir Laporan Harian" onClose={() => setForwarding(null)}>
         {forwarding && <ForwardForm item={forwarding} onDone={() => setForwarding(null)} />}

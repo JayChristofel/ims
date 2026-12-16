@@ -311,6 +311,8 @@ export interface AttachmentDto {
   mimeType: string | null;
   classification: Classification;
   createdAt: string;
+  /** Sumber langsung (mode UI); tanpa ini isi diambil dari `/api/attachments/{id}`. */
+  url?: string;
 }
 
 /* ───────── Revisi 1.2: klaster tim, laporan harian, KPI, Aksi Gangguan Keamanan, Bangsit ───────── */

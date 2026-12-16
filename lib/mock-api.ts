@@ -6,9 +6,11 @@
  * server API sedang bermasalah. Backend nyata (LENSA_BACKEND=1) memakai fetch ke Route Handler seperti biasa.
  */
 import { opsDate } from "@/lib/metrics";
-import type { Front, Source } from "@/lib/domain";
+import type { Front, LapharItemDto, ReportDetailDto, Source } from "@/lib/domain";
 import { FRONTS, SOURCES, THREAT_LEVELS } from "@/lib/domain";
 import { toCsv } from "@/lib/csv";
+import { sessionAttachments, sessionId, sessionLaphar, sessionReports } from "@/lib/session-store";
+import { lapharCreate } from "@/lib/validation";
 import { findPreviewReport, PREVIEW_EXPORTER, PREVIEW_FRONT_COUNTS, previewBangsitSnapshot, previewIntelOverview, previewKpi, reportPdfInput } from "@/lib/preview-api";
 import { previewAudit, previewEntries, previewNetwork, previewNotifications, previewProfileDetail, previewProfiles, previewReports, previewUsers, previewWaypoints } from "@/lib/preview";
 import { previewBangsitList, previewIncidents, previewLaphar } from "@/lib/preview-rev12";
@@ -66,11 +68,11 @@ function route(path: string, p: URLSearchParams): unknown {
     }
     case "reports":
       if (seg[1]) {
-        const d = findPreviewReport(seg[1]);
+        const d = findReport(seg[1]);
         if (!d) throw new MockApiError("Data tidak ditemukan.", 404);
         return d;
       }
-      return previewReports(front(p));
+      return [...sessionReports.filter((r) => r.front === front(p)), ...previewReports(front(p))];
     case "admin":
       if (seg[1] === "users") return previewUsers();
       if (seg[1] === "audit") return previewAudit((p.get("action") ?? undefined) as Parameters<typeof previewAudit>[0], p.get("q") ?? undefined);
@@ -78,9 +80,9 @@ function route(path: string, p: URLSearchParams): unknown {
     case "notifications":
       return previewNotifications();
     case "attachments":
-      return [];
+      return sessionAttachments(p.get("resourceType") ?? "", p.get("resourceId") ?? "");
     case "laphar":
-      return previewLaphar(front(p));
+      return [...sessionLaphar.filter((i) => i.front === front(p)), ...previewLaphar(front(p))];
     case "incidents":
       return previewIncidents(front(p));
     case "kpi": {
@@ -107,8 +109,35 @@ export async function mockGet<T>(url: string): Promise<T> {
   return structuredClone(route(u.pathname, u.searchParams)) as T;
 }
 
-/** Penulisan di mode UI: selalu ditolak (tidak ada database). */
-export async function mockWrite(): Promise<never> {
+const findReport = (id: string) => sessionReports.find((r) => r.id === id) ?? findPreviewReport(id);
+
+/**
+ * Penulisan di mode UI: ditolak (tidak ada database), kecuali laporan harian & butir laporan baru yang
+ * disimpan sementara di memori supaya detail beserta foto/videonya bisa dilihat.
+ */
+export async function mockWrite(method?: string, url?: string, body?: unknown): Promise<unknown> {
+  if (method === "POST" && url === "/api/reports") {
+    const b = body as Pick<ReportDetailDto, "front" | "reportDate" | "classification">;
+    const now = new Date().toISOString();
+    const content = "Draft laporan (simpanan sementara mode UI).";
+    const report: ReportDetailDto = { ...b, id: sessionId(), status: "draft", content, summary: null, approvedAt: null, createdAt: now, updatedAt: now, versions: [{ version: 1, createdAt: now, status: "draft", content, summary: null }] };
+    sessionReports.unshift(report);
+    return { id: report.id };
+  }
+  if (method === "POST" && url === "/api/laphar") {
+    const parsed = lapharCreate.safeParse(body);
+    if (!parsed.success) throw new MockApiError(parsed.error.issues[0]?.message ?? "Input tidak valid.", 400);
+    const d = parsed.data;
+    const item: LapharItemDto = {
+      id: sessionId(), reportDate: d.reportDate, front: d.front, teamCluster: d.source, officerCode: d.officerCode,
+      informant: d.informant ?? null, keyFigure: d.keyFigure ?? null, substancePrimary: d.substancePrimary, substances: d.substances,
+      substanceNote: d.substanceNote ?? null, summary: d.summary, remarks: d.remarks ?? null, locationName: d.locationName ?? null,
+      source: d.source, classification: d.classification, status: d.submit ? "submitted" : "draft",
+      forwardedAt: null, forwardedTo: null, createdAt: new Date().toISOString(),
+    };
+    sessionLaphar.unshift(item);
+    return { id: item.id };
+  }
   throw new MockApiError(UI_MODE_WRITE_MESSAGE, 403);
 }
 
@@ -143,7 +172,7 @@ export async function mockDownload(url: string): Promise<void> {
   }
   const pdf = path.match(/^\/api\/reports\/([^/]+)\/pdf$/);
   if (pdf) {
-    const report = findPreviewReport(pdf[1]);
+    const report = findReport(pdf[1]);
     if (!report) throw new MockApiError("Data tidak ditemukan.", 404);
     const { renderPdf } = await import("@/lib/pdf-render");
     const bytes = await renderPdf(reportPdfInput(report, PREVIEW_EXPORTER));

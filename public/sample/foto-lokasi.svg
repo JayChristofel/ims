@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+<rect width="640" height="480" fill="#2b4a6f"/><circle cx="520" cy="90" r="42" fill="#f2d27a"/><path d="M0 330 160 160 300 330Z" fill="#1d3a2c"/><path d="M180 330 380 190 600 330Z" fill="#24452f"/>
+<rect y="330" width="640" height="150" fill="#2f4a33"/>
+<rect x="16" y="420" width="608" height="44" rx="8" fill="#000" opacity=".65"/>
+<text x="32" y="449" font-family="monospace" font-size="20" fill="#fff">CONTOH · FIKTIF — Foto lokasi</text>
+</svg>
