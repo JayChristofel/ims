@@ -107,6 +107,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
   const snap = useBangsitSnapshot({ from, to, fronts, clusters });
   const list = useBangsitList();
   const save = useMutation({
+    meta: { success: (submit) => (submit ? "Bangsit diajukan untuk review." : "Draft Bangsit disimpan.") },
     mutationFn: (submit: boolean) =>
       apiPost("/api/bangsit", { title, from, to, fronts, clusters, submit, narrative: { alarm: nar.alarm, kesimpulan: nar.kesimpulan, insight: nar.insight.split("\n").map((x) => x.trim()).filter(Boolean) } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["bangsit"] }),
@@ -148,7 +149,7 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
             </div>
           </fieldset>
           <fieldset className="flex flex-col gap-1">
-            <legend className="eyebrow mb-1">Klaster Tim</legend>
+            <legend className="eyebrow mb-1">Tim</legend>
             <div className="flex flex-wrap gap-gutter-xs">
               {TEAM_CLUSTERS.map((c) => <button key={c} type="button" aria-pressed={clusters.includes(c)} onClick={() => toggle(clusters, c, setClusters)} className={btnTool}>{TEAM_CLUSTER_META[c].short}</button>)}
             </div>
@@ -252,8 +253,8 @@ export function BangsitBoard({ userName, canEdit, canApprove }: { userName: stri
                   </tbody>
                 </TableScroll>
                 <TableScroll className="self-start">
-                  <caption className="eyebrow mb-gutter-sm text-left">KPI pelaporan per klaster tim</caption>
-                  <thead><tr><th>Klaster</th><th className="text-right">Laporan</th><th className="text-right">Diteruskan</th><th className="text-right">Rasio</th><th className="text-right">Δ laporan</th></tr></thead>
+                  <caption className="eyebrow mb-gutter-sm text-left">KPI pelaporan per tim</caption>
+                  <thead><tr><th>Tim</th><th className="text-right">Laporan</th><th className="text-right">Diteruskan</th><th className="text-right">Rasio</th><th className="text-right">Δ laporan</th></tr></thead>
                   <tbody>
                     {s.kpi.rows.map((r) => {
                       const p = s.kpi.prev.find((x) => x.teamCluster === r.teamCluster);

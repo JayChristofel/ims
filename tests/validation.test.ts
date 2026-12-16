@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { edgeCreateSchema, nodeCreateSchema, profileBody, reportCreate, userUpdate, waypointCreateSchema } from "@/lib/validation";
 
-const tag = { front: "politik", source: "tim_khusus", classification: "rahasia" } as const;
+const tag = { front: "politik", source: "timsus", classification: "rahasia" } as const;
 const uuid = "00000000-0000-4000-8000-000000000001";
 
 describe("validasi input", () => {
@@ -33,6 +33,9 @@ describe("validasi input", () => {
     expect(profileBody.safeParse(ok).success).toBe(true);
     expect(profileBody.safeParse({ ...ok, timeline: [{ date: "15/12/2026", text: "x" }] }).success).toBe(false);
     expect(profileBody.safeParse({ ...ok, aliases: Array(21).fill("a") }).success).toBe(false);
+    const entry = { date: "2026-12-15", at: "2026-12-15T03:00:00.000Z", latitude: -4.75, longitude: 139.55, text: "x" };
+    expect(profileBody.safeParse({ ...ok, timeline: [entry] }).data?.timeline).toEqual([entry]);
+    expect(profileBody.safeParse({ ...ok, timeline: [{ ...entry, longitude: undefined }] }).success).toBe(false);
   });
   it("laporan & user", () => {
     expect(reportCreate.safeParse({ front: "politik", reportDate: "2026-12-15", classification: "terbatas" }).success).toBe(true);
@@ -44,14 +47,14 @@ describe("validasi input", () => {
 });
 
 describe("rev 1.4 — sumber input & foto profil", () => {
-  it("hanya 3 sumber input yang diterima, selaras dengan klaster tim", async () => {
-    const { SOURCES, CLUSTER_SOURCE, TEAM_CLUSTERS } = await import("@/lib/domain");
-    expect([...SOURCES]).toEqual(["tim_khusus", "galangan", "bantuan_teknologi"]);
-    expect(TEAM_CLUSTERS.map((c) => CLUSTER_SOURCE[c])).toEqual([...SOURCES]);
+  it("sumber input = 7 tim, dan nilai lama ditolak", async () => {
+    const { SOURCES, TEAM_CLUSTERS } = await import("@/lib/domain");
+    expect([...SOURCES]).toEqual(["tim_1", "tim_2", "tim_3", "tim_4", "tim_5", "timsus", "bantek"]);
+    expect([...TEAM_CLUSTERS]).toEqual([...SOURCES]);
     for (const old of ["men_on_street", "osint", "sigint", "surveilans_udara", "koordinasi"]) {
       expect(nodeCreateSchema.safeParse({ ...tag, source: old, nodeType: "person", label: "A" }).success).toBe(false);
     }
-    expect(nodeCreateSchema.safeParse({ ...tag, source: "galangan", nodeType: "person", label: "A" }).success).toBe(true);
+    expect(nodeCreateSchema.safeParse({ ...tag, source: "tim_2", nodeType: "person", label: "A" }).success).toBe(true);
   });
 
   it("foto profil: data URL JPEG/PNG/WebP, null untuk hapus, selain itu ditolak", () => {

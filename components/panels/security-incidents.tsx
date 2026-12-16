@@ -17,7 +17,7 @@ import { Button, Card, EmptyState, FilterChip, Icon, SegmentedControl, TableScro
 import { IncidentMap, type IncidentLayer } from "@/components/panels/incident-map";
 import { apiPost } from "@/lib/client-api";
 import { INCIDENT_METHODS, METHOD_META, VICTIM_KINDS, VICTIM_META, type Classification, type Front, type IncidentMethod, type SecurityIncidentDto } from "@/lib/domain";
-import { addDays, byRegency, incidentDate, monthlyIncidents, monthRange, opsDate, pctDelta, peakDay, sumVictims, victimTotals } from "@/lib/metrics";
+import { addDays, byPerpetrator, byRegency, incidentDate, monthlyIncidents, monthRange, opsDate, perpetratorKey, pctDelta, peakDay, sumVictims, victimTotals } from "@/lib/metrics";
 import { useIncidents } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -44,11 +44,12 @@ function periodBounds(key: PeriodKey, today: string) {
 
 /* ───────── Form ───────── */
 
-function IncidentForm({ front, clearance, position, regencies, onDone }: { front: Front; clearance: Classification; position: { lat: number; lng: number } | null; regencies: string[]; onDone: () => void }) {
+function IncidentForm({ front, clearance, position, regencies, perpetrators, onDone }: { front: Front; clearance: Classification; position: { lat: number; lng: number } | null; regencies: string[]; perpetrators: string[]; onDone: () => void }) {
   const qc = useQueryClient();
   const [method, setMethod] = useState<IncidentMethod>("penembakan");
   const [err, setErr] = useState<string | null>(null);
   const m = useMutation({
+    meta: { success: "Kejadian dicatat." },
     mutationFn: (body: unknown) => apiPost("/api/incidents", body),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["incidents", front] }); onDone(); },
     onError: (e: Error) => setErr(e.message),
@@ -89,7 +90,10 @@ function IncidentForm({ front, clearance, position, regencies, onDone }: { front
     >
       <div className="grid gap-gutter-md sm:grid-cols-2">
         <Field label={`Tanggal & jam (${zoneLabel()})`}><input name="occurredAt" type="datetime-local" required defaultValue={now} className={inputCls} /></Field>
-        <Field label="Pelaku"><input name="perpetrator" required maxLength={200} placeholder="Kelompok / individu" className={inputCls} /></Field>
+        <Field label="Pelaku" hint="Pilih nama yang sudah ada agar jumlah aksinya tergabung">
+          <input name="perpetrator" required maxLength={200} list="perpetrator-list" placeholder="Kelompok / individu" className={inputCls} />
+          <datalist id="perpetrator-list">{perpetrators.map((p) => <option key={p} value={p} />)}</datalist>
+        </Field>
         <Field label="Tempat"><input name="locationName" required maxLength={160} placeholder="mis. Ruas jalan Dekai–Seradala" className={inputCls} /></Field>
         <Field label="Distrik"><input name="district" maxLength={120} className={inputCls} /></Field>
         <Field label="Kabupaten">
@@ -144,6 +148,8 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
   const [method, setMethod] = useState<IncidentMethod | "all">("all");
   const [month, setMonth] = useState<string | null>(null);
   const [regency, setRegency] = useState<string | null>(null);
+  const [perp, setPerp] = useState<string | null>(null);
+  const [allPerps, setAllPerps] = useState(false);
   const [layer, setLayer] = useState<IncidentLayer>("points");
   const [selected, setSelected] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -158,7 +164,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
   const inPeriod = between(byMethod, pb.from, pb.to);
   const inPrev = between(byMethod, pb.prevFrom, pb.prevTo);
   // Filter silang dari grafik/peta.
-  const visible = inPeriod.filter((i) => (!month || incidentDate(i).startsWith(month)) && (!regency || i.regency === regency));
+  const visible = inPeriod.filter((i) => (!month || incidentDate(i).startsWith(month)) && (!regency || i.regency === regency) && (!perp || perpetratorKey(i.perpetrator) === perp));
 
   // Seri bulanan: 12 bulan berakhir di bulan akhir periode, dibanding 12 bulan setahun sebelumnya.
   const endMonth = pb.to.slice(0, 7);
@@ -168,17 +174,21 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
   const monthly = monthlyIncidents(byMethod, months);
   const monthlyPrev = monthlyIncidents(byMethod, prevMonths);
   const regions = byRegency(inPeriod.filter((i) => !month || incidentDate(i).startsWith(month)));
+  // Dihitung tanpa filter pelaku supaya peringkat tetap bisa dibandingkan saat satu pelaku dipilih.
+  const perpetrators = byPerpetrator(inPeriod.filter((i) => (!month || incidentDate(i).startsWith(month)) && (!regency || i.regency === regency)));
+  const allPerpetrators = byPerpetrator(all);
+  const perpName = allPerpetrators.find((p) => p.key === perp)?.perpetrator;
 
   const v = victimTotals(visible), vp = victimTotals(inPrev);
   const peak = peakDay(visible);
   const softCur = v.migrant + v.oap, softPrev = vp.migrant + vp.oap;
   const knownRegencies = [...new Set(all.map((i) => i.regency))].sort();
-  const filtered = !!(month || regency || method !== "all");
+  const filtered = !!(month || regency || perp || method !== "all");
 
   if (q.isPending) return <div className="grid gap-gutter-lg"><Skeleton className="h-28" /><Skeleton className="h-[460px]" /><Skeleton className="h-72" /></div>;
   if (q.isError) return <EmptyState icon="cloud_off" title="Data aksi gangguan tidak dapat dimuat" description={q.error.message} />;
 
-  const cmp = (cur: number, prev: number) => (pb.comparable && !month && !regency ? pctDelta(cur, prev) : undefined);
+  const cmp = (cur: number, prev: number) => (pb.comparable && !month && !regency && !perp ? pctDelta(cur, prev) : undefined);
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -202,6 +212,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
         </div>
         {month && <FilterChip label={`Bulan ${monthLabel(month)}`} removeLabel="hapus filter bulan" onRemove={() => setMonth(null)} />}
         {regency && <FilterChip tone="amber" label={`Kab. ${regency}`} removeLabel="hapus filter kabupaten" onRemove={() => setRegency(null)} />}
+        {perp && <FilterChip label={`Pelaku ${perpName ?? perp}`} removeLabel="hapus filter pelaku" onRemove={() => setPerp(null)} />}
         {canWrite && (
           <ToolbarActions>
             <Button variant="tool" icon="add_location_alt" aria-pressed={picking} onClick={() => setPicking((p) => !p)} className="justify-center">{picking ? "Batal tandai" : "Tandai di peta"}</Button>
@@ -219,6 +230,37 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
         <KpiCard className="col-span-2 sm:col-span-1" title="Lonjakan Harian" icon="bolt" hex="#f59e0b" value={peak?.count ?? null} suffix="aksi" note={peak ? dtf.format(new Date(`${peak.date}T12:00:00`)) : "—"} />
       </section>
 
+      {/* Jumlah aksi per pelaku */}
+      <Card
+        label="Jumlah aksi per pelaku"
+        title="Jumlah Aksi per Pelaku"
+        subtitle={`${pb.label}${month ? ` · ${monthLabel(month)}` : ""}${regency ? ` · Kab. ${regency}` : ""} · klik pelaku untuk memfilter`}
+        actions={<span className="shrink-0 font-mono text-mono-sm text-dark-on-surface-variant">{perpetrators.length} pelaku</span>}
+      >
+        {perpetrators.length === 0 ? <EmptyState icon="person_off" title="Tidak ada data" /> : (
+          <>
+            <ul className="grid gap-gutter-sm sm:grid-cols-2 xl:grid-cols-3">
+              {perpetrators.slice(0, allPerps ? undefined : 9).map((p) => (
+                <li key={p.key}>
+                  <button type="button" aria-pressed={perp === p.key} onClick={() => setPerp((x) => (x === p.key ? null : p.key))}
+                    className={cn("flex w-full items-center justify-between gap-gutter-sm rounded-xl border px-gutter-md py-gutter-sm text-left transition-colors", perp === p.key ? "border-red-400/60 bg-red-500/10" : "border-white/[0.07] bg-black/20 hover:bg-white/[0.04]")}>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-body-md text-dark-on-surface">{p.perpetrator}</span>
+                      <span className="text-body-sm text-dark-on-surface-variant">{p.victims} korban</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end">
+                      <span className="font-display text-[22px] font-semibold leading-none tabular-nums text-red-300">{p.count}</span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-dark-on-surface-variant">aksi</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {perpetrators.length > 9 && <Button onClick={() => setAllPerps((v) => !v)} className="self-center">{allPerps ? "Ringkas" : `Tampilkan semua (${perpetrators.length})`}</Button>}
+          </>
+        )}
+      </Card>
+
       {/* Peta + wilayah */}
       <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-[1fr_360px]">
         <IncidentMap className="min-h-[360px] sm:min-h-[480px]" incidents={visible} layer={layer} selectedId={selected} onSelect={setSelected} picking={picking} onPick={(ll) => { setPicking(false); setFormAt(ll); }} />
@@ -227,7 +269,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
             <RankedBars ariaLabel="Jumlah aksi per kabupaten" items={regions.slice(0, 10).map((r) => ({ label: r.regency, value: r.count, sub: `${r.victims} korban` }))} selected={regency} onPick={(l) => setRegency((r) => (r === l ? null : l))} />
           )}
           <TargetShift
-            comparable={pb.comparable && !month && !regency}
+            comparable={pb.comparable && !month && !regency && !perp}
             rows={[
               { label: "Hard target (aparat)", cur: v.security, prev: vp.security, hex: VICTIM_META.security.hex },
               { label: "Soft target (pendatang + OAP)", cur: softCur, prev: softPrev, hex: VICTIM_META.migrant.hex },
@@ -315,7 +357,7 @@ export function SecurityIncidents({ front, clearance, canWrite }: { front: Front
       </section>
 
       <Modal open={formAt !== undefined} title="Catat Aksi Gangguan Keamanan" wide onClose={() => setFormAt(undefined)}>
-        {formAt !== undefined && <IncidentForm front={front} clearance={clearance} position={formAt} regencies={knownRegencies} onDone={() => setFormAt(undefined)} />}
+        {formAt !== undefined && <IncidentForm front={front} clearance={clearance} position={formAt} regencies={knownRegencies} perpetrators={allPerpetrators.map((p) => p.perpetrator)} onDone={() => setFormAt(undefined)} />}
       </Modal>
     </div>
   );

@@ -20,17 +20,13 @@ function tooMany(retryAfterSec: number, wantsJson: boolean): NextResponse {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
-  const isLogin = pathname === "/login";
+  const isLogin = pathname === "/login" || pathname === "/signup";
 
   if (pathname === "/api/health") return NextResponse.next();
-  // Pratinjau UI (dev saja): lewati gerbang auth; /login tetap bisa dilihat.
-  if (isUiPreview()) {
-    // Halaman login tidak relevan tanpa backend → ke dashboard (tambahkan ?lihat=1 untuk melihat tampilannya).
-    if (isLogin && request.method === "GET" && !request.nextUrl.searchParams.has("lihat")) return NextResponse.redirect(new URL("/", request.url));
-    return NextResponse.next();
-  }
+  // Mode UI: tanpa gerbang auth. /login dan /signup tetap bisa dibuka langsung.
+  if (isUiPreview()) return NextResponse.next();
 
-  // Server Action login/MFA = POST ke /login → batasi per IP.
+  // Server Action login/MFA/daftar = POST ke /login atau /signup → batasi per IP.
   if (isLogin && request.method === "POST") {
     const r = rateLimit(`auth:${clientIp(request)}`, AUTH_LIMIT);
     if (!r.ok) return tooMany(r.retryAfterSec, false);

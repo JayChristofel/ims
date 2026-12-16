@@ -20,6 +20,7 @@ export function NodeForm({ front, clearance, node, onDone }: { front: Front; cle
   const [error, setError] = useState<string | null>(null);
 
   const m = useMutation({
+    meta: { success: node ? "Node diperbarui." : "Node ditambahkan." },
     mutationFn: (fd: FormData) => {
       const body = {
         nodeType: str(fd, "nodeType"),

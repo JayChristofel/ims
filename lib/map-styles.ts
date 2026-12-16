@@ -164,3 +164,16 @@ export function cityDot(): { width: number; height: number; data: Uint8Array } {
   return { width: size, height: size, data };
 }
 
+
+/** Mata panah 14 px (@2x) menghadap ke kanan (arah garis pada symbol-placement line), sebagai RGBA mentah. */
+export function arrowIcon(): { width: number; height: number; data: Uint8Array } {
+  const size = 28, data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const half = ((size - 3 - (x + 0.5)) / (size - 6)) * (size / 2 - 3);
+      const d = Math.abs(y + 0.5 - size / 2) - half;
+      if (x + 0.5 < 3 || d > 2) continue;
+      data.set(d <= 0 ? [255, 255, 255, 255] : [4, 6, 12, 230], (y * size + x) * 4);
+    }
+  return { width: size, height: size, data };
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtCoord } from "@/lib/geo";
+import { localInputValue, zoneLabel } from "@/lib/time";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -134,6 +136,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
   };
 
   const del = useMutation({
+    meta: { success: "Profil dihapus.", errorToast: true },
     mutationFn: (id: string) => apiDelete(`/api/profiling/${id}`),
     onSuccess: async () => {
       setSelected(null);
@@ -255,7 +258,6 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
             </div>
 
             <div className="flex flex-col gap-gutter-lg p-gutter-lg sm:gap-gutter-xl sm:p-gutter-xl">
-              {del.isError && <p role="alert" className="text-body-sm text-red-300">{del.error.message}</p>}
               <div className="flex flex-col gap-gutter-sm">
                 <h3 className="eyebrow">Ringkasan</h3>
                 <p className="whitespace-pre-wrap text-body-md leading-relaxed text-dark-on-surface">{p.bio || "—"}</p>
@@ -299,11 +301,18 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
                   <Panel title="Timeline Aktivitas" icon="timeline">
                     <ol className="relative flex flex-col gap-gutter-md pl-gutter-lg before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-gradient-to-b before:from-cyan-400/60 before:to-transparent">
                       {p.timeline.length === 0 && <li className="text-body-sm text-dark-on-surface-variant">—</li>}
-                      {[...p.timeline].sort((a, b) => b.date.localeCompare(a.date)).map((t, i) => (
+                      {[...p.timeline].sort((a, b) => (b.at ?? b.date).localeCompare(a.at ?? a.date)).map((t, i) => (
                         <li key={i} className="relative flex flex-col">
                           <span className="absolute -left-[22px] top-1 h-2.5 w-2.5 rounded-full border-2 border-[#0a0f19] bg-dark-primary shadow-[0_0_8px_#22d3ee]" aria-hidden="true" />
-                          <time className="font-mono text-mono-sm tabular-nums text-dark-primary">{t.date}</time>
+                          <time dateTime={t.at ?? t.date} className="font-mono text-mono-sm tabular-nums text-dark-primary">
+                            {t.at ? `${localInputValue(new Date(t.at)).replace("T", " ")} ${zoneLabel(new Date(t.at))}` : t.date}
+                          </time>
                           <span className="text-body-sm text-dark-on-surface">{t.text}</span>
+                          {t.latitude !== undefined && t.longitude !== undefined && (
+                            <span className="flex items-center gap-1 font-mono text-[11px] tabular-nums text-dark-on-surface-variant">
+                              <Icon name="pin_drop" className="text-[12px]" />{fmtCoord(t.latitude)}, {fmtCoord(t.longitude)}
+                            </span>
+                          )}
                         </li>
                       ))}
                     </ol>
@@ -317,7 +326,7 @@ export function Profiling({ front, clearance, canWrite }: { front: Front; cleara
         )}
       </section>
 
-      <Modal open={form !== null} title={form === "edit" ? "Ubah Profil" : "Profil Entitas Baru"} onClose={() => setForm(null)}>
+      <Modal open={form !== null} title={form === "edit" ? "Ubah Profil" : "Profil Entitas Baru"} wide onClose={() => setForm(null)}>
         <ProfileForm front={front} clearance={clearance} profile={form === "edit" ? p : undefined} onDone={(id) => { setForm(null); if (id) setSelected(id); }} />
       </Modal>
     </div>

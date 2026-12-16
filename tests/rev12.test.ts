@@ -1,21 +1,22 @@
+import { compassName, projectNext } from "@/lib/geo";
 import { describe, expect, it } from "vitest";
 import type { LapharItemDto, SecurityIncidentDto } from "@/lib/domain";
 import { parseCsv } from "@/lib/csv";
 import { diceSimilarity, nameScore, similarNames } from "@/lib/fuzzy";
 import { guessMapping, mapSubstance, parseDateId } from "@/lib/laphar-import";
-import { addDays, byRegency, dailySeries, kpiRows, lastDays, monthlyIncidents, monthRange, opsDate, pctDelta, peakDay, substanceCounts, totalRow, victimTotals, withPrevious } from "@/lib/metrics";
+import { addDays, byRegency, dailySeries, kpiRows, officerRanking, byPerpetrator, lastDays, monthlyIncidents, monthRange, opsDate, pctDelta, peakDay, substanceCounts, totalRow, victimTotals, withPrevious } from "@/lib/metrics";
 import { previewIncidents, previewLaphar } from "@/lib/preview-rev12";
 import { incidentCreate, lapharCreate, waypointCreateSchema } from "@/lib/validation";
 
 const item = (o: Partial<LapharItemDto>): LapharItemDto => ({
   id: "x", reportDate: "2026-12-10", front: "bersenjata", teamCluster: "timsus", officerCode: "BW", informant: null, keyFigure: null,
   substancePrimary: "pergerakan", substances: ["pergerakan"], substanceNote: null, summary: "s", remarks: null, locationName: null,
-  source: "tim_khusus", classification: "rahasia", status: "submitted", forwardedAt: null, forwardedTo: null, createdAt: "2026-12-10T00:00:00Z", ...o,
+  source: "timsus", classification: "rahasia", status: "submitted", forwardedAt: null, forwardedTo: null, createdAt: "2026-12-10T00:00:00Z", ...o,
 });
 const inc = (o: Partial<SecurityIncidentDto>): SecurityIncidentDto => ({
   id: "i", occurredAt: "2026-08-16T02:00:00Z", front: "bersenjata", teamCluster: null, locationName: "L", district: null, regency: "Yahukimo", province: "Papua Pegunungan",
   latitude: -4.7, longitude: 139.5, perpetrator: "P", method: "penembakan", methodNote: null, victimsMigrant: 0, victimsOap: 0, victimsSecurity: 0,
-  chronology: null, source: "tim_khusus", classification: "rahasia", lapharItemId: null, ...o,
+  chronology: null, source: "timsus", classification: "rahasia", lapharItemId: null, ...o,
 });
 
 describe("periode & tanggal WIT", () => {
@@ -47,7 +48,7 @@ describe("KPI pelaporan", () => {
   it("draft tidak dihitung; diteruskan dihitung dari forwardedAt; baris total di akhir", () => {
     const rows = kpiRows(items, "2026-12-01", "2026-12-31");
     expect(rows.find((r) => r.teamCluster === "timsus")).toEqual({ teamCluster: "timsus", total: 2, forwarded: 1, ratio: 50 });
-    expect(rows.find((r) => r.teamCluster === "penggalangan")).toEqual({ teamCluster: "penggalangan", total: 0, forwarded: 0, ratio: null });
+    expect(rows.find((r) => r.teamCluster === "tim_2")).toEqual({ teamCluster: "tim_2", total: 0, forwarded: 0, ratio: null });
     expect(totalRow(rows)).toEqual({ teamCluster: null, total: 3, forwarded: 2, ratio: 66.7 });
   });
   it("cakupan klaster membatasi total", () => {
@@ -128,7 +129,7 @@ describe("impor rekap laporan harian", () => {
 });
 
 describe("validasi rev 1.2–1.3", () => {
-  const tag = { front: "bersenjata", source: "tim_khusus", classification: "rahasia" };
+  const tag = { front: "bersenjata", source: "timsus", classification: "rahasia" };
   const item = { ...tag, teamCluster: "timsus", reportDate: "2026-12-15", officerCode: "BW", summary: "Isi", substances: ["pergerakan"], substancePrimary: "pergerakan" };
   it("butir laporan harian: utama harus termasuk pilihan; 'lainnya' wajib keterangan; minimal Terbatas", () => {
     expect(lapharCreate.safeParse(item).success).toBe(true);
@@ -151,7 +152,7 @@ describe("data pratinjau", () => {
   it("deterministik & valid", () => {
     const a = previewLaphar("bersenjata", "2026-12-15"), b = previewLaphar("bersenjata", "2026-12-15");
     expect(a).toBe(b);
-    expect(a.length).toBe(90);
+    expect(a.length).toBe(210);
     for (const i of a) {
       expect(i.substances).toContain(i.substancePrimary);
       expect(i.status === "forwarded").toBe(i.forwardedAt !== null);
@@ -159,5 +160,38 @@ describe("data pratinjau", () => {
     const inc = previewIncidents("bersenjata", "2026-12-15");
     expect(inc.some((i) => opsDate(i.occurredAt) === "2026-08-17")).toBe(true);
     expect(inc.every((i) => opsDate(i.occurredAt) <= "2026-12-15")).toBe(true);
+  });
+});
+
+describe("revisi 1.5: personil produktif, jumlah aksi per pelaku, arah gerak", () => {
+  it("peringkat personil mengabaikan draft dan luar periode", () => {
+    const rows = officerRanking(
+      [
+        item({ id: "a", officerCode: "BW" }),
+        item({ id: "b", officerCode: "bw ", status: "forwarded" }),
+        item({ id: "c", officerCode: "RK" }),
+        item({ id: "d", officerCode: "RK", status: "draft" }),
+        item({ id: "e", officerCode: "RK", reportDate: "2026-11-01" }),
+      ],
+      "2026-12-01",
+      "2026-12-31",
+    );
+    expect(rows).toEqual([
+      { officerCode: "BW", teamCluster: "timsus", total: 2, forwarded: 1 },
+      { officerCode: "RK", teamCluster: "timsus", total: 1, forwarded: 0 },
+    ]);
+  });
+
+  it("jumlah aksi per pelaku menyatukan beda kapital & spasi", () => {
+    const rows = byPerpetrator([inc({ id: "1", perpetrator: "Pok Maleo" }), inc({ id: "2", perpetrator: " pok  maleo " }), inc({ id: "3", perpetrator: "Pok Kasuari" })]);
+    expect(rows.map((r) => [r.perpetrator, r.count])).toEqual([["Pok Maleo", 2], ["Pok Kasuari", 1]]);
+  });
+
+  it("perkiraan arah meneruskan segmen terakhir", () => {
+    const next = projectNext([{ lat: 0, lng: 100 }, { lat: 0, lng: 101 }]);
+    expect(next?.bearing).toBeCloseTo(90, 0);
+    expect(compassName(next!.bearing)).toBe("timur");
+    expect(next?.to.lng).toBeCloseTo(102, 1);
+    expect(projectNext([{ lat: 0, lng: 100 }])).toBeNull();
   });
 });

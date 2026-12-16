@@ -16,7 +16,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiPost } from "@/lib/client-api";
 import { parseCsv } from "@/lib/csv";
 import {
-  CLUSTER_SOURCE,
   LAPHAR_STATUSES,
   LAPHAR_STATUS_META,
   LAPHAR_SUBSTANCES,
@@ -31,7 +30,7 @@ import {
   type TeamCluster,
 } from "@/lib/domain";
 import { guessMapping, IMPORT_FIELDS, mapSubstance, parseDateId, type ImportField } from "@/lib/laphar-import";
-import { addDays, dailySeries, kpiRows, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
+import { addDays, dailySeries, kpiRows, officerRanking, opsDate, pctDelta, substanceCounts, totalRow, withPrevious } from "@/lib/metrics";
 import { useLaphar } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { Button, SegmentedControl, ToolbarActions } from "@/components/ui";
@@ -74,9 +73,9 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
         <KpiCard title="Laporan Diteruskan" icon="forward_to_inbox" hex="#34d399" value={cur.forwarded} delta={pctDelta(cur.forwarded, prev.forwarded)} spark={series.map((s) => s.forwarded)} sparkLabels={series.map((s) => dayLabel(s.date))} />
         <KpiCard className="col-span-2 sm:col-span-1" title="Rasio Diteruskan" icon="percent" hex="#a78bfa" value={cur.ratio === null ? null : nf.format(cur.ratio)} suffix="%" note={prev.ratio === null ? undefined : `periode lalu ${nf.format(prev.ratio)}%`} />
         <article className="surface col-span-2 flex min-w-0 flex-col gap-gutter-sm p-gutter-lg sm:col-span-1">
-          <h3 className="eyebrow">Per Klaster Tim</h3>
+          <h3 className="eyebrow">Per Tim</h3>
           <table className="w-full text-body-sm">
-            <thead className="sr-only"><tr><th>Klaster</th><th>Laporan</th><th>Diteruskan</th></tr></thead>
+            <thead className="sr-only"><tr><th>Tim</th><th>Laporan</th><th>Diteruskan</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.teamCluster} className="border-b border-white/[0.05] last:border-0">
@@ -91,6 +90,8 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
           <p className="mt-auto text-[11px] text-dark-on-surface-variant">Laporan · Diteruskan · Rasio</p>
         </article>
       </div>
+
+      <OfficerProductivity items={items} from={p.from} to={p.to} />
 
       <article className="surface flex flex-col gap-gutter-sm p-gutter-lg">
         <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
@@ -122,6 +123,46 @@ function LapharSummary({ items, days, setDays }: { items: LapharItemDto[]; days:
         </ul>
       </article>
     </section>
+  );
+}
+
+/** Personil paling produktif (Anev): teratas tiap tim, atau peringkat lengkap satu tim. */
+function OfficerProductivity({ items, from, to }: { items: LapharItemDto[]; from: string; to: string }) {
+  const [team, setTeam] = useState<TeamCluster | "all">("all");
+  const ranking = officerRanking(items, from, to);
+  const rows = team === "all"
+    ? TEAM_CLUSTERS.map((t) => ranking.find((r) => r.teamCluster === t)).filter((r) => r !== undefined).sort((a, b) => b.total - a.total)
+    : ranking.filter((r) => r.teamCluster === team);
+  const max = Math.max(1, ...rows.map((r) => r.total));
+
+  return (
+    <article className="surface flex flex-col gap-gutter-sm p-gutter-lg">
+      <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div>
+          <h3 className="eyebrow">Personil Paling Produktif</h3>
+          <p className="text-body-sm text-dark-on-surface-variant">{team === "all" ? "Teratas di tiap tim" : `Peringkat personil ${TEAM_CLUSTER_META[team].label}`} · laporan terkirim pada periode ini</p>
+        </div>
+        <select aria-label="Pilih tim untuk peringkat personil" value={team} onChange={(e) => setTeam(e.target.value as TeamCluster | "all")} className={cn(inputCls, "h-9 w-full py-0 sm:w-auto")}>
+          <option value="all">Teratas tiap tim</option>
+          {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
+        </select>
+      </header>
+      {rows.length === 0 ? <EmptyState icon="person_off" title="Belum ada laporan" description="Tim ini belum mengirim laporan pada periode ini." /> : (
+        <ol className="flex flex-col">
+          {rows.map((r, i) => (
+            <li key={`${r.teamCluster}:${r.officerCode}`} className="grid grid-cols-[20px_44px_auto_minmax(0,1fr)_auto] items-center gap-gutter-sm border-b border-white/[0.05] py-1.5 last:border-0">
+              <span className="text-right font-mono text-[11px] tabular-nums text-dark-on-surface-variant">{i + 1}</span>
+              <span className="font-mono text-mono-md text-dark-on-surface">{r.officerCode}</span>
+              <span className="w-20"><TeamClusterBadge cluster={r.teamCluster} compact /></span>
+              <span className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+                <span className="block h-full rounded-full" style={{ width: `${(r.total / max) * 100}%`, background: TEAM_CLUSTER_META[r.teamCluster].hex }} />
+              </span>
+              <span className="whitespace-nowrap text-right font-mono text-mono-sm tabular-nums text-dark-on-surface">{r.total} laporan<span className="hidden text-emerald-300 sm:inline"> · {r.forwarded} diteruskan</span></span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
   );
 }
 
@@ -166,6 +207,7 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
   const [err, setErr] = useState<string | null>(null);
   const [today] = useState(() => opsDate(new Date()));
   const m = useMutation({
+    meta: { success: (v) => ((v as { submit: boolean }).submit ? "Butir laporan dikirim." : "Draft butir laporan disimpan.") },
     mutationFn: (body: unknown) => apiPost("/api/laphar", body),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["laphar", front] }); qc.invalidateQueries({ queryKey: ["kpi"] }); onDone(); },
     onError: (e: Error) => setErr(e.message),
@@ -193,7 +235,7 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
           substanceNote: str(f, "substanceNote"),
           substances: subs,
           substancePrimary: primary,
-          source: str(f, "source"),
+          source: str(f, "teamCluster"),
           classification: str(f, "classification"),
           reliability: str(f, "reliability"),
           infoQuality: str(f, "infoQuality"),
@@ -203,7 +245,7 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
     >
       <div className="grid gap-gutter-md sm:grid-cols-3">
         <Field label="Tanggal"><input name="reportDate" type="date" required defaultValue={today} className={inputCls} /></Field>
-        <Field label="Klaster Tim">
+        <Field label="Tim (sumber input)">
           <select name="teamCluster" defaultValue={defaultCluster} className={inputCls}>
             {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
           </select>
@@ -217,7 +259,7 @@ function LapharItemForm({ front, clearance, defaultCluster, onDone }: { front: F
       {subs.includes("lainnya") && <Field label="Keterangan substansi Lainnya"><input name="substanceNote" required maxLength={500} className={inputCls} /></Field>}
       <Field label="Inti Laporan"><textarea name="summary" required rows={4} maxLength={4000} className={inputCls} /></Field>
       <Field label="Keterangan"><input name="remarks" maxLength={1000} className={inputCls} /></Field>
-      <SourceTagFields clearance={clearance} defaultSource={CLUSTER_SOURCE[defaultCluster]} minLevel={2} />
+      <SourceTagFields clearance={clearance} hideSource minLevel={2} />
       <FormError message={err} />
       <FormActions>
         <button type="submit" value="draft" disabled={m.isPending} className={btnSecondary}>Simpan Draft</button>
@@ -235,6 +277,7 @@ function ForwardForm({ item, onDone }: { item: LapharItemDto; onDone: () => void
   const qc = useQueryClient();
   const [err, setErr] = useState<string | null>(null);
   const m = useMutation({
+    meta: { success: "Laporan diteruskan." },
     mutationFn: (forwardedTo: string) => apiPost(`/api/laphar/${item.id}/forward`, { forwardedTo }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["laphar"] }); qc.invalidateQueries({ queryKey: ["kpi"] }); onDone(); },
     onError: (e: Error) => setErr(e.message),
@@ -268,6 +311,7 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
   const [err, setErr] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const m = useMutation({
+    meta: { success: "Rekap laporan diimpor." },
     mutationFn: (body: unknown) => apiPost("/api/laphar/import", body),
     onSuccess: onDone,
     onError: (e: Error) => setErr(e.message),
@@ -332,7 +376,7 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
                 </select>
               </Field>
             ))}
-            <Field label="Klaster Tim untuk semua baris">
+            <Field label="Tim untuk semua baris">
               <select value={cluster} onChange={(e) => setCluster(e.target.value as TeamCluster)} className={inputCls}>
                 {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
               </select>
@@ -367,7 +411,7 @@ function ImportForm({ front, defaultCluster, clearance, onDone }: { front: Front
           type="button"
           disabled={!mapped.length || invalid > 0 || m.isPending}
           className={btnPrimary}
-          onClick={() => m.mutate({ front, rows: mapped.map((r) => ({ ...r, teamCluster: cluster, source: CLUSTER_SOURCE[cluster], classification: clearance === "terbatas" ? "terbatas" : "rahasia", submit: true })) })}
+          onClick={() => m.mutate({ front, rows: mapped.map((r) => ({ ...r, teamCluster: cluster, source: cluster, classification: clearance === "terbatas" ? "terbatas" : "rahasia", submit: true })) })}
         >
           <Icon name="publish" className="text-[18px]" /> Impor {mapped.length ? nf.format(mapped.length) : ""} butir
         </button>
@@ -453,7 +497,7 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
   if (q.isError) return <EmptyState icon="cloud_off" title="Butir laporan harian tidak dapat dimuat" description={q.error.message} />;
 
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
-  const cluster = defaultCluster ?? "timsus";
+  const cluster: TeamCluster = defaultCluster ?? "timsus";
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -467,8 +511,8 @@ export function LapharBoard({ front, clearance, canWrite, canApprove, defaultClu
               <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-dark-outline" />
               <input value={filters.q} onChange={(e) => set("q", e.target.value)} placeholder="Cari inti laporan, sumber, tokoh…" className={cn(inputCls, "w-full pl-9 sm:w-64")} />
             </label>
-            <select aria-label="Filter klaster tim" value={filters.cluster} onChange={(e) => set("cluster", e.target.value as Filters["cluster"])} className={cn(inputCls, "w-full sm:w-auto")}>
-              <option value="all">Semua klaster tim</option>
+            <select aria-label="Filter tim" value={filters.cluster} onChange={(e) => set("cluster", e.target.value as Filters["cluster"])} className={cn(inputCls, "w-full sm:w-auto")}>
+              <option value="all">Semua tim</option>
               {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
             </select>
             <select aria-label="Filter substansi" value={filters.substance} onChange={(e) => set("substance", e.target.value as Filters["substance"])} className={cn(inputCls, "w-full sm:w-auto")}>

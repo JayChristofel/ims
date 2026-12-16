@@ -24,18 +24,20 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-/** Tag wajib setiap input: sumber (1–6), klasifikasi, rating reliabilitas (A–F) & informasi (1–6). */
-export function SourceTagFields({ clearance, defaultSource = "tim_khusus", minLevel = 1, defaultClassification }: { clearance: Classification; defaultSource?: string; minLevel?: number; defaultClassification?: Classification }) {
+/** Tag wajib setiap input: sumber (tim), klasifikasi, rating reliabilitas (A–F) & informasi (1–6). */
+export function SourceTagFields({ clearance, defaultSource = "timsus", minLevel = 1, defaultClassification, hideSource = false }: { clearance: Classification; defaultSource?: string; minLevel?: number; defaultClassification?: Classification; hideSource?: boolean }) {
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance) && clearanceNum(c) >= minLevel);
   return (
     <fieldset className="flex flex-col gap-gutter-md rounded-xl border border-dark-primary/15 bg-dark-primary/[0.03] p-gutter-lg">
       <legend className="eyebrow px-gutter-xs !text-dark-primary">Tag Intelijen · wajib</legend>
       <div className="grid grid-cols-2 gap-gutter-md">
-        <Field label="Sumber Input">
-          <select name="source" required defaultValue={defaultSource} className={inputCls}>
-            {SOURCES.map((s) => <option key={s} value={s}>{SOURCE_META[s].label}</option>)}
-          </select>
-        </Field>
+        {!hideSource && (
+          <Field label="Sumber Input">
+            <select name="source" required defaultValue={defaultSource} className={inputCls}>
+              {SOURCES.map((s) => <option key={s} value={s}>{SOURCE_META[s].label}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Klasifikasi">
           <select name="classification" required defaultValue={defaultClassification && allowed.includes(defaultClassification) ? defaultClassification : allowed.includes("terbatas") ? "terbatas" : allowed[0]} className={inputCls}>
             {allowed.map((c) => <option key={c} value={c}>{CLASSIFICATION_META[c].label} ({CLASSIFICATION_META[c].level})</option>)}

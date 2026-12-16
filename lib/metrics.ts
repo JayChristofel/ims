@@ -155,3 +155,35 @@ export function peakDay(list: SecurityIncidentDto[]): { date: string; count: num
   for (const [date, count] of map) if (!best || count > best.count || (count === best.count && date > best.date)) best = { date, count };
   return best;
 }
+
+export interface OfficerRow { officerCode: string; teamCluster: TeamCluster; total: number; forwarded: number }
+
+/** Produktivitas personil pelapor pada rentang tanggal (draft tidak dihitung), terbanyak dulu. */
+export function officerRanking(items: LapharItemDto[], from: string, to: string): OfficerRow[] {
+  const rows = new Map<string, OfficerRow>();
+  for (const i of items) {
+    if (i.status === "draft" || !inRange(i.reportDate, from, to)) continue;
+    const key = `${i.teamCluster}:${i.officerCode.trim().toUpperCase()}`;
+    const row = rows.get(key) ?? { officerCode: i.officerCode.trim().toUpperCase(), teamCluster: i.teamCluster, total: 0, forwarded: 0 };
+    row.total++;
+    if (i.status === "forwarded") row.forwarded++;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => b.total - a.total || b.forwarded - a.forwarded || a.officerCode.localeCompare(b.officerCode));
+}
+
+/** Nama pelaku disamakan tanpa beda huruf besar/kecil dan spasi ganda agar jumlah aksinya tidak terpecah. */
+export const perpetratorKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Jumlah aksi & korban per pelaku, terbanyak dulu. */
+export function byPerpetrator(list: SecurityIncidentDto[]) {
+  const rows = new Map<string, { key: string; perpetrator: string; count: number; victims: number }>();
+  for (const i of list) {
+    const key = perpetratorKey(i.perpetrator);
+    const row = rows.get(key) ?? { key, perpetrator: i.perpetrator.trim(), count: 0, victims: 0 };
+    row.count++;
+    row.victims += i.victimsSecurity + i.victimsMigrant + i.victimsOap;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => b.count - a.count || b.victims - a.victims || a.perpetrator.localeCompare(b.perpetrator));
+}

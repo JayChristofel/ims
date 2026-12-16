@@ -6,8 +6,8 @@ export type Front = (typeof FRONTS)[number];
 export const PANELS = ["network-map", "movement", "profiling", "reporting", "security-incidents"] as const;
 export type Panel = (typeof PANELS)[number];
 
-/** 3 sumber input (selaras dengan 3 klaster tim: Timsus, Penggalangan, Bantuan Teknologi). */
-export const SOURCES = ["tim_khusus", "galangan", "bantuan_teknologi"] as const;
+/** 7 sumber input = 7 tim pelapor. Dipakai untuk tag sumber data maupun klaster tim (KPI & produktivitas). */
+export const SOURCES = ["tim_1", "tim_2", "tim_3", "tim_4", "tim_5", "timsus", "bantek"] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const CLASSIFICATIONS = ["biasa", "terbatas", "rahasia", "sangat_rahasia"] as const;
@@ -57,17 +57,25 @@ export const PANEL_META: Record<Panel, { label: string; short: string; icon: str
   "security-incidents": { label: "5. Aksi Gangguan Keamanan", short: "Aksi Gangguan Keamanan", icon: "crisis_alert" },
 };
 
-export const SOURCE_META: Record<Source, { label: string; kind: string }> = {
-  tim_khusus: { label: "Tim Khusus", kind: "HUMINT · Debrief" },
-  galangan: { label: "Galangan", kind: "Penggalangan · Jaring Lapangan" },
-  bantuan_teknologi: { label: "Bantuan Teknologi", kind: "SIGINT · OSINT · Udara" },
+export const SOURCE_META: Record<Source, { label: string; short: string; kind: string; icon: string }> = {
+  tim_1: { label: "Tim 1", short: "TIM 1", kind: "Tim lapangan", icon: "groups" },
+  tim_2: { label: "Tim 2", short: "TIM 2", kind: "Tim lapangan", icon: "groups" },
+  tim_3: { label: "Tim 3", short: "TIM 3", kind: "Tim lapangan", icon: "groups" },
+  tim_4: { label: "Tim 4", short: "TIM 4", kind: "Tim lapangan", icon: "groups" },
+  tim_5: { label: "Tim 5", short: "TIM 5", kind: "Tim lapangan", icon: "groups" },
+  timsus: { label: "Timsus", short: "TIMSUS", kind: "Tim khusus", icon: "shield_person" },
+  bantek: { label: "Tim Bantek", short: "BANTEK", kind: "Bantuan teknologi", icon: "memory" },
 };
 
-/** Warna identitas 3 sumber input. */
+/** Warna identitas tiap tim. */
 export const SOURCE_COLOR: Record<Source, string> = {
-  tim_khusus: "#22d3ee",
-  galangan: "#a78bfa",
-  bantuan_teknologi: "#34d399",
+  tim_1: "#60a5fa",
+  tim_2: "#a78bfa",
+  tim_3: "#f472b6",
+  tim_4: "#fbbf24",
+  tim_5: "#fb923c",
+  timsus: "#22d3ee",
+  bantek: "#34d399",
 };
 
 export const CLASSIFICATION_META: Record<Classification, { label: string; level: number }> = {
@@ -196,7 +204,8 @@ export const REPORT_STATUS_META: Record<ReportStatus, { label: string; icon: str
 };
 
 export interface ProfileAffiliation { name: string; role?: string }
-export interface ProfileTimelineItem { date: string; text: string }
+/** `at` (ISO) ada bila jam diisi; koordinat selalu berpasangan. Data lama hanya punya tanggal & uraian. */
+export interface ProfileTimelineItem { date: string; text: string; at?: string; latitude?: number; longitude?: number }
 
 export interface ProfileDto {
   id: string;
@@ -305,18 +314,13 @@ export interface AttachmentDto {
 }
 
 /* ───────── Revisi 1.2: klaster tim, laporan harian, KPI, Aksi Gangguan Keamanan, Bangsit ───────── */
-export const TEAM_CLUSTERS = ["timsus", "penggalangan", "bantek"] as const;
-export type TeamCluster = (typeof TEAM_CLUSTERS)[number];
+export const TEAM_CLUSTERS = SOURCES;
+export type TeamCluster = Source;
 export const isTeamCluster = (v: string): v is TeamCluster => (TEAM_CLUSTERS as readonly string[]).includes(v);
 
-export const TEAM_CLUSTER_META: Record<TeamCluster, { label: string; short: string; icon: string; hex: string }> = {
-  timsus: { label: "Timsus", short: "TIMSUS", icon: "shield_person", hex: "#22d3ee" },
-  penggalangan: { label: "Penggalangan", short: "GALANG", icon: "handshake", hex: "#a78bfa" },
-  bantek: { label: "Bantuan Teknologi", short: "BANTEK", icon: "memory", hex: "#34d399" },
-};
-
-/** Sumber input bawaan untuk tiap klaster tim (Timsus → Tim Khusus, Penggalangan → Galangan, Bantek → Bantuan Teknologi). */
-export const CLUSTER_SOURCE: Record<TeamCluster, Source> = { timsus: "tim_khusus", penggalangan: "galangan", bantek: "bantuan_teknologi" };
+export const TEAM_CLUSTER_META = Object.fromEntries(
+  SOURCES.map((s) => [s, { ...SOURCE_META[s], hex: SOURCE_COLOR[s] }]),
+) as unknown as Record<TeamCluster, { label: string; short: string; icon: string; hex: string }>;
 
 export const LAPHAR_SUBSTANCES = [
   "pergerakan",

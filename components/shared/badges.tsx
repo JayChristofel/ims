@@ -77,13 +77,13 @@ export function ThreatLevelBadge({ level, className }: { level: ThreatLevel; cla
 
 /* ───────── Revisi 1.2 ───────── */
 
-/** Klaster tim (Timsus / Penggalangan / Bantuan Teknologi). null = pimpinan lintas klaster. */
+/** Tim (Tim 1–5 / Timsus / Tim Bantek). null = pimpinan lintas tim. */
 export function TeamClusterBadge({ cluster, className, compact = false }: { cluster: TeamCluster | null; className?: string; compact?: boolean }) {
   if (!cluster) {
     return (
       <span className={cn(pill, "border-white/10 bg-white/[0.04] text-dark-on-surface-variant", className)}>
         <Icon name="hub" className={pillIcon} />
-        {compact ? "LINTAS" : "Lintas klaster"}
+        {compact ? "LINTAS" : "Lintas tim"}
       </span>
     );
   }

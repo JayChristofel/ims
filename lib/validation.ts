@@ -99,7 +99,17 @@ export const profileBody = z.object({
   threatLevel: z.enum(THREAT_LEVELS).default("low"),
   affiliations: z.array(z.object({ name: z.string().trim().min(1).max(160), role: optText(120) })).max(50).default([]),
   timeline: z
-    .array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus YYYY-MM-DD."), text: z.string().trim().min(1).max(1000) }))
+    .array(
+      z
+        .object({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus YYYY-MM-DD."),
+          text: z.string().trim().min(1).max(1000),
+          at: z.iso.datetime().optional(),
+          latitude: z.number().min(-90).max(90).optional(),
+          longitude: z.number().min(-180).max(180).optional(),
+        })
+        .refine((t) => (t.latitude === undefined) === (t.longitude === undefined), { message: "Latitude dan longitude harus diisi berpasangan." }),
+    )
     .max(200)
     .default([]),
   tags: strList(30, 40),

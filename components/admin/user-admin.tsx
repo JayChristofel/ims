@@ -17,6 +17,7 @@ import { RoleAdmin } from "@/components/admin/role-admin";
 import type { ManagedUser } from "@/lib/access";
 import { UI_MODE } from "@/lib/mock-api";
 import { useAccessStore } from "@/stores/access-store";
+import { toast } from "@/stores/toast-store";
 
 const emptyUser = (): ManagedUser => ({ id: crypto.randomUUID(), email: "", fullName: "", role: "viewer", clearance: "biasa", frontAccess: [], unit: null, isActive: true, teamCluster: null });
 
@@ -26,6 +27,7 @@ function UserForm({ u, isNew, self, users, onDone }: { u: ManagedUser; isNew: bo
   const setUsers = useAccessStore((s) => s.setUsers);
   const [error, setError] = useState<string | null>(null);
   const m = useMutation({
+    meta: { success: isNew ? "Pengguna ditambahkan." : "Perubahan pengguna disimpan." },
     mutationFn: async (fd: FormData) => {
       const raw = String(fd.get("teamCluster") ?? "");
       const next = {
@@ -66,9 +68,9 @@ function UserForm({ u, isNew, self, users, onDone }: { u: ManagedUser; isNew: bo
         </Field>
       </div>
       {self && <input type="hidden" name="role" value={u.role} />}
-      <Field label="Klaster Tim" hint="Timsus, Penggalangan, atau Bantuan Teknologi. Kosongkan untuk pimpinan/admin lintas klaster.">
+      <Field label="Tim" hint="Tim 1–5, Timsus, atau Tim Bantek. Kosongkan untuk pimpinan/admin lintas tim.">
         <select name="teamCluster" defaultValue={u.teamCluster ?? ""} className={inputCls}>
-          <option value="">— Lintas klaster —</option>
+          <option value="">— Lintas tim —</option>
           {TEAM_CLUSTERS.map((c) => <option key={c} value={c}>{TEAM_CLUSTER_META[c].label}</option>)}
         </select>
       </Field>
@@ -136,7 +138,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
             <caption className="sr-only">Daftar pengguna sistem</caption>
             <thead>
               <tr>
-                {["Pengguna", "Peran", "Klaster", "Clearance", "Front", "Status", ""].map((h, i) => <th key={i} scope="col">{h || <span className="sr-only">Aksi</span>}</th>)}
+                {["Pengguna", "Peran", "Tim", "Clearance", "Front", "Status", ""].map((h, i) => <th key={i} scope="col">{h || <span className="sr-only">Aksi</span>}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -172,7 +174,7 @@ export function UserAdmin({ selfId }: { selfId: string }) {
                     <span className="flex justify-end gap-gutter-xs">
                       <button type="button" onClick={() => setEditing({ user: u, isNew: false })} className={cn(btnSecondary, "h-8 px-3 py-0")}><Icon name="edit" className="text-[16px]" />Ubah</button>
                       {UI_MODE && u.id !== selfId && (
-                        <IconButton icon="delete" label={`Hapus ${u.fullName}`} iconClassName="text-[18px]" className="h-8 w-8 hover:!bg-red-500/10 hover:!text-red-200" onClick={() => { if (window.confirm(`Hapus pengguna ${u.fullName}?`)) setUsers(list.filter((x) => x.id !== u.id)); }} />
+                        <IconButton icon="delete" label={`Hapus ${u.fullName}`} iconClassName="text-[18px]" className="h-8 w-8 hover:!bg-red-500/10 hover:!text-red-200" onClick={() => { if (!window.confirm(`Hapus pengguna ${u.fullName}?`)) return; setUsers(list.filter((x) => x.id !== u.id)); toast("success", `Pengguna ${u.fullName} dihapus.`); }} />
                       )}
                     </span>
                   </td>

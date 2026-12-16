@@ -188,6 +188,7 @@ export function QuickPersonForm({ front, clearance, existing, onTrackExisting, o
   const [photo, setPhoto] = useState<string | null>(null);
   const similar = similarNames(name, existing.map((e) => ({ ...e, fullName: e.label, aliases: e.profile?.aliases ?? [] })), 0.55);
   const m = useMutation({
+    meta: { success: "Orang baru ditambahkan." },
     mutationFn: (body: unknown) => apiPost<{ nodeId: string; profileId: string }>("/api/movement/persons", body),
     onSuccess: async (r) => {
       await Promise.all([qc.invalidateQueries({ queryKey: ["network", front] }), qc.invalidateQueries({ queryKey: ["profiles", front] })]);

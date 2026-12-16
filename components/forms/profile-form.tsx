@@ -6,6 +6,7 @@ import { apiPatch, apiPost } from "@/lib/client-api";
 import { CLASSIFICATIONS, CLASSIFICATION_META, THREAT_LEVELS, THREAT_META, clearanceNum, type Classification, type Front, type ProfileDto } from "@/lib/domain";
 import { btnPrimary, btnSecondary, Field, FormActions, FormError, inputCls, str } from "./fields";
 import { PhotoField } from "./photo-field";
+import { fromTimelineRows, TimelineField, toTimelineRows } from "./timeline-field";
 
 const lines = (s: string | undefined) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 const csv = (s: string | undefined) => (s ?? "").split(",").map((l) => l.trim()).filter(Boolean);
@@ -13,11 +14,13 @@ const csv = (s: string | undefined) => (s ?? "").split(",").map((l) => l.trim())
 export function ProfileForm({ front, clearance, profile, onDone }: { front: Front; clearance: Classification; profile?: ProfileDto; onDone: (id?: string) => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [timeline, setTimeline] = useState(() => toTimelineRows(profile?.timeline ?? []));
   const [photo, setPhoto] = useState<string | null>(profile?.photoUrl ?? null);
   const photoChanged = photo !== (profile?.photoUrl ?? null);
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
 
   const m = useMutation({
+    meta: { success: profile ? "Perubahan profil disimpan." : "Profil dibuat." },
     mutationFn: async (fd: FormData) => {
       const body = {
         fullName: str(fd, "fullName"),
@@ -31,11 +34,7 @@ export function ProfileForm({ front, clearance, profile, onDone }: { front: Fron
           const [name, role] = l.split("|").map((x) => x.trim());
           return { name, role: role || undefined };
         }),
-        // "YYYY-MM-DD | uraian" per baris
-        timeline: lines(str(fd, "timeline")).map((l) => {
-          const [date, ...rest] = l.split("|");
-          return { date: date.trim(), text: rest.join("|").trim() };
-        }),
+        timeline: fromTimelineRows(timeline),
         // Foto hanya dikirim bila berubah (null = hapus).
         ...(photoChanged ? { photoUrl: photo } : {}),
       };
@@ -80,9 +79,7 @@ export function ProfileForm({ front, clearance, profile, onDone }: { front: Fron
       <Field label="Afiliasi" hint="Satu per baris: Nama | Peran">
         <textarea name="affiliations" rows={3} defaultValue={profile?.affiliations.map((a) => (a.role ? `${a.name} | ${a.role}` : a.name)).join("\n")} className={`${inputCls} font-mono`} />
       </Field>
-      <Field label="Timeline Aktivitas" hint="Satu per baris: YYYY-MM-DD | uraian">
-        <textarea name="timeline" rows={4} defaultValue={profile?.timeline.map((t) => `${t.date} | ${t.text}`).join("\n")} className={`${inputCls} font-mono`} />
-      </Field>
+      <TimelineField rows={timeline} onChange={setTimeline} />
       <Field label="Tag" hint="Pisahkan dengan koma.">
         <input name="tags" defaultValue={profile?.tags.join(", ")} className={inputCls} />
       </Field>

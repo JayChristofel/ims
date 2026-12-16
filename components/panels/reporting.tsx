@@ -52,6 +52,7 @@ function NewReportForm({ front, clearance, onDone }: { front: Front; clearance: 
   const [error, setError] = useState<string | null>(null);
   const allowed = CLASSIFICATIONS.filter((c) => clearanceNum(c) <= clearanceNum(clearance));
   const m = useMutation({
+    meta: { success: "Laporan dibuat." },
     mutationFn: (fd: FormData) => apiPost<{ id: string }>("/api/reports", { front, reportDate: fd.get("reportDate"), classification: fd.get("classification") }),
     onSuccess: async ({ id }) => {
       await qc.invalidateQueries({ queryKey: ["reports"] });
@@ -91,11 +92,13 @@ function ReportEditor({ report, canWrite, canApprove }: { report: ReportDetailDt
     await qc.invalidateQueries({ queryKey: ["intel"] });
   };
   const save = useMutation({
+    meta: { success: "Laporan disimpan." },
     mutationFn: () => apiPatch(`/api/reports/${report.id}`, { content, summary: summary.trim() || null }),
     onSuccess: refresh,
     onError: (e: Error) => setError(e.message),
   });
   const go = useMutation({
+    meta: { success: (to) => `Status laporan: ${REPORT_STATUS_META[to as ReportStatus].label}.` },
     mutationFn: async (to: ReportStatus) => {
       if (dirty && editable) await apiPatch(`/api/reports/${report.id}`, { content, summary: summary.trim() || null });
       return apiPost(`/api/reports/${report.id}/transition`, { to });

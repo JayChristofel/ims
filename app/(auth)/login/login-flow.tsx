@@ -2,14 +2,10 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { getAuthStep, signIn, verifyMfa, type LoginState, type MfaResult } from "./actions";
+import { AuthSwitch, ErrorBanner, inputClass, PasswordField, primaryBtn, TextField } from "../auth-ui";
 import { Icon } from "@/components/ui/icon";
 
 const INITIAL: LoginState = { step: "credentials" };
-
-const inputClass =
-  "h-11 w-full rounded-xl border border-white/10 bg-black/30 text-body-md text-dark-on-surface transition-colors placeholder:text-dark-outline hover:border-white/20 focus:border-dark-primary/60 focus:outline-none focus:ring-2 focus:ring-dark-primary/20";
-const primaryBtn =
-  "inline-flex h-11 w-full items-center justify-center gap-gutter-sm rounded-xl bg-gradient-to-b from-cyan-300 to-cyan-500 px-gutter-lg font-label text-label-lg font-semibold text-[#04121a] shadow-[0_10px_30px_-10px_rgba(34,211,238,0.8)] transition-all duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#04060c] disabled:cursor-not-allowed disabled:opacity-60";
 
 export function LoginFlow() {
   const [credState, credAction, credPending] = useActionState(signIn, INITIAL);
@@ -50,23 +46,7 @@ export function LoginFlow() {
 
       {step.step === "credentials" ? (
         <form action={credAction} className="flex flex-col gap-gutter-md" noValidate>
-          <label className="flex w-full flex-col gap-gutter-xs">
-            <span className="eyebrow">Email Operasional</span>
-            <div className="relative flex items-center">
-              <span className="msym pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
-                badge
-              </span>
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="username"
-                inputMode="email"
-                placeholder="operator@lensa.mil.id"
-                className={`${inputClass} pl-10 pr-gutter-md`}
-              />
-            </div>
-          </label>
+          <TextField label="Email Operasional" icon="badge" name="email" type="email" required autoComplete="username" inputMode="email" placeholder="operator@lensa.mil.id" />
 
           <PasswordField />
 
@@ -119,47 +99,8 @@ export function LoginFlow() {
         <p className="flex items-start gap-gutter-sm text-pretty text-body-sm text-dark-on-surface-variant"><Icon name="shield" className="text-[16px] text-dark-primary" />
           Akses dibatasi sesuai Clearance Level (1–4) dan daftar Front Access pada akun Anda.
         </p>
+        {step.step === "credentials" && <AuthSwitch text="Belum punya akun?" href="/signup" label="Daftar" />}
       </footer>
     </article>
-  );
-}
-
-function PasswordField() {
-  const [visible, setVisible] = useState(false);
-  return (
-    <label className="flex w-full flex-col gap-gutter-xs">
-      <span className="eyebrow">Kata Sandi</span>
-      <div className="relative flex items-center">
-        <span className="msym pointer-events-none absolute left-gutter-md text-[20px] text-dark-on-surface-variant" aria-hidden="true">
-          lock
-        </span>
-        <input
-          name="password"
-          type={visible ? "text" : "password"}
-          required
-          autoComplete="current-password"
-          className={`${inputClass} pl-10 pr-10`}
-        />
-        <button
-          type="button"
-          onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-          className="absolute right-gutter-sm p-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface"
-        >
-          <span className="msym text-[20px]" aria-hidden="true">
-            {visible ? "visibility_off" : "visibility"}
-          </span>
-        </button>
-      </div>
-    </label>
-  );
-}
-
-function ErrorBanner({ message }: { message: string }) {
-  return (
-    <div role="alert" className="flex items-center gap-gutter-sm rounded-xl border border-red-400/30 bg-red-500/10 px-gutter-md py-gutter-sm">
-      <Icon name="error" className="text-[20px] text-red-300" />
-      <span className="text-body-sm text-dark-on-surface">{message}</span>
-    </div>
   );
 }

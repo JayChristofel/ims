@@ -72,3 +72,12 @@ Hook yang terkait responsif ada di `@/lib/hooks`:
 
 - `Icon` memakai font lokal `public/fonts/material-symbols.woff2` (kelas `.msym`). Skala: 12 (badge) · 16 · 18 · 20 (default) · 24 · 32.
 - Waktu ditampilkan dalam zona perangkat pengguna; pakai `zoneLabel`/`useZoneLabel` dari `lib/time.ts`, jangan menulis "WIT" langsung.
+
+## Notifikasi (toast)
+
+Satu `Toaster` terpasang di `QueryProvider`; halaman tidak perlu memasang apa pun.
+
+- **Mutasi TanStack Query** (cara utama): tambahkan `meta: { success: "Profil dihapus." }` pada `useMutation`.
+  Tambahkan `errorToast: true` untuk aksi di luar form (mis. hapus). Error form tetap ditampilkan di dalam form.
+- **Aksi tanpa mutasi:** `toast("success" | "error" | "info", pesan)` dari `stores/toast-store.ts`.
+- Sukses dan info hilang sendiri setelah 4 detik; error tetap tampil sampai ditutup.

@@ -2,7 +2,7 @@
 
 /**
  * Dashboard (halaman "/") — gambaran sekilas front aktif, disusun per TEMA, bukan per modul:
- *   Indikator utama → Situasi keamanan → Sasaran prioritas → Aktivitas & isu → Pelaporan & tindak lanjut.
+ *   Situasi keamanan → Indikator utama → Sasaran prioritas → Aktivitas & isu → Pelaporan & tindak lanjut.
  * Setiap tema menggabungkan data dari beberapa modul (Peta Jaringan, Mapping Pergerakan, Anteseden/Profiling,
  * Pelaporan Harian, Aksi Gangguan Keamanan, Bangsit). Angka dihitung dengan query & helper yang sama dengan
  * halaman modulnya sehingga selalu konsisten, dan filter sumber input di sidebar ikut berlaku.
@@ -161,6 +161,14 @@ export function Dashboard() {
         }
       />
 
+      <section aria-labelledby="dash-keamanan" className="flex flex-col gap-gutter-md">
+        <ThemeHeading id="dash-keamanan" title="Situasi Keamanan" description="Aksi gangguan, korban, dan wilayah rawan." />
+        <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-3">
+          <IncidentTrend front={front} q={incidents} list={incList} today={today} cur30={cur30} className="xl:col-span-2" />
+          <HotspotPanel front={front} loading={incidents.isPending} error={incidents.isError ? incidents.error.message : null} cur30={cur30} prev30={prev30} />
+        </div>
+      </section>
+
       <section aria-labelledby="dash-indikator" className="flex flex-col gap-gutter-md">
         <ThemeHeading id="dash-indikator" title="Indikator Utama" description="Perubahan dibandingkan periode yang sama sebelumnya." />
         <div className="grid grid-cols-2 gap-gutter-sm sm:gap-gutter-md lg:grid-cols-4">
@@ -193,14 +201,6 @@ export function Dashboard() {
           <MetricTile label="Perlu tindakan" icon="pending_actions" hex="#f59e0b"
             loading={reports.isPending || laphar.isPending || bangsit.isPending} value={actionTotal} warn={actionTotal > 0}
             hint={actions.filter((a) => a.count > 0).slice(0, 2).map((a) => `${a.count} ${a.short}`).join(" · ") || "Semua beres"} />
-        </div>
-      </section>
-
-      <section aria-labelledby="dash-keamanan" className="flex flex-col gap-gutter-md">
-        <ThemeHeading id="dash-keamanan" title="Situasi Keamanan" description="Aksi gangguan, korban, dan wilayah rawan." />
-        <div className="grid grid-cols-1 gap-gutter-lg xl:grid-cols-3">
-          <IncidentTrend front={front} q={incidents} list={incList} today={today} cur30={cur30} className="xl:col-span-2" />
-          <HotspotPanel front={front} loading={incidents.isPending} error={incidents.isError ? incidents.error.message : null} cur30={cur30} prev30={prev30} />
         </div>
       </section>
 

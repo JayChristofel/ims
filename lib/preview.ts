@@ -124,7 +124,7 @@ export function previewWaypoints(front: Front): WaypointDto[] {
         timestamp: ago((track.length - i) * 9 + t * 3),
         description: `Titik pergerakan fiktif ${ent.label} #${i + 1}.`,
         evidenceUrl: n === 3 ? "https://example.com/bukti" : null,
-        source: i % 2 === 0 ? "bantuan_teknologi" : "galangan",
+        source: i % 2 === 0 ? "bantek" : "tim_1",
         classification: "terbatas",
         reliability: "B",
         infoQuality: "2",
@@ -193,7 +193,7 @@ export function previewProfiles(front: Front): ProfileDto[] {
       threatLevel: threat[i % 4],
       affiliations: [{ name: "Koalisi Nusantara", role: "Anggota inti" }, { name: "Yayasan Cakrawala" }],
       timeline: [
-        { date: "2026-12-14", text: "Terpantau menghadiri pertemuan tertutup di lokasi tidak resmi." },
+        { date: "2026-12-14", at: new Date("2026-12-14T19:30:00").toISOString(), latitude: -6.2615, longitude: 106.8106, text: "Terpantau menghadiri pertemuan tertutup di lokasi tidak resmi." },
         { date: "2026-12-10", text: "Komunikasi satelit diintersep, 3 kontak baru teridentifikasi." },
         { date: "2026-11-28", text: "Perjalanan lintas provinsi dengan 2 pengawal." },
       ],
@@ -292,9 +292,9 @@ export function previewUsers(): AdminUserDto[] {
   return [
     { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true, teamCluster: null },
     { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true, teamCluster: "bantek" },
-    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Tim Khusus", isActive: true, teamCluster: "timsus" },
+    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Timsus", isActive: true, teamCluster: "timsus" },
     { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true, teamCluster: null },
-    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false, teamCluster: "penggalangan" },
+    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false, teamCluster: "tim_2" },
   ];
 }
 

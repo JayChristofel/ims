@@ -24,7 +24,7 @@ npm run dev
 ### 0. Mode UI-only (default)
 
 Tanpa env apa pun, `npm run dev` berjalan **tanpa login dan tanpa backend**: user tiruan (super_admin), data fiktif (`lib/preview.ts`),
-penulisan ditolak (403). `/login` dialihkan ke `/` (lihat tampilannya di `/login?lihat=1`).
+penulisan ditolak (403). Halaman `/login` dan `/signup` bisa dibuka langsung; keduanya hanya tampilan (akun tidak disimpan). Pendaftaran tidak memakai Supabase.
 Untuk menyalakan backend nyata set `LENSA_BACKEND=1` (wajib di produksi) dan isi env Supabase.
 
 ### 1. Terapkan schema

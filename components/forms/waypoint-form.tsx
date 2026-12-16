@@ -31,6 +31,7 @@ export function WaypointForm({
   const [error, setError] = useState<string | null>(null);
 
   const m = useMutation({
+    meta: { success: "Waypoint ditambahkan." },
     mutationFn: (fd: FormData) => {
       const local = str(fd, "timestamp");
       return apiPost("/api/movement/waypoints", {
@@ -78,7 +79,7 @@ export function WaypointForm({
       <Field label="Waktu Kejadian"><input name="timestamp" type="datetime-local" required defaultValue={nowLocal()} className={`${inputCls} font-mono`} /></Field>
       <Field label="Deskripsi"><textarea name="description" rows={2} maxLength={2000} className={inputCls} /></Field>
       <Field label="Tautan Bukti (http/https)"><input name="evidenceUrl" type="url" maxLength={2000} className={inputCls} placeholder="https://…" /></Field>
-      <SourceTagFields clearance={clearance} defaultSource="bantuan_teknologi" />
+      <SourceTagFields clearance={clearance} defaultSource="bantek" />
       <FormError message={error} />
       <FormActions>
         <button type="button" onClick={onDone} className={btnSecondary}>Batal</button>

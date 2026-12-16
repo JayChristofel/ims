@@ -19,6 +19,7 @@ export function Attachments({ resourceType, resourceId, front, classification, c
   const [error, setError] = useState<string | null>(null);
 
   const upload = useMutation({
+    meta: { success: "Lampiran diunggah." },
     mutationFn: async (file: File) => {
       if (UI_MODE) return mockWrite();
       const fd = new FormData();
@@ -35,9 +36,9 @@ export function Attachments({ resourceType, resourceId, front, classification, c
     onError: (e: Error) => setError(e.message),
   });
   const del = useMutation({
+    meta: { success: "Lampiran dihapus.", errorToast: true },
     mutationFn: (id: string) => apiDelete(`/api/attachments/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["attachments", resourceType, resourceId] }),
-    onError: (e: Error) => setError(e.message),
   });
 
   return (

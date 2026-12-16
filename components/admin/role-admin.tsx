@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { ACTIONS, ACTION_LABEL, ALL_PERMISSIONS, MODULES, togglePermission, type Action, type ManagedUser, type Permission, type RoleDef } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { useAccessStore } from "@/stores/access-store";
+import { toast } from "@/stores/toast-store";
 
 function RoleForm({ role, taken, onSave, onCancel }: { role: RoleDef | null; taken: string[]; onSave: (r: RoleDef) => void; onCancel: () => void }) {
   const roles = useAccessStore((s) => s.roles);
@@ -97,7 +98,7 @@ export function RoleAdmin({ users, editable }: { users: ManagedUser[]; editable:
                 className={btnDanger}
                 disabled={members(role.id) > 0}
                 title={members(role.id) > 0 ? "Pindahkan penggunanya ke peran lain dulu" : undefined}
-                onClick={() => { if (window.confirm(`Hapus peran ${role.label}?`)) removeRole(role.id); }}
+                onClick={() => { if (!window.confirm(`Hapus peran ${role.label}?`)) return; removeRole(role.id); toast("success", `Peran ${role.label} dihapus.`); }}
               >
                 <Icon name="delete" className="text-[18px]" />Hapus
               </button>
@@ -126,7 +127,7 @@ export function RoleAdmin({ users, editable }: { users: ManagedUser[]; editable:
                           aria-label={`${ACTION_LABEL[a]} ${m.label}`}
                           checked={granted.has(`${m.id}.${a}`)}
                           disabled={locked}
-                          onChange={() => saveRole({ ...role, permissions: togglePermission(role.permissions, m.id, a) })}
+                          onChange={() => { saveRole({ ...role, permissions: togglePermission(role.permissions, m.id, a) }); toast("success", `Izin peran ${role.label} diperbarui.`); }}
                         />
                       ) : (
                         <span className="text-dark-outline" aria-hidden="true">—</span>
@@ -151,7 +152,7 @@ export function RoleAdmin({ users, editable }: { users: ManagedUser[]; editable:
           role={form === "edit" ? role : null}
           taken={roles.filter((r) => form === "new" || r.id !== role.id).map((r) => r.label.toLowerCase())}
           onCancel={() => setForm(null)}
-          onSave={(r) => { saveRole(r); setSelectedId(r.id); setForm(null); }}
+          onSave={(r) => { saveRole(r); setSelectedId(r.id); setForm(null); toast("success", form === "new" ? `Peran ${r.label} dibuat.` : `Peran ${r.label} diperbarui.`); }}
         />
       </Modal>
     </div>

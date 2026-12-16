@@ -112,18 +112,18 @@ export function NetworkGraph({ front, clearance, canWrite }: { front: Front; cle
   const big = nodes.length > BIG_NODES;
 
   const delNode = useMutation({
+    meta: { success: "Node dihapus.", errorToast: true },
     mutationFn: (id: string) => apiDelete(`/api/network/nodes/${id}`),
     onSuccess: async () => {
       closeDetail();
       setSelectedId(null);
       await qc.invalidateQueries({ queryKey: ["network", front] });
     },
-    onError: (e: Error) => setStatus(e.message),
   });
   const delEdge = useMutation({
+    meta: { success: "Relasi dihapus.", errorToast: true },
     mutationFn: (id: string) => apiDelete(`/api/network/edges/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["network", front] }),
-    onError: (e: Error) => setStatus(e.message),
   });
 
   /* ───────── Sorotan: pencarian, hover, seleksi ───────── */

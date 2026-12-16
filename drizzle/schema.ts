@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const frontType = pgEnum("front_type", ["politik", "bersenjata", "clandestine"]);
-export const sourceType = pgEnum("source_type", ["tim_khusus", "galangan", "bantuan_teknologi"]);
+export const sourceType = pgEnum("source_type", ["tim_1", "tim_2", "tim_3", "tim_4", "tim_5", "timsus", "bantek"]);
 export const classificationLevel = pgEnum("classification_level", ["biasa", "terbatas", "rahasia", "sangat_rahasia"]);
 export const nodeType = pgEnum("node_type", ["person", "organization", "location", "event", "asset"]);
 export const edgeType = pgEnum("edge_type", ["affiliation", "communication", "financial", "kinship", "command"]);

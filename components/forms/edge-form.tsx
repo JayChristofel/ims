@@ -34,6 +34,7 @@ export function EdgeForm({
   const [error, setError] = useState<string | null>(null);
 
   const m = useMutation({
+    meta: { success: "Relasi ditambahkan." },
     mutationFn: (fd: FormData) =>
       apiPost("/api/network/edges", {
         front,

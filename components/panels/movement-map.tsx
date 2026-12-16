@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
+import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WaypointForm } from "@/components/forms/waypoint-form";
@@ -12,8 +12,9 @@ import { Modal } from "@/components/shared/modal";
 import { Skeleton } from "@/components/shared/skeleton";
 import { apiDelete } from "@/lib/client-api";
 import { SOURCE_META, type Classification, type Front, type WaypointDto } from "@/lib/domain";
-import { circleRing, fmtCoord, haversineKm } from "@/lib/geo";
-import { basemapStyle, cityDot, keepOverlays, transformRequest, type Basemap } from "@/lib/map-styles";
+import { circleRing, compassName, fmtCoord, haversineKm, projectNext } from "@/lib/geo";
+import { useZoneLabel } from "@/lib/time";
+import { arrowIcon, basemapStyle, cityDot, keepOverlays, transformRequest, type Basemap } from "@/lib/map-styles";
 import { useNetwork, useProfiles, useWaypoints } from "@/lib/queries";
 import { PERSON_COLORS, PickFromProfiling, QuickPersonForm, TrackedPersonsPanel, type PersonEntry } from "@/components/panels/tracked-persons";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,25 @@ interface Geofence { id: number; center: { lat: number; lng: number }; radiusKm:
 const FRONT_COLOR: Record<Front, string> = { politik: "#8b5cf6", bersenjata: "#ef4444", clandestine: "#f59e0b" };
 const dtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
+const shortDtf = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
 const toolBtn = btnTool;
+
+/** Label di atas titik peta (DOM, sehingga tampil di semua basemap tanpa bergantung pada glyph gaya peta). */
+function mapLabel(text: string, color: string, dim: boolean, dashed = false): HTMLDivElement {
+  const el = document.createElement("div");
+  el.textContent = text;
+  el.style.cssText = `pointer-events:none;white-space:nowrap;font:600 10.5px var(--font-jetbrains-mono,monospace);color:#f8fafc;background:rgba(6,10,20,.88);border:1px ${dashed ? "dashed" : "solid"} ${color};border-radius:6px;padding:2px 6px;opacity:${dim ? 0.3 : 1}`;
+  return el;
+}
+
+/** Titik milik satu orang, urut waktu. */
+function byPersonSorted(list: WaypointDto[]): Map<string, WaypointDto[]> {
+  const out = new Map<string, WaypointDto[]>();
+  for (const w of list) if (w.entityId) out.set(w.entityId, [...(out.get(w.entityId) ?? []), w]);
+  for (const items of out.values()) items.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  return out;
+}
 
 const emptyFc = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
 
@@ -58,6 +77,10 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   // Basemap yang sedang terpasang di peta (dibaca saat inisialisasi & saat ganti gaya).
   const appliedBase = useRef<Base>(base);
   const [heat, setHeat] = useState(false);
+  const [labels, setLabels] = useState(true);
+  const [projection, setProjection] = useState(true);
+  const zone = useZoneLabel();
+  const mlRef = useRef<typeof import("maplibre-gl") | null>(null);
   const [pending, setPending] = useState<{ lat: number; lng: number } | null>(null);
   const [draft, setDraft] = useState<[number, number][]>([]);
   const [routes, setRoutes] = useState<[number, number][][]>([]);
@@ -111,9 +134,9 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
   };
 
   const del = useMutation({
+    meta: { success: "Waypoint dihapus.", errorToast: true },
     mutationFn: (id: string) => apiDelete(`/api/movement/waypoints/${id}`),
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ["waypoints", front] }), qc.invalidateQueries({ queryKey: ["intel"] })]),
-    onError: (e: Error) => setError(e.message),
   });
 
   // Inisialisasi peta (client-only).
@@ -122,6 +145,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     let created: MlMap | undefined;
     (async () => {
       const ml = await import("maplibre-gl");
+      mlRef.current = ml;
       if (cancelled || !containerRef.current) return;
       // Worker disajikan dari public/ (lihat scripts/copy-maplibre-worker.mjs); tanpa ini tile tidak pernah dirender.
       ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
@@ -149,6 +173,8 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       // MapLibre v6: listener "styleimagemissing" tidak bisa lagi menyuplai gambar; gunakan resolver.
       map.setMissingStyleImageResolver((id) => {
         if (id === "circle-11" && !map.hasImage(id)) map.addImage(id, cityDot(), { pixelRatio: 2 });
+        // Panah arah gerak; dipasang ulang otomatis bila hilang setelah ganti basemap.
+        if (id === "sas-arrow" && !map.hasImage(id)) map.addImage(id, arrowIcon(), { pixelRatio: 2 });
       });
 
       map.on("load", () => {
@@ -161,6 +187,9 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         map.addLayer({ id: "routes-glow", type: "line", source: "routes", filter: actual, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 9, "line-opacity": ["case", ["get", "dim"], 0.04, 0.2], "line-blur": 4 } });
         map.addLayer({ id: "routes-line", type: "line", source: "routes", filter: actual, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 2.6, "line-opacity": ["case", ["get", "dim"], 0.22, 0.95] } });
         map.addLayer({ id: "pred-line", type: "line", source: "routes", filter: ["==", ["get", "kind"], "predicted"], paint: { "line-color": "#e2e8f0", "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.85 } });
+        map.addLayer({ id: "proj-line", type: "line", source: "routes", filter: ["==", ["get", "kind"], "projected"], paint: { "line-color": ["get", "color"], "line-width": 2.4, "line-dasharray": [1.5, 1.5], "line-opacity": ["case", ["get", "dim"], 0.2, 0.9] } });
+        // Satu panah di tengah tiap segmen menunjukkan urutan/arah gerak.
+        map.addLayer({ id: "route-arrows", type: "symbol", source: "routes", filter: ["==", ["get", "kind"], "leg"], layout: { "symbol-placement": "line-center", "icon-image": "sas-arrow", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["case", ["get", "dim"], 0.25, 1] } });
         map.addLayer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#22c55e", "line-width": 2.5 } });
         map.addLayer({ id: "wp-glow", type: "circle", source: "waypoints", paint: { "circle-radius": 16, "circle-color": ["get", "color"], "circle-opacity": 0.28, "circle-blur": 1 } });
         map.addLayer({ id: "wp", type: "circle", source: "waypoints", paint: { "circle-radius": 6, "circle-color": ["get", "color"], "circle-opacity": ["case", ["get", "dim"], 0.3, 1], "circle-stroke-opacity": ["case", ["get", "dim"], 0.3, 1], "circle-stroke-width": ["case", ["get", "alert"], 3, 1.5], "circle-stroke-color": ["case", ["get", "alert"], "#ffffff", "#04060c"] } });
@@ -193,6 +222,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
               root.append(d);
             };
             line("Waktu", p.time);
+            if (p.order) line("Urutan", p.order);
             if (p.entity) line("Entitas", p.entity);
             line("Sumber", p.source);
             line("Koordinat", p.coord);
@@ -276,6 +306,10 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
     if (!map || !ready) return;
     const set = (id: string, data: GeoJSON.FeatureCollection) => (map.getSource(id) as GeoJSONSource | undefined)?.setData(data);
 
+    const tracks = byPersonSorted(visible);
+    const order = new Map<string, string>();
+    for (const list of tracks.values()) list.forEach((w, i) => order.set(w.id, `${i + 1} dari ${list.length}`));
+
     set("waypoints", {
       type: "FeatureCollection",
       features: visible.map((w: WaypointDto) => ({
@@ -287,6 +321,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
           dim: !!focus && w.entityId !== focus,
           alert: alertIds.has(w.id),
           time: dtf.format(new Date(w.timestamp)),
+          order: order.get(w.id) ?? "",
           entity: w.entityLabel ?? "",
           source: SOURCE_META[w.source].label,
           coord: `${fmtCoord(w.latitude)}, ${fmtCoord(w.longitude)}`,
@@ -296,18 +331,23 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
       })),
     });
 
-    // Rute per entitas (urut waktu) + rute prediksi manual.
-    const byEntity = new Map<string, WaypointDto[]>();
-    for (const w of visible) if (w.entityId) byEntity.set(w.entityId, [...(byEntity.get(w.entityId) ?? []), w]);
+    // Rute per entitas (urut waktu), segmen untuk panah, perkiraan arah, dan rute prediksi manual.
     const lines: GeoJSON.Feature[] = [];
     const lastPos: GeoJSON.Feature[] = [];
-    for (const [id, unsorted] of byEntity) {
-      const list = [...unsorted].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const lineFeature = (properties: GeoJSON.GeoJsonProperties, coordinates: [number, number][]): GeoJSON.Feature => ({ type: "Feature", properties, geometry: { type: "LineString", coordinates } });
+    const lngLat = (w: WaypointDto): [number, number] => [w.longitude, w.latitude];
+    for (const [id, list] of tracks) {
       const props = { color: colorOf.get(id) ?? FRONT_COLOR[front], dim: !!focus && id !== focus };
       const last = list[list.length - 1];
-      lastPos.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [last.longitude, last.latitude] } });
+      lastPos.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: lngLat(last) } });
       if (list.length < 2) continue;
-      lines.push({ type: "Feature", properties: { ...props, kind: "actual" }, geometry: { type: "LineString", coordinates: list.map((w) => [w.longitude, w.latitude]) } });
+      lines.push(lineFeature({ ...props, kind: "actual" }, list.map(lngLat)));
+      list.slice(1).forEach((w, i) => lines.push(lineFeature({ ...props, kind: "leg" }, [lngLat(list[i]), lngLat(w)])));
+      const next = projection ? projectNext(list.map((w) => ({ lat: w.latitude, lng: w.longitude }))) : null;
+      if (next) {
+        const leg: [number, number][] = [lngLat(last), [next.to.lng, next.to.lat]];
+        lines.push(lineFeature({ ...props, kind: "projected" }, leg), lineFeature({ ...props, kind: "leg" }, leg));
+      }
     }
     for (const r of routes) lines.push({ type: "Feature", properties: { kind: "predicted" }, geometry: { type: "LineString", coordinates: r } });
     set("routes", { type: "FeatureCollection", features: lines });
@@ -315,7 +355,24 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
 
     set("fences", { type: "FeatureCollection", features: fences.map((f) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circleRing(f.center, f.radiusKm)] } })) });
     set("draft", { type: "FeatureCollection", features: draft.length >= 2 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } }] : [] });
-  }, [visible, routes, fences, draft, alertIds, front, ready, styleTick, colorOf, focus]);
+  }, [visible, routes, fences, draft, alertIds, front, ready, styleTick, colorOf, focus, projection]);
+
+  // Label tanggal + nomor urut di tiap titik, dan arah perkiraan di ujung jalur. Orang yang tidak difokuskan tampil redup.
+  useEffect(() => {
+    const map = mapRef.current, ml = mlRef.current;
+    if (!map || !ml || !ready) return;
+    const markers: Marker[] = [];
+    const add = (el: HTMLElement, lng: number, lat: number, anchor: "bottom" | "top", dy: number) =>
+      markers.push(new ml.Marker({ element: el, anchor, offset: [0, dy] }).setLngLat([lng, lat]).addTo(map));
+    for (const [id, list] of byPersonSorted(visible)) {
+      const color = colorOf.get(id) ?? FRONT_COLOR[front];
+      const dim = !!focus && id !== focus;
+      if (labels) list.forEach((w, i) => add(mapLabel(`${i + 1} · ${shortDtf.format(new Date(w.timestamp))}`, color, dim), w.longitude, w.latitude, "bottom", -11));
+      const next = projection ? projectNext(list.map((w) => ({ lat: w.latitude, lng: w.longitude }))) : null;
+      if (next) add(mapLabel(`Perkiraan: ${compassName(next.bearing)} ±${Math.round(next.distanceKm)} km`, color, dim, true), next.to.lng, next.to.lat, "top", 6);
+    }
+    return () => markers.forEach((m) => m.remove());
+  }, [visible, colorOf, focus, front, labels, projection, ready]);
 
   // Fit ke data saat pertama kali dimuat, lalu ke jalur orang yang difokuskan.
   const fittedFor = useRef<string | null | undefined>(undefined);
@@ -372,6 +429,12 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         <button type="button" aria-pressed={heat} onClick={() => setHeat((v) => !v)} className={toolBtn}>
           <Icon name="blur_on" className="text-[18px]" />Heatmap
         </button>
+        <button type="button" aria-pressed={labels} onClick={() => setLabels((v) => !v)} className={toolBtn}>
+          <Icon name="event" className="text-[18px]" />Tanggal
+        </button>
+        <button type="button" aria-pressed={projection} onClick={() => setProjection((v) => !v)} className={toolBtn}>
+          <Icon name="trending_up" className="text-[18px]" />Proyeksi arah
+        </button>
         <label className="flex items-center gap-gutter-sm">
           <span className="sr-only">Layer peta</span>
           <select value={base} onChange={(e) => setBase(e.target.value as Base)} className={cn(inputCls, "h-9 w-auto py-0")}>
@@ -418,6 +481,8 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(2,4,10,0.85)]" aria-hidden="true" />
       </div>
 
+      <p className="text-body-sm text-dark-on-surface-variant">Angka pada label = urutan gerak; panah = arah. Garis putus di ujung jalur meneruskan arah dua titik terakhir (perkiraan sederhana, bukan prediksi intelijen).</p>
+
       {fenceHits.length > 0 && (
         <section aria-live="polite" aria-label="Peringatan geofence" className="surface flex flex-col gap-gutter-xs p-gutter-md">
           {fenceHits.map(({ f, hits }, i) => (
@@ -436,7 +501,7 @@ export function MovementMap({ front, clearance, canWrite }: { front: Front; clea
         </summary>
         <div className="-mx-gutter-lg mt-gutter-md max-h-72 overflow-auto">
           <table className="data-table" style={{ minWidth: 720 }}>
-            <thead><tr>{["Waktu (WIB)", "Koordinat", "Orang", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{[`Waktu (${zone})`, "Koordinat", "Orang", "Sumber", "Deskripsi", ""].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {visible.map((w) => (
                 <tr key={w.id}>
