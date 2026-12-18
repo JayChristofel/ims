@@ -1,47 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { asc, eq } from "drizzle-orm";
-import { intelEntries, movementWaypoints, networkNodes } from "@/drizzle/schema";
+import { intelEntries, movementWaypoints } from "@/drizzle/schema";
 import { badRequest, dbErrorResponse, getApiUser, noStore, unauthorized, previewWriteBlock } from "@/lib/auth/api";
 import { withRls } from "@/lib/db";
+import { loadWaypoints } from "@/lib/panel-data";
 import { isUiPreview, previewWaypoints } from "@/lib/preview";
-import type { WaypointDto } from "@/lib/domain";
 import { frontQuery, waypointCreateSchema } from "@/lib/validation";
+import { requirePermission } from "@/lib/auth/permissions";
 
 export async function GET(request: NextRequest) {
   const q = frontQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!q.success) return badRequest("Parameter front tidak valid.");
   const user = await getApiUser();
   if (!user) return unauthorized();
+  const denied = await requirePermission(user.id, "movement.view");
+  if (denied) return denied;
 
   if (isUiPreview()) return NextResponse.json(previewWaypoints(q.data.front), { headers: noStore });
 
   try {
-    const rows = await withRls(user.id, (tx) =>
-      tx
-        .select({
-          id: movementWaypoints.id,
-          front: movementWaypoints.front,
-          entityId: movementWaypoints.entityId,
-          entityLabel: networkNodes.label,
-          latitude: movementWaypoints.latitude,
-          longitude: movementWaypoints.longitude,
-          altitude: movementWaypoints.altitude,
-          timestamp: movementWaypoints.timestamp,
-          description: movementWaypoints.description,
-          evidenceUrl: movementWaypoints.evidenceUrl,
-          source: movementWaypoints.source,
-          classification: movementWaypoints.classification,
-          reliability: intelEntries.reliability,
-          infoQuality: intelEntries.infoQuality,
-        })
-        .from(movementWaypoints)
-        .leftJoin(networkNodes, eq(movementWaypoints.entityId, networkNodes.id))
-        .leftJoin(intelEntries, eq(movementWaypoints.intelEntryId, intelEntries.id))
-        .where(eq(movementWaypoints.front, q.data.front))
-        .orderBy(asc(movementWaypoints.timestamp))
-        .limit(5000),
-    );
-    const body: WaypointDto[] = rows.map((r) => ({ ...r, timestamp: r.timestamp.toISOString() }));
+    const body = await withRls(user.id, (tx) => loadWaypoints(tx, q.data.front));
     return NextResponse.json(body, { headers: noStore });
   } catch (err) {
     return dbErrorResponse(err);
@@ -51,6 +28,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getApiUser();
   if (!user) return unauthorized();
+  const denied = await requirePermission(user.id, "movement.create");
+  if (denied) return denied;
   const blocked = previewWriteBlock();
   if (blocked) return blocked;
   const parsed = waypointCreateSchema.safeParse(await request.json().catch(() => null));

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isUiPreview } from "@/lib/preview";
 import { logAuthEvent } from "@/lib/auth/audit";
+import { mfaRequired } from "@/lib/auth/mfa";
 import {
   clearFailedAttempts,
   lockoutRemainingMinutes,
@@ -57,6 +58,7 @@ export async function getAuthStep(): Promise<LoginState> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { step: "credentials" };
+  if (!mfaRequired()) redirect("/");
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel === "aal2") redirect("/");
@@ -89,15 +91,22 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
   const { data: profile } = await supabase
     .from("user_profiles")
-    .select("is_active")
+    .select("is_active, approved_at")
     .eq("id", data.user.id)
     .single();
   if (!profile?.is_active) {
     await supabase.auth.signOut();
-    return { step: "credentials", error: "Akun tidak aktif. Hubungi administrator." };
+    return {
+      step: "credentials",
+      error: profile && !profile.approved_at ? "Akun Anda masih menunggu persetujuan administrator." : "Akun tidak aktif. Hubungi administrator.",
+    };
   }
 
   await clearFailedAttempts(email);
+  if (!mfaRequired()) {
+    await logAuthEvent(data.user.id, "LOGIN");
+    redirect("/");
+  }
   return resolveStep();
 }
 

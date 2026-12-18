@@ -23,8 +23,11 @@ export function FrontTabs({ user }: { user: CurrentUser }) {
   // Pada halaman panel, tab pindah front dengan mempertahankan panel yang sedang dibuka.
   const panel = pathname.split("/")[2];
   const hrefFor = (front: string) => (panel && isPanel(panel) ? `/dashboard/${panel}/${front}` : panel === "compare" ? pathname : "/");
-  const all = user.role === "super_admin" || user.role === "commander";
+  const all = user.allFronts;
   const canSee = (front: Front) => all || user.frontAccess.includes(front);
+
+  // Halaman administrasi (Manajemen User, Audit Log) tidak terikat front.
+  if (pathname.startsWith("/dashboard/admin")) return null;
 
   return (
     <nav aria-label="Kategori Front" className="flex flex-wrap items-center justify-between gap-gutter-md">

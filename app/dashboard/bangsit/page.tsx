@@ -9,9 +9,10 @@ export const metadata: Metadata = { title: "Bangsit" };
 /** Bangsit — Bangun Situasi lintas front & klaster (rev 1.2). Operator lapangan tidak menyusun/membaca Bangsit. */
 export default async function BangsitPage() {
   const user = await getCurrentUser();
-  if (user.role === "field_operator") notFound();
-  const canEdit = user.role === "super_admin" || user.role === "analyst";
-  const canApprove = user.role === "super_admin" || user.role === "commander";
+  const has = (a: "view" | "create" | "edit" | "approve") => user.permissions.includes(`bangsit.${a}`);
+  if (!has("view")) notFound();
+  const canEdit = has("create") || has("edit");
+  const canApprove = has("approve");
 
   return (
     <>

@@ -11,7 +11,7 @@ import { contentKey, toReportDto } from "@/lib/reports";
 import { reportUpdate } from "@/lib/validation";
 
 export function GET(_r: NextRequest, ctx: RouteContext<"/api/reports/[id]">) {
-  return secured({}, async (user) => {
+  return secured({ perm: "reporting.view" }, async (user) => {
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success) return badRequest("ID tidak valid.");
     if (isUiPreview()) {
@@ -45,7 +45,7 @@ export function GET(_r: NextRequest, ctx: RouteContext<"/api/reports/[id]">) {
 }
 
 export function PATCH(request: NextRequest, ctx: RouteContext<"/api/reports/[id]">) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "reporting.edit" }, async (user) => {
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success) return badRequest("ID tidak valid.");
     const parsed = reportUpdate.safeParse(await readJson(request));
@@ -69,7 +69,7 @@ export function PATCH(request: NextRequest, ctx: RouteContext<"/api/reports/[id]
 }
 
 export function DELETE(_r: NextRequest, ctx: RouteContext<"/api/reports/[id]">) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "reporting.delete" }, async (user) => {
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success) return badRequest("ID tidak valid.");
     const res = await withRls(user.id, async (tx) => {

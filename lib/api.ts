@@ -1,13 +1,15 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { dbErrorResponse, getApiUser, previewWriteBlock, unauthorized, type ApiUser } from "@/lib/auth/api";
+import { requirePermission } from "@/lib/auth/permissions";
+import type { Permission } from "@/lib/access";
 
 /**
  * Pembungkus Route Handler: autentikasi (+MFA), blokir tulis di mode pratinjau, dan penanganan error DB seragam.
  * Handler tidak boleh membocorkan detail error internal ke client.
  */
 export async function secured(
-  opts: { write?: boolean },
+  opts: { write?: boolean; /** Izin peran yang dibutuhkan (salah satu cukup). */ perm?: Permission | Permission[] },
   fn: (user: ApiUser) => Promise<Response>,
 ): Promise<Response> {
   const user = await getApiUser();
@@ -17,6 +19,10 @@ export async function secured(
     if (blocked) return blocked;
   }
   try {
+    if (opts.perm) {
+      const denied = await requirePermission(user.id, ...[opts.perm].flat());
+      if (denied) return denied;
+    }
     return await fn(user);
   } catch (err) {
     return dbErrorResponse(err);
@@ -32,7 +38,3 @@ export async function readJson(request: Request): Promise<unknown> {
 
 /** Escape wildcard LIKE agar input user diperlakukan literal. */
 export const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-
-/** Endpoint fitur revisi 1.2–1.3 di mode backend: tabel belum ada sampai migrasi disetujui & diterapkan. */
-export const notMigrated = () =>
-  json({ error: "Fitur ini menunggu migrasi database revisi 1.2 (lihat dokumen teknis §4). Saat ini hanya tersedia di mode UI." }, 501);

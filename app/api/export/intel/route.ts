@@ -10,7 +10,7 @@ import { isUiPreview, previewEntries } from "@/lib/preview";
 import { frontQuery } from "@/lib/validation";
 
 export function GET(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "dashboard.view" }, async (user) => {
     const q = frontQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter front tidak valid.");
     const front = q.data.front;

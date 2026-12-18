@@ -8,7 +8,7 @@ import { IconButton } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LensaMark } from "@/components/ui/logo";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
-import { CLASSIFICATION_META, ROLE_LABEL, type CurrentUser } from "@/lib/domain";
+import { CLASSIFICATION_META, type CurrentUser } from "@/lib/domain";
 import { useUiStore } from "@/stores/ui-store";
 
 const initials = (name: string) =>
@@ -110,7 +110,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
           <div className="hidden flex-col lg:flex">
             <span className="max-w-48 truncate font-label text-label-lg text-dark-on-surface">{user.fullName}</span>
             <span className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-wide text-dark-primary">
-              {ROLE_LABEL[user.role].toUpperCase()} · LVL {CLASSIFICATION_META[user.clearance].level}
+              {user.roleLabel.toUpperCase()} · LVL {CLASSIFICATION_META[user.clearance].level}
               <TeamClusterBadge cluster={user.teamCluster} compact className="!px-1.5 !py-0 !text-[9.5px]" />
             </span>
           </div>

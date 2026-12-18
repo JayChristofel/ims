@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DashboardFrame } from "@/components/layout/dashboard-frame";
 import { Dashboard } from "@/components/panels/dashboard";
+import { RequirePermission } from "@/components/layout/require-permission";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -8,7 +9,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default function Home() {
   return (
     <DashboardFrame>
-      <Dashboard />
+      <RequirePermission perm="dashboard.view">
+        <Dashboard />
+      </RequirePermission>
     </DashboardFrame>
   );
 }

@@ -4,10 +4,13 @@ import { intelEntries, networkEdges, networkNodes } from "@/drizzle/schema";
 import { badRequest, dbErrorResponse, getApiUser, unauthorized, previewWriteBlock } from "@/lib/auth/api";
 import { withRls } from "@/lib/db";
 import { edgeCreateSchema } from "@/lib/validation";
+import { requirePermission } from "@/lib/auth/permissions";
 
 export async function POST(request: NextRequest) {
   const user = await getApiUser();
   if (!user) return unauthorized();
+  const denied = await requirePermission(user.id, "network.create");
+  if (denied) return denied;
   const blocked = previewWriteBlock();
   if (blocked) return blocked;
   const parsed = edgeCreateSchema.safeParse(await request.json().catch(() => null));

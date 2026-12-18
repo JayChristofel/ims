@@ -12,7 +12,7 @@ import { personQuick } from "@/lib/validation";
  * sampai kolom entity_profiles.needs_completion dimigrasikan.
  */
 export function POST(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "movement.create" }, async (user) => {
     const parsed = personQuick.safeParse(await readJson(request));
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? "Input tidak valid.");
     const blocked = previewWriteBlock();

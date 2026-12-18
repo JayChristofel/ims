@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getApiUser, unauthorized } from "@/lib/auth/api";
+import { requirePermission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { isUiPreview, previewEntries, previewNetwork, previewWaypoints } from "@/lib/preview";
 import {
@@ -53,7 +54,10 @@ export async function GET(request: NextRequest) {
   }
 
   // Sesi valid + MFA (aal2) — defense-in-depth selain proxy.ts.
-  if (!(await getApiUser())) return unauthorized();
+  const user = await getApiUser();
+  if (!user) return unauthorized();
+  const denied = await requirePermission(user.id, "dashboard.view");
+  if (denied) return denied;
   const supabase = await createClient();
 
   let entriesQuery = supabase

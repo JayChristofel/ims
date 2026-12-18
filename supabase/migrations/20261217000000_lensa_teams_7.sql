@@ -24,6 +24,7 @@ $$;
 ALTER TABLE public.intel_entries  ALTER COLUMN source TYPE source_type USING pg_temp.map_source(source);
 ALTER TABLE public.movement_waypoints ALTER COLUMN source TYPE source_type USING pg_temp.map_source(source);
 
+DROP FUNCTION pg_temp.map_source(source_type_old);
 DROP TYPE source_type_old;
 
 COMMIT;

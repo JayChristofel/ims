@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { refreshSession } from "@/lib/supabase/proxy";
 import { rateLimit } from "@/lib/rate-limit";
 import { isUiPreview } from "@/lib/preview";
+import { mfaRequired } from "@/lib/auth/mfa";
 
 const USER_API_LIMIT = 100; // req/menit per user
 const AUTH_LIMIT = 10; // req/menit per IP untuk endpoint auth
@@ -41,7 +42,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Sesi valid tapi MFA belum terverifikasi (aal1): hanya boleh ke /login (langkah MFA).
-  if (aal !== "aal2") {
+  if (mfaRequired() && aal !== "aal2") {
     if (isLogin) return response;
     if (isApi) return NextResponse.json({ error: "MFA belum terverifikasi." }, { status: 403 });
     return NextResponse.redirect(new URL("/login", request.url));

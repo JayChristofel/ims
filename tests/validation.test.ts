@@ -41,7 +41,7 @@ describe("validasi input", () => {
     expect(reportCreate.safeParse({ front: "politik", reportDate: "2026-12-15", classification: "terbatas" }).success).toBe(true);
     expect(reportCreate.safeParse({ front: "politik", reportDate: "besok", classification: "terbatas" }).success).toBe(false);
     expect(userUpdate.safeParse({}).success).toBe(false);
-    expect(userUpdate.safeParse({ role: "root" }).success).toBe(false);
+    expect(userUpdate.safeParse({ role: "Root!" }).success).toBe(false); // format salah; keberadaan peran dicek di server
     expect(userUpdate.safeParse({ role: "analyst", frontAccess: ["politik"] }).success).toBe(true);
   });
 });

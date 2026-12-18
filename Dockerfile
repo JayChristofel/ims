@@ -11,7 +11,9 @@ COPY . .
 # Env publik ditanam saat build; rahasia server TIDAK diperlukan di tahap ini selain placeholder.
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+# LENSA_BACKEND ikut tertanam saat build (next.config.ts): tanpa ini hasil build menjadi mode UI berisi data fiktif.
+ENV LENSA_BACKEND=1 \
+    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
     SUPABASE_SERVICE_ROLE_KEY=build-placeholder \
     DATABASE_URL=postgresql://build:placeholder@localhost:5432/postgres \
@@ -20,7 +22,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:24-slim AS run
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production PORT=3000 LENSA_BACKEND=1
 # Jalankan sebagai non-root.
 USER node
 COPY --from=build --chown=node:node /app/package.json ./

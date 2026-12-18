@@ -14,7 +14,7 @@ import { toProfileDto } from "@/lib/profiles";
 const idOk = (id: string) => z.uuid().safeParse(id).success;
 
 export function GET(request: NextRequest, ctx: RouteContext<"/api/profiling/[id]">) {
-  return secured({}, async (user) => {
+  return secured({ perm: "profiling.view" }, async (user) => {
     const { id } = await ctx.params;
     if (!idOk(id)) return badRequest("ID tidak valid.");
     if (isUiPreview()) {
@@ -54,7 +54,7 @@ export function GET(request: NextRequest, ctx: RouteContext<"/api/profiling/[id]
 }
 
 export function PATCH(request: NextRequest, ctx: RouteContext<"/api/profiling/[id]">) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "profiling.edit" }, async (user) => {
     const { id } = await ctx.params;
     if (!idOk(id)) return badRequest("ID tidak valid.");
     // front tidak boleh dipindah lewat PATCH (menghindari lompat batas akses front).
@@ -69,7 +69,7 @@ export function PATCH(request: NextRequest, ctx: RouteContext<"/api/profiling/[i
 }
 
 export function DELETE(request: NextRequest, ctx: RouteContext<"/api/profiling/[id]">) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "profiling.delete" }, async (user) => {
     const { id } = await ctx.params;
     if (!idOk(id)) return badRequest("ID tidak valid.");
     const rows = await withRls(user.id, (tx) =>

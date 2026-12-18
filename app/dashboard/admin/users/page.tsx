@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Manajemen User" };
 
 export default async function Page() {
   const user = await getCurrentUser();
-  if (user.role !== "super_admin") notFound();
+  if (!user.permissions.includes("users.view")) notFound();
 
   return (
     <>
       <PageHeader icon="manage_accounts" eyebrow="Administrasi · Akses" title="Manajemen User" description="Atur pengguna, peran & izin, clearance, dan akses front." />
-      <UserAdmin selfId={user.id} />
+      <UserAdmin selfId={user.id} me={{ roleId: user.roleId, roleLabel: user.roleLabel, permissions: user.permissions, allFronts: user.allFronts, crossTeam: user.crossTeam, manageAll: user.manageAll }} />
     </>
   );
 }

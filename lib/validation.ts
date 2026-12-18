@@ -3,8 +3,10 @@ import { z } from "zod";
 import { CLASSIFICATIONS, FRONTS, SOURCES } from "@/lib/domain";
 import { INCIDENT_METHODS, LAPHAR_SUBSTANCES, TEAM_CLUSTERS } from "@/lib/domain";
 import { CLASSIFICATIONS as CLS, THREAT_LEVELS, REPORT_STATUSES } from "@/lib/domain";
-import { AUDIT_ACTIONS, ROLES } from "@/lib/domain";
+import { AUDIT_ACTIONS } from "@/lib/domain";
 import { PHOTO_DATA_URL_RE, PHOTO_MAX_CHARS } from "@/lib/photo";
+import { passwordPolicy } from "@/lib/auth/password-policy";
+import { ROLE_ID_RE } from "@/lib/access";
 
 export const NODE_TYPES = ["person", "organization", "location", "event", "asset"] as const;
 export const EDGE_TYPES = ["affiliation", "communication", "financial", "kinship", "command"] as const;
@@ -155,16 +157,53 @@ export const auditQuery = z.object({
   before: z.iso.datetime({ offset: true }).optional(),
 });
 
+/** Id peran: slug terbaca (app_roles.id), mis. analyst atau analis_junior. */
+export const roleId = z.string("Pilih peran.").regex(ROLE_ID_RE, "Peran tidak valid.");
+
+/** Tambah user manual oleh admin. Akun langsung aktif kecuali dimatikan. */
+export const userCreate = z.object({
+  email: z.email("Email tidak valid.").max(254).toLowerCase(),
+  password: passwordPolicy.max(256),
+  fullName: z.string().trim().min(3, "Nama lengkap minimal 3 karakter.").max(120),
+  role: roleId,
+  clearance: z.enum(CLS),
+  frontAccess: z.array(z.enum(FRONTS)).max(3).default([]),
+  unit: optText(120).nullable().default(null),
+  isActive: z.boolean().default(true),
+  teamCluster: z.enum(TEAM_CLUSTERS).nullable().default(null),
+});
+
 export const userUpdate = z
   .object({
     fullName: z.string().trim().min(1).max(120),
-    role: z.enum(ROLES),
+    /** Id peran (diperiksa di server). */
+    role: roleId,
     clearance: z.enum(CLS),
     frontAccess: z.array(z.enum(FRONTS)).max(3),
     unit: optText(120).nullable(),
     isActive: z.boolean(),
     teamCluster: z.enum(TEAM_CLUSTERS).nullable(),
   })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Tidak ada perubahan.");
+
+const roleLabel = z.string().trim().min(1, "Nama peran wajib diisi.").max(40, "Nama peran maksimal 40 karakter.");
+const roleDescription = z.string().trim().max(160, "Deskripsi maksimal 160 karakter.");
+const rolePermissions = z.array(z.string().max(40)).max(100);
+
+
+
+export const roleCreate = z.object({
+  label: roleLabel,
+  description: roleDescription.default(""),
+  permissions: rolePermissions.default([]),
+  allFronts: z.boolean().default(false),
+  crossTeam: z.boolean().default(false),
+  manageAll: z.boolean().default(false),
+});
+
+export const roleUpdate = z
+  .object({ label: roleLabel, description: roleDescription, permissions: rolePermissions, allFronts: z.boolean(), crossTeam: z.boolean(), manageAll: z.boolean() })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Tidak ada perubahan.");
 

@@ -21,45 +21,36 @@ cp .env.example .env.local   # isi kunci Supabase + DATABASE_URL (password datab
 npm run dev
 ```
 
-### 0. Mode UI-only (default)
+### 0. Mode backend dan mode UI
 
-Tanpa env apa pun, `npm run dev` berjalan **tanpa login dan tanpa backend**: user tiruan (super_admin), data fiktif (`lib/preview.ts`),
-penulisan ditolak (403). Halaman `/login` dan `/signup` bisa dibuka langsung; keduanya hanya tampilan (akun tidak disimpan). Pendaftaran tidak memakai Supabase.
-Untuk menyalakan backend nyata set `LENSA_BACKEND=1` (wajib di produksi) dan isi env Supabase.
+`LENSA_BACKEND=1` (sudah diisi di `.env.example` dan Dockerfile) menyalakan login, MFA, dan database. Nilainya tertanam saat build,
+jadi build ulang setelah mengubahnya. Tanpa variabel ini aplikasi berjalan dalam mode UI: data fiktif (`lib/preview.ts`), tanpa login, penulisan ditolak.
 
-### 1. Terapkan schema
+### 1. Database: Supabase self-hosted
 
-Terapkan **berurutan** `supabase/migrations/20261215000000_lensa_foundation.sql` lalu `20261216000000_lensa_phase3_4.sql` ke project Supabase
-(`supabase db push`, atau jalankan di SQL Editor). Buat juga `FILE_ENCRYPTION_KEY` (`openssl rand -base64 32`) di `.env.local`. Migrasi ini membuat enum, tabel, fungsi helper,
-trigger audit, RLS, dan index.
+```bash
+./scripts/db-migrate.sh                                   # terapkan migrasi yang belum jalan ke container supabase-db
+npm run seed:admin                                        # super admin dari SEED_ADMIN_* di .env.local
+```
+
+Riwayat migrasi dicatat di `supabase_migrations.schema_migrations`. Buat `FILE_ENCRYPTION_KEY` dengan `openssl rand -base64 32`.
 
 ### 1b. Akses data: Drizzle + RLS
 
-`DATABASE_URL` (transaction pooler) terhubung sebagai role `postgres` yang **melewati RLS**. Karena itu seluruh
+`DATABASE_URL` terhubung sebagai role `postgres` yang **melewati RLS**. Karena itu seluruh
 query data user wajib lewat `withRls(userId, fn)` di `lib/db/index.ts`, yang dalam satu transaksi berpindah ke role
 `authenticated` dan mengisi klaim JWT sehingga `auth.uid()` + semua policy berlaku. Jangan memakai client Drizzle langsung.
 `drizzle/schema.ts` hanya cermin bertipe; DDL/RLS tetap di `supabase/migrations/`.
 
-### 2. Pengaturan yang hanya bisa diset di dashboard Supabase
+### 2. Pengaturan Supabase Auth
 
-Kode tidak dapat menegakkan ini; wajib dikonfigurasi (Authentication → …):
+Kode tidak dapat menegakkan ini; atur di `.env` project Supabase lalu buat ulang container `auth`:
 
-- **MFA**: aktifkan TOTP (enroll & verify).
-- **JWT expiry**: `900` detik (15 menit). **Refresh token**: batas 7 hari (aktifkan time-box sessions / inactivity timeout).
-- **Password**: panjang minimum 12, wajib huruf besar/kecil/angka/simbol.
-- **Sign-ups**: nonaktifkan (sistem tertutup; user dibuat admin). Matikan semua provider sosial.
-- **Network restrictions**: IP allowlist bila memungkinkan.
+- `JWT_EXPIRY=900` (15 menit).
+- `DISABLE_SIGNUP=true` (menutup pendaftaran langsung ke API Supabase; halaman `/signup` tetap berfungsi karena akun dibuat server aplikasi).
+- MFA TOTP aktif secara bawaan. `LENSA_MFA=0` pada env aplikasi mematikannya; hapus lalu buat ulang container untuk mewajibkannya lagi.
 
-### 3. Buat super admin pertama
-
-Buat user lewat Authentication → Users, lalu naikkan haknya (profil dibuat otomatis sebagai `viewer`):
-
-```sql
-update public.user_profiles
-set role = 'super_admin', clearance = 'sangat_rahasia',
-    front_access = '{politik,bersenjata,clandestine}', full_name = 'Nama Lengkap'
-where id = '<uuid user>';
-```
+Pendaftar dari `/signup` (atau akun yang dibuat di Studio) berstatus **nonaktif**, berperan `viewer`, tanpa front. Super admin meninjau, mengatur hak akses, lalu mengaktifkan atau menolaknya di Manajemen User. Email tidak dikonfirmasi lewat surat, jadi identitas pendaftar diperiksa admin. Butir laporan harian butuh akun yang punya tim.
 
 ## Arsitektur singkat
 
@@ -105,5 +96,5 @@ where id = '<uuid user>';
 
 - **Realtime**: publikasi `supabase_realtime` disiapkan di migrasi, tetapi klien memakai **polling 30 dtk** karena aturan "client tidak pernah berbicara langsung ke Supabase". Realtime sungguhan butuh SSE/WebSocket via server.
 - **MFA per sesi untuk "Sangat Rahasia"** (step-up) belum ada. **Pencarian global** lintas panel belum ada (pencarian saat ini per panel).
-- **Pembuatan akun/reset MFA** lewat UI belum ada (dashboard Supabase).
+- **Reset MFA** lewat UI belum ada (Supabase Studio).
 - Pentest, UAT, dan load test **tidak dapat saya jalankan** dari sini; hanya disiapkan alat dan checklist-nya.

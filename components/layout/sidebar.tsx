@@ -9,6 +9,7 @@ import { useZoneLabel } from "@/lib/time";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { PANELS, PANEL_META, SOURCES, SOURCE_COLOR, SOURCE_META, type CurrentUser } from "@/lib/domain";
 import { cn } from "@/lib/utils";
+import { PANEL_MODULE, type Permission } from "@/lib/access";
 import { useUiStore } from "@/stores/ui-store";
 
 function Clock() {
@@ -83,6 +84,7 @@ function NavItem({ href, icon, label, active, collapsed, index }: { href: string
 
 export function Sidebar({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
+  const can = (p: Permission) => user.permissions.includes(p);
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const activeFront = useUiStore((s) => s.activeFront);
   const sources = useUiStore((s) => s.sources);
@@ -129,8 +131,8 @@ export function Sidebar({ user }: { user: CurrentUser }) {
         <div className="flex flex-col gap-gutter-xs">
           <span className={hide("eyebrow px-gutter-sm pb-gutter-xs")}>Komando</span>
           <nav aria-label="Panel Utama" className="flex flex-col gap-1">
-            <NavItem href="/" icon="space_dashboard" label="Dashboard" active={pathname === "/"} collapsed={collapsed} />
-            {PANELS.map((p, i) => (
+            {can("dashboard.view") && <NavItem href="/" icon="space_dashboard" label="Dashboard" active={pathname === "/"} collapsed={collapsed} />}
+            {PANELS.map((p, i) => can(`${PANEL_MODULE[p]}.view`) && (
               <NavItem
                 key={p}
                 href={`/dashboard/${p}/${activeFront}`}
@@ -141,8 +143,8 @@ export function Sidebar({ user }: { user: CurrentUser }) {
                 collapsed={collapsed}
               />
             ))}
-            <NavItem href="/dashboard/compare" icon="compare_arrows" label="Perbandingan" active={pathname === "/dashboard/compare"} collapsed={collapsed} />
-            {user.role !== "field_operator" && (
+            {can("dashboard.view") && <NavItem href="/dashboard/compare" icon="compare_arrows" label="Perbandingan" active={pathname === "/dashboard/compare"} collapsed={collapsed} />}
+            {can("bangsit.view") && (
               <NavItem href="/dashboard/bangsit" icon="dashboard_customize" label="Bangsit" active={pathname === "/dashboard/bangsit"} collapsed={collapsed} />
             )}
           </nav>
@@ -174,11 +176,11 @@ export function Sidebar({ user }: { user: CurrentUser }) {
             </div>
           </fieldset>
 
-        {user.role === "super_admin" && (
+        {(can("users.view") || can("audit.view")) && (
           <div className="flex flex-col gap-1">
             <span className={hide("eyebrow px-gutter-sm pb-gutter-xs")}>Administrasi</span>
-            <NavItem href="/dashboard/admin/users" icon="manage_accounts" label="Manajemen User" active={pathname === "/dashboard/admin/users"} collapsed={collapsed} />
-            <NavItem href="/dashboard/admin/audit" icon="receipt_long" label="Audit Log Viewer" active={pathname === "/dashboard/admin/audit"} collapsed={collapsed} />
+            {can("users.view") && <NavItem href="/dashboard/admin/users" icon="manage_accounts" label="Manajemen User" active={pathname === "/dashboard/admin/users"} collapsed={collapsed} />}
+            {can("audit.view") && <NavItem href="/dashboard/admin/audit" icon="receipt_long" label="Audit Log Viewer" active={pathname === "/dashboard/admin/audit"} collapsed={collapsed} />}
           </div>
         )}
 

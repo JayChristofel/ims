@@ -12,7 +12,7 @@ import { reportCreate, reportQuery } from "@/lib/validation";
 const PANEL_BY_DB: Record<string, Panel> = { network_map: "network-map", movement: "movement", profiling: "profiling", reporting: "reporting" };
 
 export function GET(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "reporting.view" }, async (user) => {
     const q = reportQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter front tidak valid.");
     if (isUiPreview()) return json(previewReports(q.data.front));
@@ -25,7 +25,7 @@ export function GET(request: NextRequest) {
 
 /** Buat draft dan isi otomatis dengan highlight intel 24 jam terakhir pada front tsb (hanya yang boleh dibaca user, via RLS). */
 export function POST(request: NextRequest) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "reporting.create" }, async (user) => {
     const parsed = reportCreate.safeParse(await readJson(request));
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? "Input tidak valid.");
     const v = parsed.data;

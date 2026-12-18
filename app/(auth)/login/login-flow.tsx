@@ -28,7 +28,7 @@ export function LoginFlow() {
     <article className="hud animate-fade-up relative flex flex-col gap-gutter-lg overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,rgba(21,29,46,0.85),rgba(8,12,20,0.92))] p-gutter-xl shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" aria-hidden="true" />
       <header className="flex flex-col gap-gutter-sm">
-        <span className="eyebrow">{step.step === "credentials" ? "Langkah 1 / 2 · Identitas" : "Langkah 2 / 2 · Verifikasi"}</span>
+        <span className="eyebrow">{step.step === "credentials" ? "Identitas" : "Verifikasi"}</span>
         <div className="flex items-center justify-between gap-gutter-sm">
           <h1 className="font-display text-[26px] font-semibold text-dark-on-surface">
             {step.step === "credentials" ? "Akses Komando LENSA" : "Verifikasi Token MFA"}

@@ -12,6 +12,8 @@ import { isUiPreview } from "@/lib/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ALLOWED_MIME, attachmentMeta } from "@/lib/validation";
 import { z } from "zod";
+import { requirePermission } from "@/lib/auth/permissions";
+import { attachmentModule } from "@/lib/access";
 
 const listQuery = z.object({ resourceType: z.enum(["daily_reports", "entity_profiles", "intel_entries"]), resourceId: z.uuid() });
 
@@ -19,6 +21,9 @@ export function GET(request: NextRequest) {
   return secured({}, async (user) => {
     const q = listQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter tidak valid.");
+    const mod = attachmentModule(q.data.resourceType);
+    const denied = mod && (await requirePermission(user.id, `${mod}.view`));
+    if (denied) return denied;
     if (isUiPreview()) return json([] satisfies AttachmentDto[]);
     const rows = await withRls(user.id, (tx) =>
       tx
@@ -66,6 +71,10 @@ export function POST(request: NextRequest) {
     });
     if (!meta.success) return badRequest(meta.error.issues[0]?.message ?? "Metadata tidak valid.");
     const m = meta.data;
+    const mod = attachmentModule(m.resourceType);
+    // Lampiran = bagian dari data induknya: cukup izin "Tambah" atau "Ubah" pada modul induk.
+    const denied = mod && (await requirePermission(user.id, `${mod}.create`, `${mod}.edit`));
+    if (denied) return denied;
 
     const plain = Buffer.from(await file.arrayBuffer());
     const mime = sniff(plain, file.name);

@@ -10,7 +10,7 @@ import { isUiPreview, previewAudit } from "@/lib/preview";
 import { auditQuery } from "@/lib/validation";
 
 export function GET(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "audit.view" }, async (user) => {
     const q = auditQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter tidak valid.");
     const f = q.data;
@@ -37,7 +37,7 @@ export function GET(request: NextRequest) {
           .limit(10_000),
       );
       data = rows.map((r) => [r.at.toISOString(), r.name, r.action, r.type, r.rid, r.ip]);
-      // Hanya super_admin yang lolos RLS; baris kosong dari non-admin tidak dicatat sebagai ekspor.
+      // Hanya peran berizin audit.view yang lolos RLS; baris kosong dari non-admin tidak dicatat sebagai ekspor.
       if (data.length) await logAudit({ userId: user.id, action: "EXPORT", resourceType: "audit_logs", meta: { rows: data.length } });
     }
     const csv = toCsv(["waktu", "pengguna", "aksi", "sumber_daya", "id_sumber_daya", "ip"], data);

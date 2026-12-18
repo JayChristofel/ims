@@ -12,6 +12,7 @@ import { PhasePlaceholder } from "@/components/panels/phase-placeholder";
 import { FRONTS, PANELS, PANEL_META, isFront, isPanel } from "@/lib/domain";
 import { getCurrentUser } from "@/lib/auth/user";
 import { Icon } from "@/components/ui/icon";
+import { PANEL_MODULE } from "@/lib/access";
 
 const PANEL_EYEBROW: Record<(typeof PANELS)[number], string> = {
   "network-map": "Analisis Relasi",
@@ -42,10 +43,14 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
   if (!isPanel(panel) || !isFront(front)) notFound();
 
   const user = await getCurrentUser();
-  const allowed = user.role === "super_admin" || user.role === "commander" || user.frontAccess.includes(front);
+  const mod = PANEL_MODULE[panel];
+  // Izin & cakupan peran; RLS menegakkan aturan yang sama di database.
+  const has = (a: string) => user.permissions.includes(`${mod}.${a}` as (typeof user.permissions)[number]);
+  if (!has("view")) notFound();
+  const allowed = user.allFronts || user.frontAccess.includes(front);
 
-  const canWrite = user.role === "super_admin" || user.role === "analyst" || user.role === "field_operator";
-  const canApprove = user.role === "super_admin" || user.role === "commander";
+  const canWrite = has("create") || has("edit") || has("delete");
+  const canApprove = has("approve");
   const live = allowed;
 
   return (
@@ -71,7 +76,7 @@ export default async function PanelPage({ params }: PageProps<"/dashboard/[panel
           {panel === "movement" && <MovementMap front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "profiling" && <Profiling front={front} clearance={user.clearance} canWrite={canWrite} />}
           {panel === "reporting" && <Reporting front={front} clearance={user.clearance} canWrite={canWrite} canApprove={canApprove} teamCluster={user.teamCluster} />}
-          {panel === "security-incidents" && <SecurityIncidents front={front} clearance={user.clearance} canWrite={canWrite || canApprove} />}
+          {panel === "security-incidents" && <SecurityIncidents front={front} clearance={user.clearance} canWrite={canWrite} />}
         </>
       ) : (
         <PhasePlaceholder panel={panel} front={front} allowed={allowed} />

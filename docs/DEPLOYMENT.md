@@ -2,25 +2,30 @@
 
 ## 1. Prasyarat
 - Project Supabase **khusus** (jangan dipakai bersama aplikasi lain). Region sesuai kebijakan data.
-- Terapkan migrasi berurutan (`supabase/migrations/*`). Verifikasi: semua tabel berstatus *RLS enabled*; `select * from pg_policies` memuat policy untuk setiap tabel data.
+- Terapkan migrasi dengan `./scripts/db-migrate.sh`. Verifikasi: semua tabel berstatus *RLS enabled*; `select * from pg_policies` memuat policy untuk setiap tabel data.
 - Konfigurasi dashboard Supabase (tidak bisa ditegakkan dari kode — lihat README §2): MFA TOTP aktif, JWT expiry 900 dtk, sign-up dimatikan, password ≥ 12, SMTP sendiri.
-- Buat user pertama via dashboard, lalu set `role = 'super_admin'` pada `user_profiles` lewat SQL Editor.
+- Buat super admin pertama dengan `npm run seed:admin` (isi `SEED_ADMIN_*` di `.env.local`).
 
 ## 2. Variabel lingkungan (produksi)
 | Nama | Catatan |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publik |
 | `SUPABASE_SERVICE_ROLE_KEY` | **rahasia**, hanya server (lockout, audit, Storage, notifikasi) |
-| `DATABASE_URL` | pooler transaksi; konek sebagai `postgres` → **melewati RLS**, hanya boleh dipakai lewat `withRls()` |
+| `DATABASE_URL` | konek sebagai `postgres` → **melewati RLS**, hanya boleh dipakai lewat `withRls()` |
 | `FILE_ENCRYPTION_KEY` | 32 byte base64. **Backup terpisah dari database** — kehilangan kunci = semua lampiran tak terbaca. Rotasi butuh re-wrap `enc_key_wrapped` |
 | `LENSA_BACKEND` | **wajib `1` di produksi** — tanpa ini aplikasi berjalan UI-only dengan data fiktif tanpa login |
 
 ## 3. Build & jalankan
 ```bash
-docker build -t lensa-ims \
-  --build-arg NEXT_PUBLIC_SUPABASE_URL=... --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=... .
-docker run -p 3000:3000 --env-file .env.production lensa-ims   # non-root, HEALTHCHECK /api/health
+set -a; . ./.env.production; set +a        # nilai tanpa tanda kutip (docker --env-file tidak membuangnya)
+docker build -t lensa-ims --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY .
+docker rm -f lensa-ims
+docker run -d --name lensa-ims --restart unless-stopped --network supabase_default \
+  -p 127.0.0.1:3000:3000 --env-file .env.production lensa-ims   # non-root, HEALTHCHECK /api/health
 ```
+Container bergabung ke jaringan `supabase_default` dan memanggil Supabase secara internal
+(`http://supabase-envoy:8000`, `supabase-db:5432`), jadi aplikasi tidak memerlukan port Supabase yang terbuka ke internet.
+
 Taruh di belakang reverse proxy ber-TLS (HSTS sudah dikirim aplikasi). Rate limiter bawaan **in-memory per instance**: untuk >1 instance pakai store terpusat (Redis/Upstash) atau limit di gerbang.
 
 ## 4. Pipeline

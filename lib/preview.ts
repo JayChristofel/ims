@@ -3,6 +3,7 @@
  * Aktif secara default; dimatikan dengan LENSA_BACKEND=1 (auth, Supabase, DB, Storage nyata).
  * Semua data di sini fiktif.
  */
+import { ALL_PERMISSIONS } from "@/lib/access";
 import { opsDate } from "@/lib/metrics";
 import type { CurrentUser, Front, IntelEntryRow, NetworkGraphDto, Source, WaypointDto } from "@/lib/domain";
 import type { ProfileDetailDto, ProfileDto, ReportDetailDto, ReportDto } from "@/lib/domain";
@@ -16,7 +17,12 @@ export const PREVIEW_USER: CurrentUser = {
   id: "00000000-0000-4000-8000-000000000001",
   email: "pratinjau@lensa.local",
   fullName: "Mayor R. Pratama (Pratinjau)",
-  role: "super_admin",
+  roleId: "super_admin",
+  allFronts: true,
+  crossTeam: true,
+  manageAll: true,
+  roleLabel: "Super Admin",
+  permissions: ALL_PERMISSIONS,
   clearance: "sangat_rahasia",
   frontAccess: [...FRONTS],
   teamCluster: null,
@@ -290,11 +296,11 @@ export function previewAudit(action?: AuditActionName, q?: string): AuditPageDto
 
 export function previewUsers(): AdminUserDto[] {
   return [
-    { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true, teamCluster: null },
-    { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true, teamCluster: "bantek" },
-    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Timsus", isActive: true, teamCluster: "timsus" },
-    { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true, teamCluster: null },
-    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false, teamCluster: "tim_2" },
+    { id: PREVIEW_USER.id, email: PREVIEW_USER.email, fullName: PREVIEW_USER.fullName, role: "super_admin", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Staf Komando", isActive: true, pending: false, teamCluster: null },
+    { id: uid(8001), email: "analis@lensa.local", fullName: "Siti Analis", role: "analyst", clearance: "rahasia", frontAccess: ["politik", "clandestine"], unit: "Analisis", isActive: true, pending: false, teamCluster: "bantek" },
+    { id: uid(8002), email: "lapangan@lensa.local", fullName: "Budi Lapangan", role: "field_operator", clearance: "terbatas", frontAccess: ["bersenjata"], unit: "Timsus", isActive: true, pending: false, teamCluster: "timsus" },
+    { id: uid(8003), email: "komandan@lensa.local", fullName: "Kol. Hendra", role: "commander", clearance: "sangat_rahasia", frontAccess: [...FRONTS], unit: "Komando", isActive: true, pending: false, teamCluster: null },
+    { id: uid(8004), email: "viewer@lensa.local", fullName: "Dewi Pengamat", role: "viewer", clearance: "biasa", frontAccess: ["politik"], unit: null, isActive: false, pending: false, teamCluster: "tim_2" },
   ];
 }
 

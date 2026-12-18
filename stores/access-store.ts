@@ -18,5 +18,5 @@ export const useAccessStore = create<AccessState>((set) => ({
   roles: DEFAULT_ROLES,
   setUsers: (users) => set({ users }),
   saveRole: (role) => set((s) => ({ roles: s.roles.some((r) => r.id === role.id) ? s.roles.map((r) => (r.id === role.id ? role : r)) : [...s.roles, role] })),
-  removeRole: (id) => set((s) => ({ roles: s.roles.filter((r) => r.id !== id || r.system) })),
+  removeRole: (id) => set((s) => ({ roles: s.roles.filter((r) => r.id !== id) })),
 }));

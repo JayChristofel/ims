@@ -15,6 +15,7 @@ async function getJson<T>(url: string): Promise<T> {
   // Mode UI: data fiktif dibaca langsung di browser — tidak bergantung pada server API.
   if (UI_MODE) return mockGet<T>(url);
   const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (res.status === 403) throw new Error("Peran Anda tidak memiliki izin untuk data ini.");
   if (!res.ok) throw new Error(`Permintaan gagal (${res.status})`);
   return (await res.json()) as T;
 }

@@ -9,7 +9,7 @@ import { isUiPreview, previewProfiles } from "@/lib/preview";
 import { profileBody, profileQuery } from "@/lib/validation";
 
 export function GET(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "profiling.view" }, async (user) => {
     const q = profileQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter tidak valid.");
     const { front, q: text, threat } = q.data;
@@ -44,7 +44,7 @@ export function GET(request: NextRequest) {
 }
 
 export function POST(request: NextRequest) {
-  return secured({ write: true }, async (user) => {
+  return secured({ write: true, perm: "profiling.create" }, async (user) => {
     const parsed = profileBody.safeParse(await readJson(request));
     if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? "Input tidak valid.");
     const v = parsed.data;

@@ -3,7 +3,7 @@
  * dan oleh lapisan mock di browser (lib/mock-api.ts), sehingga keduanya selalu menghasilkan angka yang sama.
  * Murni: tanpa DB, tanpa API server, aman diimpor di client.
  */
-import { filterIncidents, filterLaphar, filterWaypoints, type Scope } from "@/lib/targets";
+import { filterIncidents, filterLaphar, filterWaypoints, narrow, targetScopes } from "@/lib/targets";
 import { buildBangsitSnapshot } from "@/lib/bangsit";
 import { CLASSIFICATION_META, FRONTS, FRONT_META, REPORT_STATUS_META, SOURCES, TEAM_CLUSTERS } from "@/lib/domain";
 import type { BangsitSnapshotDto, Front, IntelOverview, KpiDto, ReportDto, Source } from "@/lib/domain";
@@ -32,16 +32,6 @@ export function previewIntelOverview(front: Front, sources: readonly Source[], q
     entries,
   };
 }
-
-/** Cakupan sasaran per front dari parameter `targets` (JSON). */
-function targetScopes(params: Record<string, string>): Partial<Record<Front, Scope>> {
-  try {
-    return JSON.parse(params.targets ?? "{}") as Partial<Record<Front, Scope>>;
-  } catch {
-    return {};
-  }
-}
-const narrow = <T,>(list: T, scope: Scope | undefined, filter: (list: T, scope: Scope) => T) => (scope ? filter(list, scope) : list);
 
 /** null = parameter tidak valid. */
 export function previewKpi(params: Record<string, string>): KpiDto | null {

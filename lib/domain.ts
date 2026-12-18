@@ -1,4 +1,5 @@
 /** Konstanta & tipe domain LENSA (selaras dengan enum PostgreSQL di supabase/migrations). */
+import type { Permission } from "@/lib/access";
 
 export const FRONTS = ["politik", "bersenjata", "clandestine"] as const;
 export type Front = (typeof FRONTS)[number];
@@ -130,10 +131,18 @@ export interface CurrentUser {
   id: string;
   email: string;
   fullName: string;
-  role: Role;
+  /** Id peran yang ditetapkan ("" = belum punya peran). */
+  roleId: string;
+  roleLabel: string;
+  /** Izin efektif (lib/access). Ditegakkan di server; dipakai UI untuk menyembunyikan menu/tombol. */
+  permissions: Permission[];
+  /** Cakupan peran (lib/access SCOPES). */
+  allFronts: boolean;
+  crossTeam: boolean;
+  manageAll: boolean;
   clearance: Classification;
   frontAccess: Front[];
-  /** Klaster tim (rev 1.2). null = pimpinan lintas klaster, atau kolom belum dimigrasikan. */
+  /** Klaster tim (rev 1.2). null = pimpinan lintas klaster. */
   teamCluster: TeamCluster | null;
 }
 
@@ -287,11 +296,14 @@ export interface AdminUserDto {
   id: string;
   email: string | null;
   fullName: string;
-  role: Role;
+  /** Id peran ("" = belum punya peran, mis. pendaftar baru). */
+  role: string;
   clearance: Classification;
   frontAccess: Front[];
   unit: string | null;
   isActive: boolean;
+  /** Pendaftar yang belum pernah disetujui admin. */
+  pending: boolean;
   teamCluster: TeamCluster | null;
 }
 

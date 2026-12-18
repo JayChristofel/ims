@@ -2,7 +2,9 @@
  * Sasaran prioritas: orang & organisasi yang bisa dipilih untuk menyaring semua menu dan dibandingkan.
  * Fungsi murni — dipakai hook data, snapshot Bangsit, dan halaman Perbandingan.
  */
-import type { LapharItemDto, NetworkGraphDto, ProfileDto, SecurityIncidentDto, WaypointDto } from "@/lib/domain";
+import { z } from "zod";
+import { FRONTS } from "@/lib/domain";
+import type { Front, LapharItemDto, NetworkGraphDto, ProfileDto, SecurityIncidentDto, WaypointDto } from "@/lib/domain";
 
 export const TARGET_TYPES = ["person", "organization"] as const;
 export type TargetType = (typeof TARGET_TYPES)[number];
@@ -71,3 +73,16 @@ export function filterNetwork(g: NetworkGraphDto, s: Scope): NetworkGraphDto {
   const keep = new Set([...own, ...edges.flatMap((e) => [e.sourceNode, e.targetNode])]);
   return { nodes: g.nodes.filter((n) => keep.has(n.id)), edges };
 }
+
+const scopesSchema = z.partialRecord(z.enum(FRONTS), z.object({ names: z.array(z.string()), ids: z.array(z.string()) }));
+
+/** Cakupan sasaran per front dari parameter `targets` (JSON); isi yang tidak valid diabaikan. */
+export function targetScopes(params: Record<string, string>): Partial<Record<Front, Scope>> {
+  try {
+    return scopesSchema.safeParse(JSON.parse(params.targets ?? "{}")).data ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export const narrow = <T,>(list: T, scope: Scope | undefined, filter: (list: T, scope: Scope) => T) => (scope ? filter(list, scope) : list);

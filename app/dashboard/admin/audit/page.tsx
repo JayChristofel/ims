@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: "Audit Log Viewer" };
 
 export default async function Page() {
   const user = await getCurrentUser();
-  if (user.role !== "super_admin") notFound();
+  if (!user.permissions.includes("audit.view")) notFound();
 
   return (
     <>
-      <PageHeader icon="receipt_long" eyebrow="Administrasi · Keamanan" title="Audit Log Viewer" description="Catatan tak dapat diubah; hanya super_admin yang dapat membaca (RLS)." />
+      <PageHeader icon="receipt_long" eyebrow="Administrasi · Keamanan" title="Audit Log Viewer" description="Catatan tak dapat diubah; hanya peran dengan izin Lihat Audit Log yang dapat membaca (RLS)." />
       <AuditViewer />
     </>
   );

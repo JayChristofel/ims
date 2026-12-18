@@ -14,7 +14,7 @@ import { toReportDto } from "@/lib/reports";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export function GET(_r: NextRequest, ctx: RouteContext<"/api/reports/[id]/pdf">) {
-  return secured({}, async (user) => {
+  return secured({ perm: "reporting.view" }, async (user) => {
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success) return badRequest("ID tidak valid.");
 

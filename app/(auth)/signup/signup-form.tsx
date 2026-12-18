@@ -14,10 +14,10 @@ export function SignUpForm() {
 
   if (state.done)
     return (
-      <AuthCard eyebrow="Pendaftaran" title="Formulir Diterima" description="Ini mode UI: akun belum benar-benar dibuat dan tidak ada data yang disimpan.">
+      <AuthCard eyebrow="Pendaftaran" title="Pendaftaran Diterima" description={state.done === "preview" ? "Ini mode UI: akun belum benar-benar dibuat dan tidak ada data yang disimpan." : "Akun baru bisa dipakai setelah disetujui administrator. Jika email ini sudah pernah terdaftar, gunakan akun yang lama."}>
         <div role="status" className="flex items-center gap-gutter-sm rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-gutter-md py-gutter-sm">
           <Icon name="check_circle" className="text-[20px] text-emerald-300" />
-          <span className="text-body-sm text-dark-on-surface">Isian formulir valid.</span>
+          <span className="text-body-sm text-dark-on-surface">{state.done === "preview" ? "Isian formulir valid." : "Menunggu persetujuan administrator."}</span>
         </div>
         <Link href="/login" className={primaryBtn}>
           <Icon name="login" className="text-[20px]" />Ke halaman masuk
@@ -29,7 +29,7 @@ export function SignUpForm() {
     <AuthCard
       eyebrow="Pendaftaran"
       title="Daftar Akun LENSA"
-      description="Isi data personil dan pilih tim. Clearance dan akses front diatur administrator."
+      description="Isi data personil dan pilih tim. Akun aktif setelah disetujui administrator."
       footer={<AuthSwitch text="Sudah punya akun?" href="/login" label="Masuk" />}
     >
       <form action={action} className="flex flex-col gap-gutter-md" noValidate>

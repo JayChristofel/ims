@@ -11,13 +11,13 @@ import { auditQuery } from "@/lib/validation";
 const PAGE = 50;
 
 export function GET(request: NextRequest) {
-  return secured({}, async (user) => {
+  return secured({ perm: "audit.view" }, async (user) => {
     const q = auditQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!q.success) return badRequest("Parameter tidak valid.");
     const f = q.data;
     if (isUiPreview()) return json(previewAudit(f.action, f.q));
 
-    // RLS (audit_admin_read) membatasi ke super_admin; non-admin mendapat 0 baris.
+    // RLS (audit_admin_read) membatasi ke peran berizin audit.view; lainnya mendapat 0 baris.
     const rows = await withRls(user.id, (tx) =>
       tx
         .select({
